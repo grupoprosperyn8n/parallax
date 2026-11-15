@@ -45,7 +45,7 @@ export function SearchPlate() {
   );
 }
 
-/** The app is in English only for now, and says so. */
+/** La app está en español; el selector avisa que faltan más idiomas. */
 export function LanguagePlate() {
   return (
     <Popover>

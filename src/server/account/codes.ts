@@ -15,10 +15,10 @@ export const REFERRAL_CREDITS = 50;
 export const REFERRAL_LIMIT = 50;
 
 function cleanCode(raw: unknown, what: string): string {
-  if (typeof raw !== "string") throw badRequest(`Enter ${what}.`);
+  if (typeof raw !== "string") throw badRequest(`Ingresá ${what}.`);
   const code = raw.trim().toUpperCase();
-  if (!code) throw badRequest(`Enter ${what}.`);
-  if (code.length > 40 || !/^[A-Z0-9-]+$/.test(code)) throw new ApiError(404, "invalid_code", "That code does not exist.");
+  if (!code) throw badRequest(`Ingresá ${what}.`);
+  if (code.length > 40 || !/^[A-Z0-9-]+$/.test(code)) throw new ApiError(404, "invalid_code", "Ese código no existe.");
   return code;
 }
 
@@ -32,15 +32,15 @@ interface PromoRow {
 }
 
 export function redeemPromo(userId: string, raw: unknown): { code: string; credits: number } {
-  const code = cleanCode(raw, "a code");
+  const code = cleanCode(raw, "un código");
   return tx(() => {
     const promo = get<PromoRow>("SELECT * FROM account_promo_codes WHERE code = ?", code);
-    if (!promo || !promo.active) throw new ApiError(404, "invalid_code", "That code does not exist.");
-    if (promo.expires_at !== null && promo.expires_at <= Date.now()) throw new ApiError(410, "code_expired", "That code has expired.");
+    if (!promo || !promo.active) throw new ApiError(404, "invalid_code", "Ese código no existe.");
+    if (promo.expires_at !== null && promo.expires_at <= Date.now()) throw new ApiError(410, "code_expired", "Ese código venció.");
     if (get("SELECT 1 FROM account_promo_redemptions WHERE user_id = ? AND code = ?", userId, code)) {
-      throw new ApiError(409, "already_redeemed", "You have already used this code.");
+      throw new ApiError(409, "already_redeemed", "Ya usaste este código.");
     }
-    if (promo.max_uses !== null && promo.uses >= promo.max_uses) throw new ApiError(410, "code_used_up", "That code has been used up.");
+    if (promo.max_uses !== null && promo.uses >= promo.max_uses) throw new ApiError(410, "code_used_up", "Ese código ya se agotó.");
     run("INSERT INTO account_promo_redemptions (user_id, code, credits, created_at) VALUES (?, ?, ?, ?)", userId, code, promo.credits, Date.now());
     run("UPDATE account_promo_codes SET uses = uses + 1 WHERE code = ?", code);
     grant(userId, "grant", promo.credits, `Promo code ${code}`);
@@ -79,21 +79,21 @@ export function referralSummary(userId: string) {
 }
 
 export function claimReferral(user: User, raw: unknown): { credits: number } {
-  if (user.isGuest) throw new ApiError(409, "guest_account", "Create an account first, then claim the invite.");
-  const code = cleanCode(raw, "an invite code");
+  if (user.isGuest) throw new ApiError(409, "guest_account", "Creá una cuenta primero y después reclamá la invitación.");
+  const code = cleanCode(raw, "un código de invitación");
   return tx(() => {
     const owner = get<{ user_id: string }>("SELECT user_id FROM account_referral_codes WHERE code = ?", code);
-    if (!owner) throw new ApiError(404, "invalid_code", "That code does not exist.");
-    if (owner.user_id === user.id) throw badRequest("You cannot use your own invite.");
-    if (get("SELECT 1 FROM account_referrals WHERE invitee_id = ?", user.id)) throw new ApiError(409, "already_redeemed", "You have already used an invite.");
+    if (!owner) throw new ApiError(404, "invalid_code", "Ese código no existe.");
+    if (owner.user_id === user.id) throw badRequest("No podés usar tu propia invitación.");
+    if (get("SELECT 1 FROM account_referrals WHERE invitee_id = ?", user.id)) throw new ApiError(409, "already_redeemed", "Ya usaste una invitación.");
     // The code may outlive a deleted inviter row only briefly; check they still exist.
     const inviter = get<{ created_at: number }>("SELECT created_at FROM users WHERE id = ?", owner.user_id);
-    if (!inviter) throw new ApiError(404, "invalid_code", "That code does not exist.");
+    if (!inviter) throw new ApiError(404, "invalid_code", "Ese código no existe.");
     const credits = REFERRAL_CREDITS * MILLI;
     run("INSERT INTO account_referrals (invitee_id, inviter_id, credits, created_at) VALUES (?, ?, ?, ?)", user.id, owner.user_id, credits, Date.now());
-    grant(user.id, "grant", credits, "Invite bonus");
+    grant(user.id, "grant", credits, "Bono por invitación");
     const paid = get<{ n: number }>("SELECT COUNT(*) AS n FROM account_referrals WHERE inviter_id = ?", owner.user_id)!.n;
-    if (paid <= REFERRAL_LIMIT) grant(owner.user_id, "grant", credits, "Invite bonus: a friend joined");
+    if (paid <= REFERRAL_LIMIT) grant(owner.user_id, "grant", credits, "Bono por invitación: se sumó un amigo");
     return { credits };
   });
 }

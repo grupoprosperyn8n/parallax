@@ -300,6 +300,6 @@ export function CinemaProvider({ children }: { children: ReactNode }) {
 
 export function useCinema(): CinemaState {
   const v = useContext(Ctx);
-  if (!v) throw new Error("useCinema needs CinemaProvider");
+  if (!v) throw new Error("useCinema necesita CinemaProvider");
   return v;
 }

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { ConnectLanding } from "@/components/super/connect-landing";
 
-export const metadata: Metadata = { title: "Connecting an app" };
+export const metadata: Metadata = { title: "Conectar una app" };
 
 export default function ConnectPage({ params }: PageProps<"/supercomputer/connect/[slug]">) {
   return (

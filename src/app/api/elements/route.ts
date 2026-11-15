@@ -6,12 +6,12 @@ export const GET = route(({ req, user }) => {
   const sp = req.nextUrl.searchParams;
   const typeRaw = sp.get("type");
   const type = ELEMENT_TYPES.find((t) => t === typeRaw);
-  if (typeRaw && typeRaw !== "all" && !type) throw badRequest(`Unknown type "${typeRaw.slice(0, 40)}".`);
+  if (typeRaw && typeRaw !== "all" && !type) throw badRequest(`Tipo desconocido: "${typeRaw.slice(0, 40)}".`);
   const sortRaw = sp.get("sort");
   const sort = ELEMENT_SORTS.find((s) => s === sortRaw);
-  if (sortRaw && !sort) throw badRequest(`Unknown sort "${sortRaw.slice(0, 40)}".`);
+  if (sortRaw && !sort) throw badRequest(`Orden desconocido: "${sortRaw.slice(0, 40)}".`);
   const q = (sp.get("q") ?? "").trim();
-  if (q.length > 200) throw badRequest("Keep the search under 200 characters.");
+  if (q.length > 200) throw badRequest("Mantené la búsqueda por debajo de 200 caracteres.");
   const tag = (sp.get("tag") ?? "").trim().toLowerCase();
   return listElements(user.id, {
     type,

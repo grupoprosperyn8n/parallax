@@ -89,14 +89,14 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 function cleanEmail(raw: unknown): string {
   const email = String(raw ?? "").trim().toLowerCase();
-  if (email.length > 254 || !EMAIL.test(email)) throw new AccountError("Enter a valid email address.");
+  if (email.length > 254 || !EMAIL.test(email)) throw new AccountError("Ingresá un correo válido.");
   return email;
 }
 
 function cleanPassword(raw: unknown): string {
   const password = String(raw ?? "");
-  if (password.length < 8) throw new AccountError("Use at least 8 characters for the password.");
-  if (password.length > 200) throw new AccountError("That password is too long.");
+  if (password.length < 8) throw new AccountError("Usá al menos 8 caracteres para la contraseña.");
+  if (password.length > 200) throw new AccountError("Esa contraseña es demasiado larga.");
   return password;
 }
 
@@ -123,8 +123,8 @@ export function createGuest(): User {
   return tx(() => {
     const id = newId("usr");
     const tag = randomBytes(3).toString("hex");
-    run("INSERT INTO users (id, handle, name, is_guest, created_at) VALUES (?, ?, ?, 1, ?)", id, `guest-${tag}`, "Guest", Date.now());
-    grant(id, "grant", GUEST_CREDITS * MILLI, "Guest starter credits");
+    run("INSERT INTO users (id, handle, name, is_guest, created_at) VALUES (?, ?, ?, 1, ?)", id, `guest-${tag}`, "Invitado", Date.now());
+    grant(id, "grant", GUEST_CREDITS * MILLI, "Créditos de bienvenida de invitado");
     return userById(id)!;
   });
 }
@@ -138,16 +138,16 @@ export function signUp(input: { email: unknown; password: unknown; name?: unknow
   const password = cleanPassword(input.password);
   const name = cleanName(input.name, email.split("@")[0]);
   return tx(() => {
-    if (get("SELECT 1 FROM users WHERE email = ?", email)) throw new AccountError("An account with that email already exists.");
+    if (get("SELECT 1 FROM users WHERE email = ?", email)) throw new AccountError("Ya existe una cuenta con ese correo.");
     const hash = hashPassword(password);
     if (guest?.isGuest) {
       run("UPDATE users SET email = ?, name = ?, handle = ?, password_hash = ?, is_guest = 0 WHERE id = ?", email, name, freeHandle(name), hash, guest.id);
-      grant(guest.id, "grant", (SIGNUP_CREDITS - GUEST_CREDITS) * MILLI, "Welcome credits");
+      grant(guest.id, "grant", (SIGNUP_CREDITS - GUEST_CREDITS) * MILLI, "Créditos de bienvenida");
       return userById(guest.id)!;
     }
     const id = newId("usr");
     run("INSERT INTO users (id, email, handle, name, password_hash, created_at) VALUES (?, ?, ?, ?, ?, ?)", id, email, freeHandle(name), name, hash, Date.now());
-    grant(id, "grant", SIGNUP_CREDITS * MILLI, "Welcome credits");
+    grant(id, "grant", SIGNUP_CREDITS * MILLI, "Créditos de bienvenida");
     return userById(id)!;
   });
 }
@@ -156,7 +156,7 @@ export function logIn(input: { email: unknown; password: unknown }): User {
   const email = String(input.email ?? "").trim().toLowerCase();
   const row = get<UserRow>("SELECT * FROM users WHERE email = ?", email);
   if (!verifyPassword(String(input.password ?? ""), row?.password_hash ?? null) || !row) {
-    throw new AccountError("That email and password do not match.");
+    throw new AccountError("El correo o la contraseña no coinciden.");
   }
   return toUser(row);
 }

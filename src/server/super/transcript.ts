@@ -86,7 +86,7 @@ const toRow = (r: RowRecord): Row => ({
 
 export function ownedChat(userId: string, chatId: string): ChatRow {
   const row = get<ChatRow>("SELECT * FROM super_chats WHERE id = ? AND user_id = ?", chatId, userId);
-  if (!row) throw notFound("That chat does not exist.");
+  if (!row) throw notFound("Ese chat no existe.");
   return row;
 }
 
@@ -128,7 +128,7 @@ export function addRow(chatId: string, kind: RowKind, body: Record<string, unkno
   const row = tx(() => {
     run("UPDATE super_chats SET last_seq = last_seq + 1, rev = rev + 1, updated_at = ? WHERE id = ?", Date.now(), chatId);
     const c = get<{ last_seq: number; rev: number; user_id: string }>("SELECT last_seq, rev, user_id FROM super_chats WHERE id = ?", chatId);
-    if (!c) throw notFound("That chat does not exist.");
+    if (!c) throw notFound("Ese chat no existe.");
     const now = Date.now();
     run("INSERT INTO super_rows (chat_id, seq, updated_seq, kind, body, created_at) VALUES (?, ?, ?, ?, ?, ?)", chatId, c.last_seq, c.rev, kind, JSON.stringify(body), now);
     return { userId: c.user_id, row: { chatId, seq: c.last_seq, updatedSeq: c.rev, kind, body, createdAt: now } as Row };

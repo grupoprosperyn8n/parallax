@@ -27,15 +27,15 @@ export interface Folder {
 }
 
 export function folderName(value: unknown): string {
-  if (typeof value !== "string" || !value.trim()) throw badRequest("Give the folder a name.");
+  if (typeof value !== "string" || !value.trim()) throw badRequest("Ponele un nombre a la carpeta.");
   const name = value.trim().replace(/\s+/g, " ");
-  if (name.length > FOLDER_NAME_MAX) throw badRequest(`Keep the folder name under ${FOLDER_NAME_MAX} characters.`);
+  if (name.length > FOLDER_NAME_MAX) throw badRequest(`El nombre de la carpeta no puede pasar los ${FOLDER_NAME_MAX} caracteres.`);
   return name;
 }
 
 function ownedFolder(userId: string, id: string): FolderRow {
   const row = get<FolderRow>("SELECT * FROM folders WHERE id = ? AND user_id = ?", id, userId);
-  if (!row) throw notFound("That folder does not exist.");
+  if (!row) throw notFound("Esa carpeta no existe.");
   return row;
 }
 
@@ -75,9 +75,9 @@ function toFolder(r: FolderRow & { count: number; bytes: number }): Folder {
 export function createFolder(userId: string, name: string): Folder {
   return tx(() => {
     if (get<{ n: number }>("SELECT COUNT(*) AS n FROM folders WHERE user_id = ?", userId)!.n >= FOLDER_MAX) {
-      throw new ApiError(409, "limit_reached", `You can have up to ${FOLDER_MAX} folders. Delete one first.`);
+      throw new ApiError(409, "limit_reached", `Podés tener hasta ${FOLDER_MAX} carpetas. Borrá una primero.`);
     }
-    if (nameTaken(userId, name, null)) throw new ApiError(409, "name_taken", "You already have a folder with that name.");
+    if (nameTaken(userId, name, null)) throw new ApiError(409, "name_taken", "Ya tenés una carpeta con ese nombre.");
     const id = newId("fld");
     run("INSERT INTO folders (id, user_id, name, created_at) VALUES (?, ?, ?, ?)", id, userId, name, Date.now());
     return getFolder(userId, id);
@@ -87,7 +87,7 @@ export function createFolder(userId: string, name: string): Folder {
 export function renameFolder(userId: string, id: string, name: string): Folder {
   return tx(() => {
     ownedFolder(userId, id);
-    if (nameTaken(userId, name, id)) throw new ApiError(409, "name_taken", "You already have a folder with that name.");
+    if (nameTaken(userId, name, id)) throw new ApiError(409, "name_taken", "Ya tenés una carpeta con ese nombre.");
     run("UPDATE folders SET name = ? WHERE id = ? AND user_id = ?", name, id, userId);
     return getFolder(userId, id);
   });
@@ -125,6 +125,6 @@ export function requireLive(userId: string, ids: string[]) {
     ...ids,
   )!.n;
   if (n !== ids.length) {
-    throw notFound(ids.length === 1 ? "That file does not exist." : "Some of those files no longer exist. Nothing was changed.");
+    throw notFound(ids.length === 1 ? "Ese archivo no existe." : "Alguno de esos archivos ya no existe. No se cambió nada.");
   }
 }

@@ -30,7 +30,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   const fonts = [inter, spaceGrotesk, plexMono, racingSans, spaceMono].map((f) => f.variable).join(" ");
   return (
     // The boot script adds `data-closed` to <html> before React starts, hence the suppression.
-    <html lang="en" className={fonts} suppressHydrationWarning>
+    <html lang="es" className={fonts} suppressHydrationWarning>
       <head>
         {/* Hides what the visitor closed earlier before the first paint. See src/lib/closable.ts. */}
         <script dangerouslySetInnerHTML={{ __html: bootScript }} />

@@ -9,7 +9,7 @@ import { Popover, PopoverContent, PopoverTrigger, Tag, cn } from "@/ui";
 
 function note(model: ModelDef): string {
   if (model.status === "available") return model.tagline;
-  return model.statusNote ?? (model.status === "soon" ? "Coming soon" : "Offline for now");
+  return model.statusNote ?? (model.status === "soon" ? "Coming soon" : "Fuera de línea por ahora");
 }
 
 function Row({ model, selected, onPick }: { model: ModelDef; selected: boolean; onPick: () => void }) {
@@ -138,8 +138,8 @@ export function ModelPicker({ studio }: { studio: Studio }) {
                 if (first) pick(first.id);
               }
             }}
-            placeholder="Search..."
-            aria-label="Search models"
+            placeholder="Buscar…"
+            aria-label="Buscar modelos"
             autoComplete="off"
             spellCheck={false}
             className="h-full min-w-0 flex-1 bg-transparent text-sm leading-5 text-text-primary outline-none placeholder:text-[#F7F7F880]"

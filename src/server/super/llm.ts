@@ -107,12 +107,12 @@ function plainResult(result: string): { text: string; failed: boolean } {
     return { text: result, failed: false };
   }
   if (!r || typeof r.status !== "string" || !Array.isArray(r.files)) return { text: result, failed: false };
-  const kinds = (r.files as { kind?: unknown }[]).map((f) => (f.kind === "image" ? "picture" : f.kind === "video" ? "video" : f.kind === "audio" ? "audio" : "file"));
-  const made = kinds.length === 1 ? `Your ${kinds[0]} is ready.` : `Your ${kinds.length} files are ready.`;
+  const kinds = (r.files as { kind?: unknown }[]).map((f) => (f.kind === "image" ? "imagen" : f.kind === "video" ? "video" : f.kind === "audio" ? "audio" : "archivo"));
+  const made = kinds.length === 1 ? `Listo, ya tenés tu ${kinds[0]}.` : `Listo, ya tenés tus ${kinds.length} archivos.`;
   const why = Array.isArray(r.errors) && typeof r.errors[0] === "string" ? r.errors[0] : "";
   if (r.status === "succeeded") return { text: made, failed: false };
-  if (r.status === "partial") return { text: `${made} The rest did not work. ${why}`.trim(), failed: false };
-  return { text: why || "Nothing was made.", failed: true };
+  if (r.status === "partial") return { text: `${made} El resto no salió. ${why}`.trim(), failed: false };
+  return { text: why || "No se generó nada.", failed: true };
 }
 
 /**
@@ -137,37 +137,37 @@ class MockLlm implements LlmClient {
 
     if (toolResults.length) {
       const said = toolResults.map(plainResult);
-      const lead = said.some((r) => r.failed) ? "That did not go through." : "All done.";
+      const lead = said.some((r) => r.failed) ? "Eso no salió." : "Listo.";
       return this.say(`${lead} ${clip(said.map((r) => r.text).join(" ").replace(/\s+/g, " "), 160)}`, req);
     }
 
     const words = memberWords(text);
-    if (/\[llm-fail\]/i.test(words)) throw new Error("mock model failure");
+    if (/\[llm-fail\]/i.test(words)) throw new Error("falla simulada del modelo");
     if (/\[slow\]/i.test(words)) await sleep(3_000);
     let m = /generate (?:an? )?(image|picture|photo|video|clip|song|music|track|speech|voiceover)? ?of (.+)/i.exec(words);
     if (m && has("generate_media")) {
       const kind = /video|clip/i.test(m[1] ?? "") ? "video" : /song|music|track/i.test(m[1] ?? "") ? "music" : /speech|voice/i.test(m[1] ?? "") ? "audio" : "image";
-      return call("generate_media", { kind, prompt: m[2].trim().replace(/[.!]+$/, "") }, "Let me set that up.");
+      return call("generate_media", { kind, prompt: m[2].trim().replace(/[.!]+$/, "") }, "Dejame prepararlo.");
     }
     m = /look up (.+?) on the web/i.exec(words);
     if (m && has("computer_open_page")) {
-      return call("computer_open_page", { url: `https://duckduckgo.com/?q=${encodeURIComponent(m[1])}` }, "Opening a browser on your computer.");
+      return call("computer_open_page", { url: `https://duckduckgo.com/?q=${encodeURIComponent(m[1])}` }, "Abriendo un navegador en tu computadora.");
     }
     m = /^email (\S+)\s*(.*)$/i.exec(words);
     if (m) {
       if (has("app_MAIL_SEND_EMAIL")) {
-        return call("app_MAIL_SEND_EMAIL", { to: m[1], subject: "A note", body: m[2] || "Hello!" }, "Drafting that email.");
+        return call("app_MAIL_SEND_EMAIL", { to: m[1], subject: "Una nota", body: m[2] || "¡Hola!" }, "Redactando el correo.");
       }
-      if (has("connect_app")) return call("connect_app", { app: "mail", reason: "to send email for you" }, "I need your mail app first.");
+      if (has("connect_app")) return call("connect_app", { app: "mail", reason: "para mandar correos por vos" }, "Primero necesito tu app de correo.");
     }
-    if (/check my (mail|inbox)/i.test(words) && has("app_MAIL_LIST_MESSAGES")) return call("app_MAIL_LIST_MESSAGES", { query: "" }, "Checking your inbox.");
+    if (/check my (mail|inbox)/i.test(words) && has("app_MAIL_LIST_MESSAGES")) return call("app_MAIL_LIST_MESSAGES", { query: "" }, "Revisando tu bandeja de entrada.");
     m = /^remember (?:that )?(.+)$/i.exec(words);
-    if (m && has("remember")) return call("remember", { fact: m[1] }, "Noting that.");
-    if (/what do you remember/i.test(words) && has("recall")) return call("recall", { query: "" }, "Let me check.");
+    if (m && has("remember")) return call("remember", { fact: m[1] }, "Lo anoto.");
+    if (/what do you remember/i.test(words) && has("recall")) return call("recall", { query: "" }, "Dejame revisar.");
     m = /^ask me (.+)$/i.exec(words);
-    if (m && has("ask_user")) return call("ask_user", { question: m[1], choices: ["Yes", "No"] }, "Quick question.");
-    if (/list (the )?models/i.test(words) && has("list_models")) return call("list_models", {}, "Checking the models.");
-    return this.say(`Got it. You said: "${clip(words, 80)}". Tell me what to make and I will plan it.`, req);
+    if (m && has("ask_user")) return call("ask_user", { question: m[1], choices: ["Sí", "No"] }, "Una pregunta rápida.");
+    if (/list (the )?models/i.test(words) && has("list_models")) return call("list_models", {}, "Revisando los modelos.");
+    return this.say(`Entendido. Me dijiste: "${clip(words, 80)}". Contame qué querés que haga y lo planifico.`, req);
   }
 
   private async say(reply: string, req: LlmRequest): Promise<LlmResult> {

@@ -99,7 +99,7 @@ function Done({
           <Heart
             className="size-4 fill-current text-brand"
             strokeWidth={1.5}
-            aria-label="Favourite"
+            aria-label="Favorito"
           />
         </span>
       ) : null}
@@ -133,14 +133,14 @@ function Pending({ job, onCancel }: { job: Job; onCancel: () => void }) {
             onClick={onCancel}
             className="text-xs leading-4 font-medium text-text-tab hover:text-text-primary"
           >
-            Cancel
+            Cancelar
           </button>
         ) : null}
       </div>
       <div className="absolute inset-x-0 bottom-0 h-[2px] bg-border-subtle">
         <div
           role="progressbar"
-          aria-label="Progress"
+          aria-label="Progreso"
           aria-valuenow={Math.round(share * 100)}
           className="h-full bg-brand transition-[width] duration-1000 ease-linear"
           style={{ width: `${share * 100}%` }}
@@ -170,7 +170,7 @@ function Failed({
           aria-hidden
         />
         <p className="line-clamp-2 text-sm leading-5 text-text-primary">
-          {job.error?.message ?? "This one did not work."}
+          {job.error?.message ?? "Esta no salió."}
         </p>
         <p className="text-xs leading-4 text-text-secondary">
           {copy.failedNote}
@@ -188,7 +188,7 @@ function Failed({
           <button
             type="button"
             onClick={onRemove}
-            aria-label="Remove this failed remix"
+            aria-label="Quitar este remix fallido"
             className="inline-flex size-7 items-center justify-center rounded-md bg-border-subtle text-text-secondary transition-colors duration-150 hover:bg-border-default hover:text-text-primary"
           >
             <Trash2 className="size-3.5" strokeWidth={1.5} aria-hidden />
@@ -349,7 +349,7 @@ function Viewer({
                   className="inline-flex h-8 items-center gap-1.5 rounded-md bg-[#FF6B6B26] px-3 text-xs leading-4 font-medium text-danger transition-colors duration-150 hover:bg-[#FF6B6B40]"
                 >
                   {working ? (
-                    <Spinner label="Deleting" />
+                    <Spinner label="Eliminando" />
                   ) : (
                     <Trash2 className="size-4" strokeWidth={1.5} aria-hidden />
                   )}

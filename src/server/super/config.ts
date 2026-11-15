@@ -104,10 +104,10 @@ export const limits = {
 
 /** The assistant's own model choices. `auto` lets the server pick. */
 export const LLM_MODELS = [
-  { id: "auto", name: "Auto", description: "Picks the model for you.", tier: "standard" },
-  { id: "claude-opus-5-5", name: "Claude Opus 5.5", description: "Strongest planning and tool use.", tier: "high" },
-  { id: "claude-sonnet-5-5", name: "Claude Sonnet 5.5", description: "Fast and capable for everyday work.", tier: "medium" },
-  { id: "claude-haiku-5-5", name: "Claude Haiku 5.5", description: "Quickest replies for simple asks.", tier: "low" },
+  { id: "auto", name: "Auto", description: "Elige el modelo por vos.", tier: "standard" },
+  { id: "claude-opus-5-5", name: "Claude Opus 5.5", description: "El más fuerte en planificación y uso de herramientas.", tier: "high" },
+  { id: "claude-sonnet-5-5", name: "Claude Sonnet 5.5", description: "Rápido y capaz para el trabajo de todos los días.", tier: "medium" },
+  { id: "claude-haiku-5-5", name: "Claude Haiku 5.5", description: "Las respuestas más rápidas para pedidos simples.", tier: "low" },
 ] as const;
 
 export function resolveLlmModel(setting: string): string {
@@ -116,7 +116,7 @@ export function resolveLlmModel(setting: string): string {
 }
 
 export const MODES = [
-  { id: "ask", name: "Ask before generating", description: "Shows the model, prompt and price, and waits for your yes before spending credits." },
-  { id: "auto", name: "Generate without asking", description: "Starts generations straight away and spends credits as it goes." },
+  { id: "ask", name: "Preguntar antes de generar", description: "Muestra el modelo, la instrucción y el precio, y espera tu ok antes de gastar créditos." },
+  { id: "auto", name: "Generar sin preguntar", description: "Arranca las generaciones al toque y va gastando créditos." },
 ] as const;
 export type Mode = "ask" | "auto";

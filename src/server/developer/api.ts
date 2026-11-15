@@ -100,12 +100,12 @@ export function errorResponse(err: unknown): Response {
     return NextResponse.json({ error: { code: err.code, message: err.message } }, { status: err.status });
   }
   console.error("[api/v1] unexpected error:", err instanceof Error ? (err.stack ?? err.message) : err);
-  return NextResponse.json({ error: { code: "server_error", message: "Something went wrong on our side." } }, { status: 500 });
+  return NextResponse.json({ error: { code: "server_error", message: "Algo falló de nuestro lado." } }, { status: 500 });
 }
 
-export const unauthorized = () => new ApiError(401, "unauthorized", "Send a valid API key as Authorization: Bearer <key>.");
-export const missingScope = (scope: Scope) => new ApiError(403, "forbidden", `This key does not have the "${scope}" scope.`);
-export const rateLimited = () => new ApiError(429, "rate_limited", "Too many requests for this key. Wait a moment and try again.");
+export const unauthorized = () => new ApiError(401, "unauthorized", "Mandá una clave de API válida en el header Authorization: Bearer <key>.");
+export const missingScope = (scope: Scope) => new ApiError(403, "forbidden", `Esta clave no tiene el permiso "${scope}".`);
+export const rateLimited = () => new ApiError(429, "rate_limited", "Demasiados pedidos para esta clave. Esperá un momento y probá de nuevo.");
 
 /**
  * Key check shared by the REST wrapper and the MCP endpoint. Returns the auth and

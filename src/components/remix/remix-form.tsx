@@ -307,7 +307,7 @@ function Problem({
       ) : null}
       <button
         type="button"
-        aria-label="Dismiss"
+        aria-label="Cerrar"
         onClick={onClose}
         className="shrink-0 text-text-secondary hover:text-text-primary"
       >
@@ -359,7 +359,7 @@ function PromptCard({
           {on ? (
             <span
               className="font-mono text-2xs leading-4 text-text-tertiary"
-              aria-label={`${studio.prompt.length} of ${max} characters`}
+              aria-label={`${studio.prompt.length} de ${max} caracteres`}
             >
               {studio.prompt.length}/{max}
             </span>
@@ -448,7 +448,7 @@ export function RemixForm({
 
   return (
     <section
-      aria-label="Remix settings"
+      aria-label="Ajustes de remix"
       className="relative flex w-full shrink-0 flex-col lg:mb-8 lg:min-h-0 lg:w-[320px]"
     >
       <header className="flex h-[110px] shrink-0 justify-center rounded-t-3xl bg-linear-to-b from-[#FFFFFF0D] to-[#FFFFFF03] pt-2">
@@ -541,7 +541,7 @@ export function RemixForm({
             aria-disabled={blocked || undefined}
             aria-label={
               studio.quote
-                ? `${copy.generate}, ${formatCredits(studio.quote.millicredits)} credits`
+                ? `${copy.generate}, ${formatCredits(studio.quote.millicredits)} créditos`
                 : copy.generate
             }
             className={cn(
@@ -550,7 +550,7 @@ export function RemixForm({
             )}
           >
             <span className="flex h-5 items-center gap-2">
-              {busy ? <Spinner label="Sending" /> : null}
+              {busy ? <Spinner label="Enviando" /> : null}
               {copy.generate}
               {studio.quote ? (
                 <span

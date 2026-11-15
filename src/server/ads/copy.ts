@@ -30,31 +30,31 @@ export interface CopyWriter {
 }
 
 const HEADLINES = [
-  "{benefit}. Meet {name}.",
+  "{benefit}. Conocé {name}.",
   "{name}: {benefit}",
-  "{benefit}? That's {name}.",
-  "Made for {audience}",
-  "Why everyone is talking about {name}",
-  "{name}. Small change, big difference.",
+  "¿{benefit}? Eso es {name}.",
+  "Pensado para {audience}",
+  "Por qué todos hablan de {name}",
+  "{name}. Un cambio chico, una diferencia enorme.",
 ];
 
 const CAPTIONS = [
-  "{name} is {description}. {benefits}{price}",
-  "Built for {audience}. {benefits} Try {name} today.",
-  "{benefit}, without the fuss. That's {name}.{price}",
-  "Say hello to {name}. {benefits}",
+  "{name} es {description}. {benefits}{price}",
+  "Pensado para {audience}. {benefits} Probá {name} hoy.",
+  "{benefit}, sin vueltas. Eso es {name}.{price}",
+  "Dale la bienvenida a {name}. {benefits}",
 ];
 
 const CTAS: Record<string, string[]> = {
-  playful: ["Grab yours", "Treat yourself", "Come take a look"],
-  bold: ["Get it now", "Shop now", "Don't miss out"],
-  calm: ["Learn more", "Discover {name}", "See how it works"],
-  premium: ["Discover the collection", "Explore {name}", "Reserve yours"],
-  default: ["Shop now", "Learn more", "Get yours", "Try it today"],
+  playful: ["Llevate el tuyo", "Date el gusto", "Pasá a ver"],
+  bold: ["Conseguilo ya", "Comprá ahora", "No te lo pierdas"],
+  calm: ["Conocé más", "Descubrí {name}", "Mirá cómo funciona"],
+  premium: ["Descubrí la colección", "Explorá {name}", "Reservá el tuyo"],
+  default: ["Comprá ahora", "Conocé más", "Llevate el tuyo", "Probalo hoy"],
 };
 
-const SCRIPT_OPENERS = ["Okay, I have to tell you about {name}.", "Meet {name}.", "Here's something that changed my routine.", "Quick one about {name}. Listen up."];
-const SCRIPT_CLOSERS = ["{cta} at {link}.", "{cta}. You'll love it.", "Give {name} a try. {cta}."];
+const SCRIPT_OPENERS = ["Bueno, te tengo que contar de {name}.", "Te presento {name}.", "Esto me cambió la rutina.", "Algo cortito sobre {name}. Escuchá."];
+const SCRIPT_CLOSERS = ["{cta} en {link}.", "{cta}. Te va a encantar.", "Dale una oportunidad a {name}. {cta}."];
 
 function toneKey(tone: string): string {
   const t = tone.toLowerCase();
@@ -81,16 +81,16 @@ function usableBenefits(req: CopyRequest): string[] {
 function fill(tpl: string, req: CopyRequest, cta = ""): string {
   const p = req.product;
   const usable = usableBenefits(req);
-  const benefits = usable.length ? usable : ["it just works"];
+  const benefits = usable.length ? usable : ["funciona y listo"];
   const benefit = pick(benefits, req.seed);
   const vars: Record<string, string> = {
     name: p.name,
-    description: lowerFirst(p.description.replace(/\.$/, "")) || "here to make your day easier",
+    description: lowerFirst(p.description.replace(/\.$/, "")) || "para hacerte el día más fácil",
     benefit: benefit.charAt(0).toUpperCase() + benefit.slice(1),
     benefitLower: lowerFirst(benefit),
     benefits: benefits.slice(0, 3).map((b) => b.charAt(0).toUpperCase() + b.slice(1).replace(/\.$/, "") + ".").join(" "),
-    audience: p.audience || "people like you",
-    price: p.price ? ` Now ${p.price}.` : "",
+    audience: p.audience || "gente como vos",
+    price: p.price ? ` Ahora ${p.price}.` : "",
     link: hostOf(p.link),
     cta,
   };
@@ -99,9 +99,9 @@ function fill(tpl: string, req: CopyRequest, cta = ""): string {
 
 function hostOf(link: string): string {
   try {
-    return link ? new URL(link).host.replace(/^www\./, "") : "our site";
+    return link ? new URL(link).host.replace(/^www\./, "") : "nuestro sitio";
   } catch {
-    return "our site";
+    return "nuestro sitio";
   }
 }
 
@@ -139,12 +139,12 @@ export const templateWriter: CopyWriter = {
     const cta = choose(CTAS[toneKey(req.brand?.tone ?? "")], req);
     const lines = [choose(SCRIPT_OPENERS, req)];
     const usable = usableBenefits(req);
-    const benefits = usable.length ? usable : [req.product.description || "it makes every day a little easier"];
+    const benefits = usable.length ? usable : [req.product.description || "te hace el día un poco más fácil"];
     const budget = Math.max(8, Math.floor(seconds * 2.5));
     const words = () => lines.join(" ").split(/\s+/).length;
     for (let i = 0; i < benefits.length && words() < budget - 12; i++) {
       const b = benefits[(req.seed - 1 + i) % benefits.length].replace(/\.$/, "");
-      lines.push(i === 0 ? `${b.charAt(0).toUpperCase() + b.slice(1)}.` : `Plus, ${lowerFirst(b)}.`);
+      lines.push(i === 0 ? `${b.charAt(0).toUpperCase() + b.slice(1)}.` : `Y además, ${lowerFirst(b)}.`);
     }
     lines.push(choose(SCRIPT_CLOSERS, req, cta));
     return scrub(lines.join(" "), req.brand);

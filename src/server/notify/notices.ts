@@ -80,7 +80,7 @@ const safeLink = (link: unknown): string | null =>
 export function notify(userId: string, kind: NoticeKind, input: NotifyInput): Notice | null {
   if (!isKind(kind)) throw new Error(`Unknown notice kind: ${String(kind)}`);
   const title = String(input.title ?? "").trim().slice(0, 140);
-  if (!title) throw new Error("A notice needs a title.");
+  if (!title) throw new Error("El aviso necesita un título.");
   if (!get("SELECT 1 FROM users WHERE id = ?", userId)) return null;
   if (!kindEnabled(userId, kind)) return null;
   const dedupe = input.dedupeKey ? String(input.dedupeKey).slice(0, 200) : null;
@@ -126,7 +126,7 @@ export function listNotices(userId: string, f: NoticeFilter): Notice[] {
 
 function owned(userId: string, id: string): NoticeRow {
   const row = get<NoticeRow>("SELECT * FROM notify_notices WHERE id = ? AND user_id = ? AND deleted_at IS NULL", id, userId);
-  if (!row) throw notFound("That notification does not exist.");
+  if (!row) throw notFound("Esa notificación no existe.");
   return row;
 }
 
@@ -177,11 +177,11 @@ export function preferences(userId: string) {
 
 export function setPreferences(userId: string, changes: Record<string, unknown>) {
   const entries = Object.entries(changes);
-  if (entries.length === 0) throw badRequest("Say which kinds to turn on or off.");
+  if (entries.length === 0) throw badRequest("Decí qué tipos de aviso querés prender o apagar.");
   for (const [kind, enabled] of entries) {
-    if (!isKind(kind)) throw badRequest(`"${kind.slice(0, 40)}" is not a kind of notification.`);
-    if (typeof enabled !== "boolean") throw badRequest("Use true or false for each kind.");
-    if (!KIND_INFO[kind].canMute && !enabled) throw badRequest(`"${KIND_INFO[kind].label}" cannot be turned off.`);
+    if (!isKind(kind)) throw badRequest(`"${kind.slice(0, 40)}" no es un tipo de notificación.`);
+    if (typeof enabled !== "boolean") throw badRequest("Usá true o false para cada tipo.");
+    if (!KIND_INFO[kind].canMute && !enabled) throw badRequest(`"${KIND_INFO[kind].label}" no se puede apagar.`);
   }
   const now = Date.now();
   for (const [kind, enabled] of entries) {

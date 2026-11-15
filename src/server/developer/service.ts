@@ -50,13 +50,13 @@ export function modelDetail(m: ModelDef) {
 
 export function listModels(f: { kind?: string | null; available?: boolean }) {
   const kind = f.kind ? KINDS.find((k) => k === f.kind) : undefined;
-  if (f.kind && !kind) throw badRequest("Unknown kind. Use image, video, audio or music.");
+  if (f.kind && !kind) throw badRequest("Tipo desconocido. Usá image, video, audio o music.");
   return models.filter((m) => (!kind || m.kind === kind) && (!f.available || m.status === "available")).map(modelSummary);
 }
 
 export function findModel(id: unknown): ModelDef {
   const m = typeof id === "string" ? getModel(id) : undefined;
-  if (!m) throw notFound("That model does not exist.");
+  if (!m) throw notFound("Ese modelo no existe.");
   return m;
 }
 
@@ -65,16 +65,16 @@ export function findModel(id: unknown): ModelDef {
 /** Prices a draft with the same registry code the server uses at submit. Nothing is queued. */
 export function quoteDraft(user: User, body: Record<string, unknown>) {
   const model = getModel(typeof body.modelId === "string" ? body.modelId : null);
-  if (!model) throw badRequest("Pick a model first.");
+  if (!model) throw badRequest("Elegí un modelo primero.");
   const prompt = typeof body.prompt === "string" ? body.prompt.trim() : "";
-  if (model.prompt && prompt.length > model.prompt.maxLength) throw badRequest(`Keep the prompt under ${model.prompt.maxLength.toLocaleString("en-US")} characters.`);
+  if (model.prompt && prompt.length > model.prompt.maxLength) throw badRequest(`Mantené el prompt por debajo de ${model.prompt.maxLength.toLocaleString("en-US")} caracteres.`);
   const filled: Filled = {};
   if (body.inputs !== undefined) {
-    if (!isRecord(body.inputs)) throw badRequest("inputs must be an object of file id lists.");
+    if (!isRecord(body.inputs)) throw badRequest("inputs tiene que ser un objeto de listas de ids de archivo.");
     for (const slot of model.slots) {
       const ids = body.inputs[slot.id];
       if (ids == null) continue;
-      if (!Array.isArray(ids) || ids.length > 20) throw badRequest(`"${slot.label}" must be a list of file ids.`);
+      if (!Array.isArray(ids) || ids.length > 20) throw badRequest(`"${slot.label}" tiene que ser una lista de ids de archivo.`);
       if (ids.length) filled[slot.id] = ids.length;
     }
   }
@@ -125,9 +125,9 @@ export function fileOut(r: AssetRow) {
 
 export function listFiles(userId: string, f: { kind?: string | null; source?: string | null; limit: number; before?: number }) {
   const kind = f.kind ? FILE_KINDS.find((k) => k === f.kind) : undefined;
-  if (f.kind && !kind) throw badRequest("Unknown kind. Use image, video or audio.");
+  if (f.kind && !kind) throw badRequest("Tipo desconocido. Usá image, video o audio.");
   const source = f.source === "generated" || f.source === "upload" ? f.source : undefined;
-  if (f.source && !source) throw badRequest("Unknown source. Use generated or upload.");
+  if (f.source && !source) throw badRequest("Origen desconocido. Usá generated o upload.");
   return listAssets(userId, { kind, source, limit: f.limit, before: f.before }).map(fileOut);
 }
 
@@ -136,7 +136,7 @@ export const getFile = (userId: string, id: string) => fileOut(ownedAsset(userId
 export const LARGEST_UPLOAD = Math.max(...Object.values(UPLOAD_LIMIT));
 
 export async function uploadFile(userId: string, file: File) {
-  if (file.size > LARGEST_UPLOAD) throw new ApiError(413, "invalid_request", "That file is too large.");
+  if (file.size > LARGEST_UPLOAD) throw new ApiError(413, "invalid_request", "Ese archivo es demasiado grande.");
   const row = await saveAsset({ userId, bytes: Buffer.from(await file.arrayBuffer()), source: "upload", title: file.name.slice(0, 200) });
   return fileOut(row);
 }
@@ -198,13 +198,13 @@ export function createGeneration(
 ): { generations: Generation[]; replayed: boolean; held: number } {
   const input = { modelId: body.modelId, prompt: body.prompt, values: body.values, inputs: body.inputs, count: body.count };
   const idem = opts.idempotencyKey?.trim();
-  if (idem !== undefined && idem !== null && (idem.length === 0 || idem.length > 200)) throw badRequest("Idempotency-Key must be 1 to 200 characters.");
+  if (idem !== undefined && idem !== null && (idem.length === 0 || idem.length > 200)) throw badRequest("Idempotency-Key tiene que tener entre 1 y 200 caracteres.");
   const hash = createHash("sha256").update(JSON.stringify(input)).digest("hex");
   if (idem) {
     run("DELETE FROM dev_idempotency WHERE created_at < ?", Date.now() - IDEM_TTL);
     const seen = get<{ request_hash: string; job_ids: string }>("SELECT request_hash, job_ids FROM dev_idempotency WHERE key_id = ? AND idem_key = ?", keyId, idem);
     if (seen) {
-      if (seen.request_hash !== hash) throw new ApiError(422, "idempotency_mismatch", "That Idempotency-Key was already used with a different request.");
+      if (seen.request_hash !== hash) throw new ApiError(422, "idempotency_mismatch", "Esa Idempotency-Key ya se usó con otro pedido.");
       const ids = parseJson<string[]>(seen.job_ids, []);
       return { generations: ids.map((id) => generationOut(getJob(user.id, id))), replayed: true, held: 0 };
     }
@@ -226,7 +226,7 @@ export function createGeneration(
 
 export function listGenerations(userId: string, f: { status?: string | null; kind?: string | null; limit: number; before?: number }) {
   const kind = f.kind ? KINDS.find((k) => k === f.kind) : undefined;
-  if (f.kind && !kind) throw badRequest("Unknown kind. Use image, video, audio or music.");
+  if (f.kind && !kind) throw badRequest("Tipo desconocido. Usá image, video, audio o music.");
   return listJobs(userId, { status: f.status === "active" ? "active" : "all", kind: kind as Kind | undefined, limit: f.limit, before: f.before }).map(generationOut);
 }
 
@@ -236,7 +236,7 @@ export const getGeneration = (userId: string, id: string) => generationOut(getJo
 export function cancelGeneration(userId: string, id: string) {
   const job = getJob(userId, id);
   if (job.status !== "queued") {
-    throw new ApiError(409, "not_cancelable", job.status === "running" ? "This one is already running and cannot be canceled." : "This one has already finished.");
+    throw new ApiError(409, "not_cancelable", job.status === "running" ? "Esta ya está corriendo y no se puede cancelar." : "Esta ya terminó.");
   }
   // removeJob cancels a queued job and returns its credits; a job that started meanwhile answers 409.
   removeJob(userId, id);

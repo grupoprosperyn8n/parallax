@@ -49,7 +49,7 @@ export function Tools() {
               </button>
             ) : null}
           </label>
-          <nav aria-label="Filter tools" className="scroll-none flex gap-[2px] overflow-x-auto lg:flex-col">
+          <nav aria-label="Filtrar herramientas" className="scroll-none flex gap-[2px] overflow-x-auto lg:flex-col">
             {toolGroups.map((g) => (
               <FilterRow key={g.id} icon={groupIcon[g.id]} label={g.label} on={filter === g.id} onClick={() => setFilter(g.id)} />
             ))}

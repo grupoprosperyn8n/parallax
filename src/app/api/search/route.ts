@@ -8,10 +8,10 @@ import { SEARCH_TYPES, search, searchEngine, type SearchType } from "@/server/no
 export const GET = publicRoute(({ req, user }) => {
   const sp = req.nextUrl.searchParams;
   const q = (sp.get("q") ?? "").trim();
-  if (!q) throw badRequest("Type something to search for.");
-  if (q.length > 100) throw badRequest("Keep searches under 100 characters.");
+  if (!q) throw badRequest("Escribí algo para buscar.");
+  if (q.length > 100) throw badRequest("Mantené la búsqueda por debajo de 100 caracteres.");
   const raw = (sp.get("types") ?? "").split(",").map((t) => t.trim()).filter(Boolean);
-  if (raw.some((t) => !(SEARCH_TYPES as readonly string[]).includes(t))) throw badRequest(`Search types are: ${SEARCH_TYPES.join(", ")}.`);
+  if (raw.some((t) => !(SEARCH_TYPES as readonly string[]).includes(t))) throw badRequest(`Los tipos de búsqueda son: ${SEARCH_TYPES.join(", ")}.`);
   const types = (raw.length ? raw : [...SEARCH_TYPES]) as SearchType[];
   const started = performance.now();
   const groups = search(user?.id ?? null, q, types, intParam(req, "limit", 5, 1, 20));

@@ -135,7 +135,7 @@ export async function mediaFromTask(endpointId: string, task: TregTask, want: Me
     want,
     limit,
   );
-  if (files.length === 0) throw new ResultError("The model returned no result.");
+  if (files.length === 0) throw new ResultError("El modelo no devolvió ningún resultado.");
   return files;
 }
 
@@ -147,12 +147,12 @@ function refusal(json: unknown) {
   const o = json as Record<string, unknown>;
   const base = o.base_resp as { status_code?: number; status_msg?: string } | undefined;
   if (base && typeof base.status_code === "number" && base.status_code !== 0) {
-    throw new ResultError(tidy(base.status_msg ?? "") || "The model could not finish this one.");
+    throw new ResultError(tidy(base.status_msg ?? "") || "El modelo no pudo terminar esta generación.");
   }
   const blocked = (o.promptFeedback as { blockReason?: string } | undefined)?.blockReason;
-  if (blocked) throw new ResultError("The model declined this prompt (safety filter). Try rewording it.");
+  if (blocked) throw new ResultError("El modelo rechazó este prompt (filtro de seguridad). Probá reformularlo.");
   const reason = (o.candidates as { finishReason?: string }[] | undefined)?.[0]?.finishReason;
-  if (reason && SAFETY.test(reason)) throw new ResultError("The model declined this prompt (safety filter). Try rewording it.");
+  if (reason && SAFETY.test(reason)) throw new ResultError("El modelo rechazó este prompt (filtro de seguridad). Probá reformularlo.");
 }
 
 /** Files from a synchronous reply. */
@@ -162,5 +162,5 @@ export async function mediaFromReply(reply: TregReply, want: MediaType, limit: n
   if (files.length > 0) return files;
   // A text-only answer usually explains itself ("I can't create that image...").
   const said = providerMessage(reply.json);
-  throw new ResultError(said ? tidy(said) : "The model returned no result.");
+  throw new ResultError(said ? tidy(said) : "El modelo no devolvió ningún resultado.");
 }

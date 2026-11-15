@@ -15,7 +15,7 @@ export const DAY = 86_400_000;
 
 /** Guest accounts may like, save and hide, but anything others read under their name needs a full account. */
 export function requireAccount(user: User, doing: string) {
-  if (user.isGuest) throw new ApiError(403, "account_required", `Create a free account to ${doing}.`);
+  if (user.isGuest) throw new ApiError(403, "account_required", `Creá una cuenta gratis para ${doing}.`);
 }
 
 /**
@@ -68,9 +68,9 @@ export function viewerKey(req: NextRequest, user: User | null): string {
 
 export function optionalText(value: unknown, field: string, max: number): string | undefined {
   if (value === undefined || value === null) return undefined;
-  if (typeof value !== "string") throw badRequest(`The ${field} must be text.`);
+  if (typeof value !== "string") throw badRequest(`El campo ${field} tiene que ser texto.`);
   const text = value.replace(/\r\n/g, "\n").trim();
-  if (text.length > max) throw badRequest(`Keep the ${field} under ${max.toLocaleString("en-US")} characters.`);
+  if (text.length > max) throw badRequest(`Mantené el campo ${field} por debajo de ${max.toLocaleString("es-AR")} caracteres.`);
   return text;
 }
 
@@ -85,9 +85,9 @@ export function normalizeTag(raw: string): string | null {
 
 export function cleanTags(value: unknown): string[] | undefined {
   if (value === undefined || value === null) return undefined;
-  if (!Array.isArray(value) || value.some((t) => typeof t !== "string" || t.length > 60)) throw badRequest("Tags must be a list of short words.");
+  if (!Array.isArray(value) || value.some((t) => typeof t !== "string" || t.length > 60)) throw badRequest("Las etiquetas tienen que ser una lista de palabras cortas.");
   const tags = [...new Set((value as string[]).map(normalizeTag).filter((t): t is string => t !== null))];
-  if (tags.length > MAX_TAGS) throw badRequest(`Use at most ${MAX_TAGS} tags.`);
+  if (tags.length > MAX_TAGS) throw badRequest(`Usá como máximo ${MAX_TAGS} etiquetas.`);
   return tags;
 }
 
@@ -117,6 +117,6 @@ export function decodeCursor(raw: string | null): Cursor {
     const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) && v >= 0 ? Math.floor(v) : undefined);
     return { s: num(c.s), o: num(c.o), t: num(c.t) };
   } catch {
-    throw badRequest("That page link is not valid. Reload the list.");
+    throw badRequest("Ese enlace de página no es válido. Recargá la lista.");
   }
 }

@@ -31,7 +31,7 @@ const SERVER_INFO = { name: "parallax-supercomputer", title: "Parallax Supercomp
 const INSTRUCTIONS =
   "Parallax's tools for its Supercomputer assistant: make images, video and audio, read the member's library, remember facts for them, " +
   'and ask them questions. Every call needs "turn": the turn key from the current message\'s instructions.';
-const TURN = { type: "string", description: "The turn key from this message's instructions. Required on every call." };
+const TURN = { type: "string", description: "La clave de turno de las instrucciones de este mensaje. Obligatoria en cada llamada." };
 const MAX_BODY_CHARS = 1_000_000;
 const KEEPALIVE_MS = 15_000;
 
@@ -113,8 +113,8 @@ function streamAnswer(work: Promise<Json>): Response {
 export async function handleEngineMcp(req: NextRequest, authorization: string | null): Promise<Response> {
   const engine = hermesEngine();
   // On the built-in engine this address does not exist.
-  if (!engine) return apiError(404, "not_found", "Not found.");
-  if (!sameOrigin(req)) return json(rpcError(null, -32000, "Cross-site request refused."), 403);
+  if (!engine) return apiError(404, "not_found", "No encontrado.");
+  if (!sameOrigin(req)) return json(rpcError(null, -32000, "Se rechazó una petición de otro sitio."), 403);
   if (!tokenOk(authorization, engine.token)) {
     try {
       rateLimit(`engine-mcp:${clientKey(req)}`, 20, 10 * 60_000);
@@ -122,18 +122,18 @@ export async function handleEngineMcp(req: NextRequest, authorization: string | 
       if (err instanceof ApiError) return apiError(err.status, err.code, err.message);
       throw err;
     }
-    return apiError(401, "unauthorized", "A valid engine token is required.", { "WWW-Authenticate": 'Bearer realm="parallax"' });
+    return apiError(401, "unauthorized", "Hace falta un token de motor válido.", { "WWW-Authenticate": 'Bearer realm="parallax"' });
   }
 
   let msg: unknown;
   try {
     const raw = await req.text();
-    if (raw.length > MAX_BODY_CHARS) return json(rpcError(null, -32600, "The request is too large."), 413);
+    if (raw.length > MAX_BODY_CHARS) return json(rpcError(null, -32600, "La petición es demasiado grande."), 413);
     msg = JSON.parse(raw);
   } catch {
     return json(rpcError(null, -32700, "Parse error"), 400);
   }
-  if (!isRecord(msg)) return json(rpcError(null, -32600, "Send one JSON-RPC message per request."), 400);
+  if (!isRecord(msg)) return json(rpcError(null, -32600, "Mandá un solo mensaje JSON-RPC por petición."), 400);
   if (msg.jsonrpc !== "2.0") return json(rpcError(null, -32600, "Invalid Request"), 400);
   const hasId = "id" in msg && (typeof msg.id === "string" || typeof msg.id === "number");
   if (typeof msg.method !== "string") return hasId || "result" in msg || "error" in msg ? new Response(null, { status: 202 }) : json(rpcError(null, -32600, "Invalid Request"), 400);
@@ -168,14 +168,14 @@ export async function handleEngineMcp(req: NextRequest, authorization: string | 
       return json(answer({ prompts: [] }));
     case "tools/call": {
       const tool = engineTools().find((t) => t.name === params.name);
-      if (!tool) return json(rpcError(id, -32602, `Unknown tool: ${String(params.name).slice(0, 80)}`));
+      if (!tool) return json(rpcError(id, -32602, `Herramienta desconocida: ${String(params.name).slice(0, 80)}`));
       const { turn, ...input } = isRecord(params.arguments) ? params.arguments : {};
       // Failures go back to the agent as a result it can read and act on.
       const work = callEngineTool(turn, tool, input).then(
         (out) => answer({ content: toContent(out), isError: !!out.isError }),
         (err) => {
           console.error("[super] engine tool failed:", tool.name, err instanceof Error ? err.message : err);
-          return answer({ content: [{ type: "text", text: "The tool failed." }], isError: true });
+          return answer({ content: [{ type: "text", text: "La herramienta falló." }], isError: true });
         },
       );
       return (req.headers.get("accept") ?? "").includes("text/event-stream") ? streamAnswer(work) : json(await work);

@@ -275,7 +275,7 @@ export function Library() {
         ) : view === "folders" && !openFolder ? (
           folderParam && folders.data ? (
             <>
-              <ErrorLine message="That folder does not exist." />
+              <ErrorLine message="Esa carpeta no existe." />
               <Button variant="outline" size="sm" className="mt-3 self-start" onClick={() => go("folders")}>
                 {library.folders.back}
               </Button>

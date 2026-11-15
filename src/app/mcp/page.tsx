@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { McpPage } from "@/components/mcp/mcp-page";
 import { AppShell } from "@/components/shell/app-shell";
 
-export const metadata: Metadata = { title: "MCP server" };
+export const metadata: Metadata = { title: "Servidor MCP" };
 
 export default function Mcp() {
   return (

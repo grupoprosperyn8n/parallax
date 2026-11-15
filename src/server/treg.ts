@@ -85,7 +85,7 @@ const MB = 1_000_000;
 
 async function readCapped(res: Response, maxBytes: number): Promise<Buffer> {
   const declared = Number(res.headers.get("content-length"));
-  if (Number.isFinite(declared) && declared > maxBytes) throw new TregUnreachable("The result is too large.");
+  if (Number.isFinite(declared) && declared > maxBytes) throw new TregUnreachable("El resultado es demasiado grande.");
   if (!res.body) return Buffer.alloc(0);
   const chunks: Buffer[] = [];
   let total = 0;
@@ -96,7 +96,7 @@ async function readCapped(res: Response, maxBytes: number): Promise<Buffer> {
     total += value.byteLength;
     if (total > maxBytes) {
       await reader.cancel().catch(() => {});
-      throw new TregUnreachable("The result is too large.");
+      throw new TregUnreachable("El resultado es demasiado grande.");
     }
     chunks.push(Buffer.from(value));
   }
@@ -199,8 +199,8 @@ export interface TregFailure {
 
 const RETRY = new Set(["share_busy", "provider_rate_limited", "provider_capacity_unavailable", "route_failed"]);
 const OPERATOR = new Set(["insufficient_balance", "funds_required", "own_key_required", "platform_daily_cap_reached", "unauthorized", "invalid_token"]);
-const UNAVAILABLE = "This model is unavailable right now. Try again later, or pick another model.";
-const BUSY = "The model is busy or unavailable. Try again shortly.";
+const UNAVAILABLE = "Este modelo no está disponible ahora. Probá más tarde o elegí otro modelo.";
+const BUSY = "El modelo está ocupado o no disponible. Probá de nuevo en un rato.";
 
 /** Makes a provider's message safe and short enough to show. */
 export function tidy(text: string, max = 300): string {
@@ -255,14 +255,14 @@ export function classify(reply: TregReply): TregFailure {
     if (RETRY.has(code)) return { kind: "retry", code, message: BUSY, detail };
     if (OPERATOR.has(code) || reply.status === 401) return { kind: "operator", code: "model_unavailable", message: UNAVAILABLE, detail };
     if (code === "tag_blocked") {
-      return { kind: "customer", code: "account_paused", message: "Generation is paused on this account. Contact support.", detail };
+      return { kind: "customer", code: "account_paused", message: "La generación está pausada en esta cuenta. Contactá a soporte.", detail };
     }
     if (code === "tag_spend_cap_reached") {
-      return { kind: "customer", code: "spend_cap", message: "You have reached your spending limit for now. Try again later.", detail };
+      return { kind: "customer", code: "spend_cap", message: "Llegaste a tu límite de gasto por ahora. Probá más tarde.", detail };
     }
     if (reply.status === 429 || reply.status >= 500) return { kind: "retry", code, message: BUSY, detail };
     if (reply.status === 403) return { kind: "operator", code: "model_unavailable", message: UNAVAILABLE, detail };
-    return { kind: "bug", code: "request_refused", message: "This request could not be sent. Try different settings.", detail };
+    return { kind: "bug", code: "request_refused", message: "No se pudo enviar la solicitud. Probá con otros ajustes.", detail };
   }
 
   // The provider's own answer, relayed as is. It cost nothing.
@@ -335,7 +335,7 @@ export function taskOutcome(endpointId: string, task: TregTask): "succeeded" | "
 /** Why an asynchronous call failed, in words fit for the member. */
 export function taskFailure(task: TregTask): string {
   const own = typeof task.error === "string" ? tidy(task.error) : providerMessage(task.error);
-  return own || providerMessage(taskBody(task)) || "The model could not finish this one.";
+  return own || providerMessage(taskBody(task)) || "El modelo no pudo terminar esta generación.";
 }
 
 /* ---------------------------------- media ---------------------------------- */

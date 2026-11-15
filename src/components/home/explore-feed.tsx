@@ -229,7 +229,7 @@ export function ExploreFeed() {
       {problem && (
         <div role="alert" className="flex items-center justify-between gap-3 rounded-lg border border-border-subtle bg-surface-secondary px-4 py-2 text-sm leading-5 text-text-primary">
           <span className="min-w-0">{problem}</span>
-          <button type="button" onClick={() => setProblem(null)} aria-label="Dismiss" className="flex size-6 shrink-0 items-center justify-center rounded-md text-text-secondary hover:bg-border-subtle hover:text-text-primary">
+          <button type="button" onClick={() => setProblem(null)} aria-label="Cerrar" className="flex size-6 shrink-0 items-center justify-center rounded-md text-text-secondary hover:bg-border-subtle hover:text-text-primary">
             <X className="size-4" strokeWidth={1.5} />
           </button>
         </div>

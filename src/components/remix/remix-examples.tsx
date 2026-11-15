@@ -23,9 +23,9 @@ export function RemixExamples({
 }: {
   onPick: (direction: string) => void;
 }) {
-  const [category, setCategory] = useState<RemixCategory>("All");
+  const [category, setCategory] = useState<RemixCategory>("Todos");
   const shown = remixExamples.filter(
-    (e) => category === "All" || e.category === category,
+    (e) => category === "Todos" || e.category === category,
   );
 
   return (
@@ -41,7 +41,7 @@ export function RemixExamples({
       <div className="h-16 shrink-0 px-3">
         <div
           role="tablist"
-          aria-label="Categories"
+          aria-label="Categorías"
           className="scroll-none flex h-[52px] items-center gap-2 overflow-x-auto"
         >
           {remixCategories.map((c) => {
@@ -73,7 +73,7 @@ export function RemixExamples({
         </div>
       </div>
       <ul
-        aria-label="Sample directions"
+        aria-label="Indicaciones de ejemplo"
         className="columns-1 gap-4 px-3 sm:columns-2 lg:columns-3"
       >
         {shown.map((ex) => (

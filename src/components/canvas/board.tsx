@@ -534,7 +534,7 @@ function Workspace({ board: initial, save, studio }: { board: Board; save: (b: B
 
         {/* What can be done to the picked item. */}
         {sel ? (
-          <div data-ui className="absolute top-3 left-1/2 z-20 flex -translate-x-1/2 items-center gap-1 rounded-full bg-surface-glass p-1 shadow-menu backdrop-blur-md" role="toolbar" aria-label="Selection">
+          <div data-ui className="absolute top-3 left-1/2 z-20 flex -translate-x-1/2 items-center gap-1 rounded-full bg-surface-glass p-1 shadow-menu backdrop-blur-md" role="toolbar" aria-label="Selección">
             <Tool label={t.backward} onClick={() => layer(sel.id, "down")}>
               <ChevronDown className="size-4" strokeWidth={1.5} aria-hidden />
             </Tool>
@@ -638,7 +638,7 @@ export function CanvasBoard() {
   const save = useCallback((b: Board) => update(b.id, () => b), [update]);
 
   if (loading || (fresh && !id && owner)) {
-    return <div aria-busy="true" aria-label="Loading" className="shimmer m-4 flex-1 rounded-xl bg-surface-primary" />;
+    return <div aria-busy="true" aria-label="Cargando" className="shimmer m-4 flex-1 rounded-xl bg-surface-primary" />;
   }
   if (!owner) {
     return (

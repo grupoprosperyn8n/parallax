@@ -71,21 +71,21 @@ interface ItemRow {
 
 export function ownedCampaign(userId: string, id: string): CampaignRow {
   const row = get<CampaignRow>("SELECT * FROM ad_campaigns WHERE id = ? AND user_id = ?", id, userId);
-  if (!row) throw notFound("That campaign does not exist.");
+  if (!row) throw notFound("Esa campaña no existe.");
   return row;
 }
 
 function readFormats(raw: unknown): string[] {
-  if (!Array.isArray(raw) || raw.length === 0) throw badRequest("Pick at least one ad format.");
-  if (raw.length > FORMATS.length) throw badRequest("That is more formats than there are.");
+  if (!Array.isArray(raw) || raw.length === 0) throw badRequest("Elegí al menos un formato de aviso.");
+  if (raw.length > FORMATS.length) throw badRequest("Son más formatos de los que hay.");
   const ids = [...new Set(raw)];
-  for (const id of ids) if (!getFormat(id)) throw badRequest(`There is no ad format called "${String(id).slice(0, 40)}".`);
+  for (const id of ids) if (!getFormat(id)) throw badRequest(`No existe un formato de aviso llamado "${String(id).slice(0, 40)}".`);
   return ids as string[];
 }
 
 function readVariations(raw: unknown): number {
   const n = Number(raw);
-  if (!Number.isInteger(n) || n < 1 || n > MAX_VARIATIONS) throw badRequest(`Ask for between 1 and ${MAX_VARIATIONS} variations.`);
+  if (!Number.isInteger(n) || n < 1 || n > MAX_VARIATIONS) throw badRequest(`Pedí entre 1 y ${MAX_VARIATIONS} variantes.`);
   return n;
 }
 
@@ -93,21 +93,21 @@ function readVariations(raw: unknown): number {
 export function saveCampaign(userId: string, body: Record<string, unknown>, id?: string) {
   const old = id ? ownedCampaign(userId, id) : null;
   if (!old && get<{ n: number }>("SELECT COUNT(*) AS n FROM ad_campaigns WHERE user_id = ?", userId)!.n >= MAX_CAMPAIGNS) {
-    throw badRequest(`You can keep up to ${MAX_CAMPAIGNS} campaigns. Delete one first.`);
+    throw badRequest(`Podés tener hasta ${MAX_CAMPAIGNS} campañas. Borrá una primero.`);
   }
   const pick = <T,>(key: string, read: () => T, fallback: T): T => (!old || has(body, key) ? read() : fallback);
   const productId = pick("productId", () => {
     if (body.productId == null && old) return null;
-    if (typeof body.productId !== "string") throw badRequest("Pick a product for this campaign.");
+    if (typeof body.productId !== "string") throw badRequest("Elegí un producto para esta campaña.");
     return ownedProduct(userId, body.productId.slice(0, 80)).id;
   }, old?.product_id ?? null);
   const kitId = pick("brandKitId", () => (body.brandKitId == null ? null : ownedKit(userId, String(body.brandKitId).slice(0, 80)).id), old?.brand_kit_id ?? null);
   const formats = pick("formats", () => JSON.stringify(readFormats(body.formats)), old?.formats ?? "[]");
   const variations = pick("variations", () => (body.variations == null && !old ? 1 : readVariations(body.variations)), old?.variations ?? 1);
-  const script = pick("script", () => longText(body, "script", "the script", 1200), old?.script ?? "");
-  const presenter = pick("presenterAssetId", () => (body.presenterAssetId == null ? null : ownImage(userId, body.presenterAssetId, "the presenter photo")), old?.presenter_asset_id ?? null);
-  let name = pick("name", () => text(body, "name", "a campaign name", 80), old?.name ?? "");
-  if (!name) name = `Campaign ${new Date().toISOString().slice(0, 10)}`;
+  const script = pick("script", () => longText(body, "script", "el guion", 1200), old?.script ?? "");
+  const presenter = pick("presenterAssetId", () => (body.presenterAssetId == null ? null : ownImage(userId, body.presenterAssetId, "la foto del presentador")), old?.presenter_asset_id ?? null);
+  let name = pick("name", () => text(body, "name", "un nombre de campaña", 80), old?.name ?? "");
+  if (!name) name = `Campaña ${new Date().toISOString().slice(0, 10)}`;
   const now = Date.now();
   if (old) {
     run("UPDATE ad_campaigns SET name = ?, product_id = ?, brand_kit_id = ?, formats = ?, variations = ?, script = ?, presenter_asset_id = ?, updated_at = ? WHERE id = ? AND user_id = ?",
@@ -125,7 +125,7 @@ export function duplicateCampaign(userId: string, id: string) {
   const c = ownedCampaign(userId, id);
   const cid = newId("acm");
   const now = Date.now();
-  const name = `${c.name.slice(0, 73)} (copy)`;
+  const name = `${c.name.slice(0, 73)} (copia)`;
   run(`INSERT INTO ad_campaigns (id, user_id, name, product_id, brand_kit_id, formats, variations, script, presenter_asset_id, copied_from, created_at, updated_at)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, cid, userId, name, c.product_id, c.brand_kit_id, c.formats, c.variations, c.script, c.presenter_asset_id, c.id, now, now);
   return campaignView(userId, cid);
@@ -153,8 +153,8 @@ export function deleteCampaign(userId: string, id: string) {
 
 export function setWinner(userId: string, itemId: string, winner: boolean) {
   const row = get<ItemRow>("SELECT * FROM ad_items WHERE id = ? AND user_id = ?", itemId, userId);
-  if (!row) throw notFound("That ad does not exist.");
-  if (winner && row.status !== "succeeded") throw new ApiError(409, "invalid_request", "Only a finished ad can be a winner.");
+  if (!row) throw notFound("Ese aviso no existe.");
+  if (winner && row.status !== "succeeded") throw new ApiError(409, "invalid_request", "Solo un aviso terminado puede ser ganador.");
   run("UPDATE ad_items SET winner = ? WHERE id = ? AND user_id = ?", winner ? 1 : 0, itemId, userId);
   return itemView(userId, { ...row, winner: winner ? 1 : 0 });
 }
@@ -178,7 +178,7 @@ interface Plan {
 }
 
 function context(userId: string, c: CampaignRow): { product: ProductData; images: string[]; brand: BrandData | null } {
-  if (!c.product_id) throw new ApiError(409, "invalid_request", "Pick a product for this campaign first.");
+  if (!c.product_id) throw new ApiError(409, "invalid_request", "Elegí primero un producto para esta campaña.");
   const p = ownedProduct(userId, c.product_id);
   const brand = c.brand_kit_id ? kitData(ownedKit(userId, c.brand_kit_id)) : null;
   return { product: productData(p), images: productImages(p), brand };
@@ -193,23 +193,23 @@ function stepPrice(modelId: string, prompt: string, values: Record<string, unkno
 /** Prompts, copy, inputs and exact price for every ad a run would make. Pure: writes nothing. */
 function plan(userId: string, c: CampaignRow, formatIds: string[], nextRound: (formatId: string) => number): Plan {
   const { product, images, brand } = context(userId, c);
-  if (c.presenter_asset_id) ownImage(userId, c.presenter_asset_id, "the presenter photo");
+  if (c.presenter_asset_id) ownImage(userId, c.presenter_asset_id, "la foto del presentador");
   const writer = copyWriter();
   const items: PlannedItem[] = [];
   for (const fid of formatIds) {
     const format = getFormat(fid);
     if (!format) continue;
-    if (!formatUsable(format)) throw new ApiError(409, "model_unavailable", `${format.name} is not available right now.`);
+    if (!formatUsable(format)) throw new ApiError(409, "model_unavailable", `${format.name} no está disponible ahora.`);
     const round = nextRound(fid);
     for (let v = 1; v <= c.variations; v++) {
       // Later rounds move on to fresh angles instead of repeating round one.
       const seed = (round - 1) * c.variations + v;
       const req = { product, brand, seed };
       const script = format.spoken ? c.script || writer.script(req, format.platform.seconds ?? 20) : "";
-      const benefits = product.benefits.length ? product.benefits : [product.description || "everyday quality"];
+      const benefits = product.benefits.length ? product.benefits : [product.description || "calidad de todos los días"];
       const prompt = format.recipe({ product, brand, benefit: benefits[(seed - 1) % benefits.length], scene: format.scenes[(seed - 1) % format.scenes.length], script });
       const maxPrompt = getModel(format.modelId)?.prompt?.maxLength ?? 2000;
-      if (prompt.length > maxPrompt) throw badRequest(`The script is too long for ${format.name}. Keep it under ${maxPrompt} characters.`);
+      if (prompt.length > maxPrompt) throw badRequest(`El guion es muy largo para ${format.name}. Mantenelo por debajo de ${maxPrompt} caracteres.`);
       const inputs: Record<string, string[]> = {};
       const filled: Filled = {};
       for (const s of format.slots) {
@@ -219,7 +219,7 @@ function plan(userId: string, c: CampaignRow, formatIds: string[], nextRound: (f
           continue;
         }
         if (s.required && files.length === 0) {
-          throw badRequest(s.from === "presenter" ? `Add a presenter photo for the ${format.name} format.` : `Add a product image for the ${format.name} format.`);
+          throw badRequest(s.from === "presenter" ? `Agregá una foto del presentador para el formato ${format.name}.` : `Agregá una imagen del producto para el formato ${format.name}.`);
         }
         if (files.length) {
           inputs[s.slot] = files;
@@ -267,9 +267,9 @@ export function quoteCampaign(userId: string, id: string, formatId?: string) {
 }
 
 function checkFormatOf(c: CampaignRow, formatId: string): string {
-  if (!getFormat(formatId)) throw notFound("That ad format does not exist.");
+  if (!getFormat(formatId)) throw notFound("Ese formato de aviso no existe.");
   if (!formatsOf(c).includes(formatId) && !get("SELECT 1 FROM ad_items WHERE campaign_id = ? AND format_id = ?", c.id, formatId)) {
-    throw badRequest("That format is not part of this campaign.");
+    throw badRequest("Ese formato no es parte de esta campaña.");
   }
   return formatId;
 }
@@ -277,11 +277,11 @@ function checkFormatOf(c: CampaignRow, formatId: string): string {
 function launch(user: User, c: CampaignRow, ids: string[], expected: unknown) {
   const p = plan(user.id, c, ids, roundCounter(c.id));
   if (expected != null && Number(expected) !== p.total) {
-    throw new ApiError(409, "price_changed", `The price is now ${formatCredits(p.total)} credits. Check it and try again.`);
+    throw new ApiError(409, "price_changed", `El precio ahora es de ${formatCredits(p.total)} créditos. Revisalo y probá de nuevo.`);
   }
   const have = balance(user.id);
   if (have < p.total) {
-    throw new ApiError(402, "insufficient_credits", `This needs ${formatCredits(p.total)} credits and you have ${formatCredits(Math.max(0, have))}.`);
+    throw new ApiError(402, "insufficient_credits", `Esto necesita ${formatCredits(p.total)} créditos y tenés ${formatCredits(Math.max(0, have))}.`);
   }
   const now = Date.now();
   tx(() => {
@@ -299,7 +299,7 @@ function launch(user: User, c: CampaignRow, ids: string[], expected: unknown) {
 /** Runs a campaign once. Use `rerunFormat` or `duplicateCampaign` after that. */
 export function runCampaign(user: User, id: string, expected: unknown) {
   const c = ownedCampaign(user.id, id);
-  if (hasItems(c.id)) throw new ApiError(409, "already_ran", "This campaign already ran. Re-run a format, or duplicate the campaign.");
+  if (hasItems(c.id)) throw new ApiError(409, "already_ran", "Esta campaña ya corrió. Volvé a correr un formato o duplicá la campaña.");
   return launch(user, c, formatsOf(c), expected);
 }
 
@@ -318,8 +318,8 @@ function activeJobs(userId: string): number {
 function jobState(userId: string, jobId: string) {
   const j = get<{ status: string; error_code: string | null; error_message: string | null; deleted_at: number | null }>(
     "SELECT status, error_code, error_message, deleted_at FROM jobs WHERE id = ? AND user_id = ?", jobId, userId);
-  if (!j) return { status: "canceled", code: "canceled", message: "This ad was removed." };
-  return { status: j.status, code: j.error_code ?? j.status, message: j.error_message ?? "This one did not work." };
+  if (!j) return { status: "canceled", code: "canceled", message: "Este aviso se borró." };
+  return { status: j.status, code: j.error_code ?? j.status, message: j.error_message ?? "Este no salió bien." };
 }
 
 function finish(it: ItemRow, status: ItemStatus, code: string | null = null, message: string | null = null) {
@@ -339,7 +339,7 @@ function submit(user: User, it: ItemRow, format: AdFormat, step: "speech" | "mai
     return true;
   } catch (err) {
     if (err instanceof ApiError && err.code === "too_many_jobs") return false;
-    const e = err instanceof ApiError ? err : new ApiError(500, "server_error", "Something went wrong on our side.");
+    const e = err instanceof ApiError ? err : new ApiError(500, "server_error", "Algo falló de nuestro lado.");
     if (!(err instanceof ApiError)) console.error("[ads] submit failed:", err);
     finish(it, "failed", e.code, e.message);
     return true;
@@ -356,25 +356,25 @@ export function pump(user: User) {
   for (const it of live) {
     const format = getFormat(it.format_id);
     if (!format) {
-      finish(it, "failed", "format_removed", "This ad format is no longer offered.");
+      finish(it, "failed", "format_removed", "Este formato de aviso ya no está disponible.");
       continue;
     }
     if (it.status === "running" && it.job_id) {
       const s = jobState(user.id, it.job_id);
       if (s.status === "succeeded") finish(it, "succeeded");
       else if (s.status === "failed") finish(it, "failed", s.code, s.message);
-      else if (s.status === "canceled") finish(it, "canceled", "canceled", "This ad was canceled.");
+      else if (s.status === "canceled") finish(it, "canceled", "canceled", "Este aviso se canceló.");
       continue;
     }
     if (it.status === "running" && it.speech_job_id) {
       const s = jobState(user.id, it.speech_job_id);
       if (s.status === "failed") finish(it, "failed", s.code, s.message);
-      else if (s.status === "canceled") finish(it, "canceled", "canceled", "This ad was canceled.");
+      else if (s.status === "canceled") finish(it, "canceled", "canceled", "Este aviso se canceló.");
       else if (s.status === "succeeded") {
         // The speech is ready: lip-sync it.
         const audio = (assetsOfJobs([it.speech_job_id]).get(it.speech_job_id) ?? []).find((a) => a.kind === "audio");
         if (!audio) {
-          finish(it, "failed", "failed", "The voice track was removed before the video could start.");
+          finish(it, "failed", "failed", "La pista de voz se borró antes de que arrancara el video.");
           continue;
         }
         const voiceSlot = format.slots.find((s2) => s2.from === "speech")!.slot;
@@ -434,7 +434,7 @@ function itemView(userId: string, r: ItemRow) {
     script: r.script,
     copy: parseJson<AdCopy>(r.copy, { headline: "", caption: "", cta: "" }),
     cost: r.cost,
-    error: r.status === "failed" ? { code: r.error_code ?? "failed", message: r.error_message ?? "This one did not work." } : null,
+    error: r.status === "failed" ? { code: r.error_code ?? "failed", message: r.error_message ?? "Este no salió bien." } : null,
     job,
     speechJob: safeJob(userId, r.speech_job_id),
     assets: job?.assets ?? [],

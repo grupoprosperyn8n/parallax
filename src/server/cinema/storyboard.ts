@@ -88,7 +88,7 @@ function cell(v: unknown): string {
 export function shotListCsv(userId: string, projectId: string): { name: string; csv: string } {
   const board = storyboard(userId, projectId);
   const names = new Map(board.elements.map((e) => [e.id, e.name]));
-  const head = ["Shot", "Scene", "Action", "Size", "Angle", "Movement", "Lens", "Depth of field", "Lighting", "Mood", "Seconds", "Sound", "Cast", "Location", "Status", "Selected take", "Selected file"];
+  const head = ["Toma", "Escena", "Acción", "Tamaño de plano", "Ángulo", "Movimiento", "Lente", "Profundidad de campo", "Luz", "Clima", "Segundos", "Sonido", "Elenco", "Locación", "Estado", "Toma elegida", "Archivo elegido"];
   const lines = [head.map(cell).join(",")];
   for (const scene of board.scenes) {
     for (const s of scene.shots) {
@@ -102,6 +102,6 @@ export function shotListCsv(userId: string, projectId: string): { name: string; 
       );
     }
   }
-  const name = board.project.title.replace(/[^A-Za-z0-9 _-]/g, "").trim().replace(/\s+/g, "-").slice(0, 60) || "project";
+  const name = board.project.title.replace(/[^A-Za-z0-9 _-]/g, "").trim().replace(/\s+/g, "-").slice(0, 60) || "proyecto";
   return { name, csv: lines.join("\r\n") + "\r\n" };
 }

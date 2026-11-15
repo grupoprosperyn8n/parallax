@@ -52,7 +52,7 @@ function LoginWindow({ initial, next, onClose }: { initial: LoginMode; next?: st
         <SmallPrint className="mt-auto w-[min(400px,calc(100vw-48px))] self-center pt-6 pb-8" />
       </div>
       <D.Close
-        aria-label="Close"
+        aria-label="Cerrar"
         className="absolute top-3 right-3 flex size-8 items-center justify-center rounded-full border border-[#FFFFFF0A] bg-border-subtle text-text-primary transition-colors duration-150 hover:bg-border-default"
       >
         <X className="size-3" strokeWidth={2.5} aria-hidden />

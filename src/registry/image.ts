@@ -2,10 +2,10 @@
 import { aspect, compact, opt, resolution, select } from "./helpers";
 import type { MediaSlot, ModelDef } from "./types";
 
-const PROMPT = { required: true, maxLength: 4000, placeholder: "Describe the image: subject, setting, light, lens, mood." };
+const PROMPT = { required: true, maxLength: 4000, placeholder: "Describí la imagen: sujeto, escena, luz, lente, clima." };
 
-function refs(max: number, hint = "Images to edit, combine or borrow a look from."): MediaSlot {
-  return { id: "refs", label: "References", hint, accept: ["image"], min: 0, max };
+function refs(max: number, hint = "Imágenes para editar, combinar o tomar el estilo."): MediaSlot {
+  return { id: "refs", label: "Referencias", hint, accept: ["image"], min: 0, max };
 }
 
 /* -------------------------------------------------------------------------- */
@@ -134,7 +134,7 @@ const fluxSchnell: ModelDef = {
   kind: "image",
   name: "FLUX Schnell",
   vendor: "Black Forest Labs",
-  tagline: "Near-instant images for a fraction of a credit.",
+  tagline: "Imágenes casi instantáneas por una fracción de crédito.",
   badges: ["Fast", "Budget"],
   status: "available",
   surfaces: ["image"],
@@ -161,7 +161,7 @@ const minimaxImage: ModelDef = {
   kind: "image",
   name: "Image-01",
   vendor: "MiniMax",
-  tagline: "Clean, low-cost stills in eight frame shapes.",
+  tagline: "Imágenes limpias y económicas en ocho formatos de encuadre.",
   badges: ["Budget"],
   status: "available",
   surfaces: ["image"],
@@ -182,32 +182,32 @@ const minimaxImage: ModelDef = {
 export const imageModels: ModelDef[] = [
   geminiImage({
     id: "nano-banana-pro", model: "gemini-3-pro-image", endpoint: "google-ai.image-gen.gemini-3-pro-image",
-    name: "Nano Banana Pro", tagline: "Studio-grade stills with accurate text, up to 4K.",
+    name: "Nano Banana Pro", tagline: "Imágenes de nivel estudio con texto preciso, hasta 4K.",
     badges: ["4K", "Text"], featured: true, sizes: ["1K", "2K", "4K"], defaultSize: "2K", maxRefs: 8, eta: 35,
   }),
   geminiImage({
     id: "nano-banana-2", model: "gemini-3.1-flash-image", endpoint: "google-ai.image-gen.gemini-3-1-flash-image",
-    name: "Nano Banana 2", tagline: "Fast edits and consistent characters from references.",
+    name: "Nano Banana 2", tagline: "Ediciones rápidas y personajes consistentes a partir de referencias.",
     badges: ["4K", "Edit"], featured: true, sizes: ["512", "1K", "2K", "4K"], defaultSize: "1K", maxRefs: 6, eta: 18,
   }),
   gptImage({
     id: "gpt-image-2.5-sunburst", endpoint: "replicate.image-gen.gpt-image-2-5-sunburst",
-    name: "GPT Image 2.5 Sunburst", tagline: "The richest GPT Image, strong on layout and lettering.",
+    name: "GPT Image 2.5 Sunburst", tagline: "El GPT Image más completo, fuerte en composición y tipografía.",
     badges: ["Text"], featured: true, qualities: ["low", "medium", "high", "xhigh", "max"], eta: 60,
   }),
   gptImage({
     id: "gpt-image-2.5-flare", endpoint: "replicate.image-gen.gpt-image-2-5-flare",
-    name: "GPT Image 2.5 Flare", tagline: "GPT Image 2.5 tuned for speed.",
+    name: "GPT Image 2.5 Flare", tagline: "GPT Image 2.5 ajustado para velocidad.",
     qualities: ["low", "medium", "high", "xhigh", "max"], eta: 40,
   }),
   gptImage({
     id: "gpt-image-2", endpoint: "replicate.image-gen.gpt-image-2",
-    name: "GPT Image 2", tagline: "The previous GPT Image, dependable for edits.",
+    name: "GPT Image 2", tagline: "La versión anterior de GPT Image, confiable para ediciones.",
     qualities: ["low", "medium", "high"], eta: 45,
   }),
   geminiImage({
     id: "nano-banana-2-lite", model: "gemini-3.1-flash-lite-image", endpoint: "google-ai.image-gen.gemini-3-1-flash-lite-image",
-    name: "Nano Banana 2 Lite", tagline: "The lightest Gemini image model, for quick ideas.",
+    name: "Nano Banana 2 Lite", tagline: "El modelo de imagen Gemini más liviano, para ideas rápidas.",
     badges: ["Budget"], sizes: ["1K"], defaultSize: "1K", maxRefs: 3, eta: 12,
   }),
   fluxSchnell,

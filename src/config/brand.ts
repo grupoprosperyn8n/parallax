@@ -4,13 +4,13 @@
  */
 export const brand = {
   name: "Parallax",
-  tagline: "One studio for every generative model.",
+  tagline: "Un estudio para cada modelo generativo.",
   description:
-    "An open-source creative studio. Pick a model, set the shot, see the price before you press Generate.",
+    "Un estudio creativo de código abierto. Elegí un modelo, armá la toma y mirá el precio antes de apretar Generar.",
   /** Shown in the footer and the About dialog. */
   repoUrl: "",
-  creditName: "credit",
-  creditNamePlural: "credits",
+  creditName: "crédito",
+  creditNamePlural: "créditos",
 } as const;
 
 export interface NavItem {
@@ -23,9 +23,9 @@ export interface NavItem {
 /** Top-level destinations. Feature teams add pages under these paths. */
 export const primaryNav: NavItem[] = [
   { href: "/explore", label: "Explore", blurb: "What people are making right now" },
-  { href: "/image", label: "Image", blurb: "Stills from text and references" },
-  { href: "/video", label: "Video", blurb: "Shots from text, frames and references" },
+  { href: "/image", label: "Image", blurb: "Imágenes fijas a partir de texto y referencias" },
+  { href: "/video", label: "Video", blurb: "Tomas a partir de texto, fotogramas y referencias" },
   { href: "/audio", label: "Audio", blurb: "Voices and music" },
-  { href: "/apps", label: "Apps", blurb: "One-click tools built on the models" },
+  { href: "/apps", label: "Apps", blurb: "Herramientas de un clic sobre los modelos" },
   { href: "/library", label: "Library", blurb: "Everything you have made" },
 ];

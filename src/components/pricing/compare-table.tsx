@@ -54,7 +54,7 @@ export function CompareTable({
                       <S.Root
                         checked={yearly}
                         onCheckedChange={(c) => onInterval(c ? "year" : "month")}
-                        aria-label="Annual billing"
+                        aria-label="Facturación anual"
                         className="relative h-6 w-9 shrink-0 rounded-full bg-toggle-track transition-colors duration-150 data-[state=checked]:bg-[#00C314]"
                       >
                         <S.Thumb className="block size-4 translate-x-[2px] rounded-full bg-text-primary [box-shadow:#0000001A_0px_10px_15px_-3px,#0000001A_0px_4px_6px_-4px] transition-transform duration-150 data-[state=checked]:translate-x-[18px]" />

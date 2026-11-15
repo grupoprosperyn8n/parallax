@@ -39,7 +39,7 @@ function settingRows(r: Recreate) {
     const c = model?.controls.find((x) => x.id === id);
     let shown = String(v);
     if (c?.type === "select") shown = c.options.find((o) => o.value === v)?.label ?? shown;
-    if (typeof v === "boolean") shown = v ? "On" : "Off";
+    if (typeof v === "boolean") shown = v ? "Sí" : "No";
     return { id, label: c?.label ?? id, value: shown };
   });
 }

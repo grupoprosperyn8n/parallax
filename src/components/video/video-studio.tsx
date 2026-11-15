@@ -74,7 +74,7 @@ export function VideoStudio() {
 
       <section
         ref={galleryRef}
-        aria-label="Gallery"
+        aria-label="Galería"
         className="relative flex min-w-0 shrink-0 flex-col overflow-clip rounded-3xl border border-border-default bg-[radial-gradient(circle_farthest-corner_at_50%_50%,#191B1D_0%,#00000000_100%)] lg:h-full lg:max-w-[1080px] lg:flex-1"
       >
         <div className="flex h-14 shrink-0 items-start px-4 pt-2">

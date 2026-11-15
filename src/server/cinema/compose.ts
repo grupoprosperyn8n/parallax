@@ -97,7 +97,7 @@ function pickAspect(model: ModelDef, aspect: string, notes: string[]): string | 
   const control = model.controls.find((c) => c.id === "aspect");
   if (!control || control.type !== "select") return undefined;
   if (control.options.some((o) => o.value === aspect)) return aspect;
-  notes.push(`${model.name} cannot make ${aspect}; it uses ${control.default} instead.`);
+  notes.push(`${model.name} no puede hacer ${aspect}; usa ${control.default} en su lugar.`);
   return undefined;
 }
 
@@ -146,7 +146,7 @@ export function composeShot(opts: {
   const max = model.prompt?.maxLength ?? 2000;
   if (prompt.length > max) {
     prompt = prompt.slice(0, max);
-    notes.push(`The prompt was cut to ${max} characters for ${model.name}.`);
+    notes.push(`El prompt se recortó a ${max} caracteres para ${model.name}.`);
   }
 
   const values = baseValues(model, mode, project.aspect, shot.duration, notes);
@@ -160,13 +160,13 @@ export function composeShot(opts: {
   const refs = gatherRefs(userId, shot, elements);
   const refSlot = model.slots.find((s) => s.id === "refs");
   if (refs.length && mode === "still") {
-    if (!refSlot) notes.push(`${model.name} does not take reference images, so the cast and place pictures are not used.`);
+    if (!refSlot) notes.push(`${model.name} no acepta imágenes de referencia, así que las fotos del elenco y de la locación no se usan.`);
     else {
       inputs.refs = refs.slice(0, refSlot.max);
-      if (refs.length > refSlot.max) notes.push(`${model.name} takes ${refSlot.max} reference images; ${refs.length - refSlot.max} were left out.`);
+      if (refs.length > refSlot.max) notes.push(`${model.name} acepta ${refSlot.max} imágenes de referencia; ${refs.length - refSlot.max} quedaron afuera.`);
     }
   } else if (refs.length && mode === "text") {
-    notes.push("Video from text alone does not use reference images. Make a still first and animate it to keep the look.");
+    notes.push("El video desde texto solo no usa imágenes de referencia. Hacé primero una imagen fija y animate esa para conservar la estética.");
   }
   return { modelId: model.id, mode, prompt, values, inputs, notes };
 }

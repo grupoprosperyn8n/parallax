@@ -19,9 +19,9 @@ const FILE: Schema = {
     duration: nullable("number", "Seconds"),
     title: t("string"),
     generationId: nullable("string"),
-    url: t("string", "Path of the bytes: /api/v1/files/{id}/content. Send the same key."),
-    createdAt: t("integer", "Unix milliseconds"),
-    cursor: t("integer", "Pass as `before` to get the next page."),
+    url: t("string", "Ruta de los bytes: /api/v1/files/{id}/content. Mandá la misma clave."),
+    createdAt: t("integer", "milisegundos Unix"),
+    cursor: t("integer", "Pasalo como `before` para traer la página siguiente."),
   },
 };
 
@@ -37,14 +37,14 @@ const SUMMARY: Schema = {
     statusNote: nullable("string"),
     output: t("string", "image | video | audio"),
     surfaces: t("array", undefined, { items: t("string") }),
-    eta: t("integer", "Typical seconds to a result."),
+    eta: t("integer", "Segundos típicos hasta obtener un resultado."),
   },
 };
 
 const SCHEMAS: Record<string, Schema> = {
   Error: {
     type: "object",
-    properties: { error: { type: "object", properties: { code: t("string"), message: t("string", "Plain words, safe to show a person.") }, required: ["code", "message"] } },
+    properties: { error: { type: "object", properties: { code: t("string"), message: t("string", "Palabras simples, aptas para mostrarle a una persona.") }, required: ["code", "message"] } },
     required: ["error"],
   },
   ModelSummary: SUMMARY,
@@ -55,9 +55,9 @@ const SCHEMAS: Record<string, Schema> = {
         type: "object",
         properties: {
           badges: t("array", undefined, { items: t("string") }),
-          prompt: { type: ["object", "null"], description: "Null when the model takes no prompt.", properties: { required: t("boolean"), maxLength: t("integer") } },
-          slots: t("array", "Media slots: { id, label, accept[], min, max, when? }", { items: t("object") }),
-          controls: t("array", "Controls: select | slider | toggle | text, each with id, label, default and its limits", { items: t("object") }),
+          prompt: { type: ["object", "null"], description: "null cuando el modelo no acepta prompt.", properties: { required: t("boolean"), maxLength: t("integer") } },
+          slots: t("array", "Ranuras de medios: { id, label, accept[], min, max, when? }", { items: t("object") }),
+          controls: t("array", "Controles: select | slider | toggle | text, cada uno con id, label, default y sus límites", { items: t("object") }),
           batch: { type: "object", properties: { max: t("integer"), native: t("boolean") } },
         },
       },
@@ -68,17 +68,17 @@ const SCHEMAS: Record<string, Schema> = {
     properties: {
       modelId: t("string"),
       available: t("boolean"),
-      credits: t("integer", "Total in millicredits."),
-      perGeneration: t("integer", "Millicredits per generation."),
-      generations: t("integer", "Generations that would be queued."),
+      credits: t("integer", "Total en milicréditos."),
+      perGeneration: t("integer", "Milicréditos por generación."),
+      generations: t("integer", "Generaciones que se encolarían."),
       resultsPerGeneration: t("integer"),
-      exact: t("boolean", "False when the price is an estimate."),
-      metered: t("boolean", "True when this is the most it can cost."),
-      values: t("object", "The control values after defaults and limits were applied."),
-      controls: t("array", "Ids of the controls that apply to these values.", { items: t("string") }),
-      missingInputs: t("array", "Slot ids that still need files.", { items: t("string") }),
+      exact: t("boolean", "false cuando el precio es una estimación."),
+      metered: t("boolean", "true cuando este es el máximo que puede costar."),
+      values: t("object", "Los valores de los controles después de aplicar defaults y límites."),
+      controls: t("array", "Ids de los controles que aplican a estos valores.", { items: t("string") }),
+      missingInputs: t("array", "Ids de las ranuras que todavía necesitan archivos.", { items: t("string") }),
       promptMissing: t("boolean"),
-      balance: t("integer", "Millicredits."),
+      balance: t("integer", "Milicréditos."),
       affordable: t("boolean"),
     },
   },
@@ -91,12 +91,12 @@ const SCHEMAS: Record<string, Schema> = {
       output: t("string"),
       modelId: t("string"),
       modelName: t("string"),
-      surface: t("string", "api, mcp, or the studio that made it"),
+      surface: t("string", "api, mcp o el estudio que la creó"),
       prompt: t("string"),
       values: t("object"),
       inputs: t("object", "{ slotId: [fileId] }"),
-      count: t("integer", "Results this generation returns."),
-      cost: t("integer", "Millicredits held, then charged on success or returned on failure."),
+      count: t("integer", "Resultados que devuelve esta generación."),
+      cost: t("integer", "Milicréditos retenidos: se cobran si sale bien y se devuelven si falla."),
       error: { type: ["object", "null"], properties: { code: t("string"), message: t("string") } },
       batchId: nullable("string"),
       eta: t("integer"),
@@ -111,14 +111,14 @@ const SCHEMAS: Record<string, Schema> = {
 };
 
 const ERRORS: Record<string, string> = {
-  "400": "Bad input (invalid_request).",
-  "401": "Missing, unknown or revoked key (unauthorized).",
-  "402": "Not enough credits (insufficient_credits).",
-  "403": "The key lacks the scope (forbidden).",
-  "404": "Not found, or not yours (not_found).",
-  "409": "Conflict: model unavailable, not cancelable, or a limit.",
-  "422": "Idempotency-Key reused with a different body (idempotency_mismatch).",
-  "429": "Rate limited (rate_limited) or too many running (too_many_jobs). See Retry-After.",
+  "400": "Entrada inválida (invalid_request).",
+  "401": "Clave faltante, desconocida o revocada (unauthorized).",
+  "402": "Créditos insuficientes (insufficient_credits).",
+  "403": "A la clave le falta el permiso (forbidden).",
+  "404": "No existe, o no es tuyo (not_found).",
+  "409": "Conflicto: modelo no disponible, no cancelable, o un límite.",
+  "422": "Idempotency-Key repetida con otro cuerpo (idempotency_mismatch).",
+  "429": "Límite de pedidos (rate_limited) o demasiadas generaciones corriendo (too_many_jobs). Mirá Retry-After.",
 };
 
 function operation(id: string, r: RouteSpec): Schema {
@@ -160,11 +160,11 @@ export function openApiDocument(origin: string) {
   return {
     openapi: "3.1.0",
     info: {
-      title: "Parallax API",
+      title: "API de Parallax",
       version: "1.0.0",
       description:
-        "Make images, video and audio with Parallax from your own code. Authenticate with `Authorization: Bearer <key>`; create keys in your account. " +
-        "Credit amounts are millicredits (1000 = 1 credit). Times are Unix milliseconds. Every response carries X-RateLimit-Limit, X-RateLimit-Remaining and X-RateLimit-Reset.",
+        "Creá imágenes, video y audio con Parallax desde tu propio código. Autenticá con `Authorization: Bearer <key>`; creá claves en tu cuenta. " +
+        "Los importes van en milicréditos (1000 = 1 crédito). Las fechas son milisegundos Unix. Toda respuesta trae X-RateLimit-Limit, X-RateLimit-Remaining y X-RateLimit-Reset.",
     },
     servers: [{ url: `${origin}/api` }],
     components: { securitySchemes: { bearer: { type: "http", scheme: "bearer" } }, schemas: SCHEMAS },

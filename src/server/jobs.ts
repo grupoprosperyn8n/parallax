@@ -98,7 +98,7 @@ export function toJob(row: JobRow, assets: AssetRow[] = []): Job {
     inputs: parseJson<Record<string, string[]>>(row.inputs, {}),
     count: row.expect_count,
     cost: row.cost,
-    error: row.status === "failed" ? { code: row.error_code ?? "failed", message: row.error_message ?? "This one did not work." } : null,
+    error: row.status === "failed" ? { code: row.error_code ?? "failed", message: row.error_message ?? "Esta generación no salió bien." } : null,
     batchId: row.batch_id,
     meta: parseJson<Record<string, unknown>>(row.meta, {}),
     output: outputOf(row),
@@ -120,7 +120,7 @@ function withAssets(rows: JobRow[]): Job[] {
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 
-const article = (kind: MediaType) => (kind === "image" ? "an image" : kind === "video" ? "a video" : "an audio file");
+const article = (kind: MediaType) => (kind === "image" ? "una imagen" : kind === "video" ? "un video" : "un archivo de audio");
 
 /** Reads `{ slotId: [assetId] }` and loads each file, refusing anything the member does not own. */
 function loadInputs(model: ModelDef, userId: string, raw: unknown): Record<string, AssetRow[]> {
@@ -129,7 +129,7 @@ function loadInputs(model: ModelDef, userId: string, raw: unknown): Record<strin
   for (const slot of model.slots) {
     const ids = given[slot.id];
     if (ids == null) continue;
-    if (!Array.isArray(ids) || ids.length > 20 || ids.some((id) => typeof id !== "string")) throw badRequest(`"${slot.label}" must be a list of file ids.`);
+    if (!Array.isArray(ids) || ids.length > 20 || ids.some((id) => typeof id !== "string")) throw badRequest(`"${slot.label}" tiene que ser una lista de ids de archivo.`);
     if (ids.length > 0) out[slot.id] = (ids as string[]).map((id) => ownedAsset(userId, id));
   }
   return out;
@@ -173,14 +173,14 @@ export interface SubmitInput {
  */
 export function submitJobs(user: User, input: SubmitInput): Job[] {
   const model = getModel(typeof input.modelId === "string" ? input.modelId : null);
-  if (!model) throw badRequest("Pick a model first.");
-  if (model.status !== "available") throw new ApiError(409, "model_unavailable", model.statusNote ?? `${model.name} is not available right now.`);
+  if (!model) throw badRequest("Elegí un modelo primero.");
+  if (model.status !== "available") throw new ApiError(409, "model_unavailable", model.statusNote ?? `${model.name} no está disponible ahora.`);
 
   let prompt = typeof input.prompt === "string" ? input.prompt.trim() : "";
   if (!model.prompt) prompt = "";
   else {
-    if (model.prompt.required && !prompt) throw badRequest("Write a prompt first.");
-    if (prompt.length > model.prompt.maxLength) throw badRequest(`Keep the prompt under ${model.prompt.maxLength.toLocaleString("en-US")} characters.`);
+    if (model.prompt.required && !prompt) throw badRequest("Escribí un prompt primero.");
+    if (prompt.length > model.prompt.maxLength) throw badRequest(`El prompt no puede pasar los ${model.prompt.maxLength.toLocaleString("es-AR")} caracteres.`);
   }
 
   // Slots can depend on values and values on slots, so settle them in two passes:
@@ -196,10 +196,10 @@ export function submitJobs(user: User, input: SubmitInput): Job[] {
 
   for (const slot of visibleSlots(model, values, filled)) {
     const list = files[slot.id] ?? [];
-    if (list.length < slot.min) throw badRequest(slot.min === 1 ? `Add ${slot.label.toLowerCase()} first.` : `"${slot.label}" needs at least ${slot.min} files.`);
-    if (list.length > slot.max) throw badRequest(`"${slot.label}" takes at most ${slot.max} ${slot.max === 1 ? "file" : "files"}.`);
+    if (list.length < slot.min) throw badRequest(slot.min === 1 ? `Agregá primero ${slot.label.toLowerCase()}.` : `"${slot.label}" necesita al menos ${slot.min} archivos.`);
+    if (list.length > slot.max) throw badRequest(`"${slot.label}" acepta como máximo ${slot.max} ${slot.max === 1 ? "archivo" : "archivos"}.`);
     const wrong = list.find((a) => !slot.accept.includes(a.kind));
-    if (wrong) throw badRequest(`"${slot.label}" takes ${slot.accept.map(article).join(" or ")}, not ${article(wrong.kind)}.`);
+    if (wrong) throw badRequest(`"${slot.label}" acepta ${slot.accept.map(article).join(" o ")}, no ${article(wrong.kind)}.`);
   }
 
   const media: Record<string, MediaRef[]> = {};
@@ -207,22 +207,22 @@ export function submitJobs(user: User, input: SubmitInput): Job[] {
 
   const asked = Math.floor(Number(input.count)) || 1;
   const quote = quoteJob(model, { prompt, values, media, filled, count: model.batch.native ? asked : Math.min(asked, MAX_BATCH) });
-  if (!catalogEndpoint(quote.request.endpoint)) throw new ApiError(409, "model_unavailable", `${model.name} is not available right now.`);
+  if (!catalogEndpoint(quote.request.endpoint)) throw new ApiError(409, "model_unavailable", `${model.name} no está disponible ahora.`);
 
   const have = balance(user.id);
   if (have < quote.millicredits) {
-    throw new ApiError(402, "insufficient_credits", `This needs ${formatCredits(quote.millicredits)} credits and you have ${formatCredits(Math.max(0, have))}.`);
+    throw new ApiError(402, "insufficient_credits", `Esto necesita ${formatCredits(quote.millicredits)} créditos y tenés ${formatCredits(Math.max(0, have))}.`);
   }
 
   const plan = planOf(user.plan);
   if (activeCount(user.id) + quote.jobs > plan.concurrency) {
-    throw new ApiError(429, "too_many_jobs", `You can run ${plan.concurrency} at once on the ${plan.name} plan. Wait for one to finish.`);
+    throw new ApiError(429, "too_many_jobs", `Podés correr ${plan.concurrency} a la vez en el plan ${plan.name}. Esperá a que termine uno.`);
   }
 
   if (tregMode() === "live") {
     const cap = Number(process.env.TREG_DAILY_BUDGET_USD ?? 10);
     if (Number.isFinite(cap) && spentToday() + quote.usdPerJob * quote.jobs > cap) {
-      throw new ApiError(503, "model_unavailable", "Generation is paused for today. Try again tomorrow.");
+      throw new ApiError(503, "model_unavailable", "La generación está pausada por hoy. Probá mañana.");
     }
   }
 
@@ -270,7 +270,7 @@ export function submitJobs(user: User, input: SubmitInput): Job[] {
 /* --------------------------------- reading -------------------------------- */
 
 export interface JobFilter {
-  /** `active` is queued and running only. */
+  /** `active` es sólo en cola y corriendo. */
   status?: "active" | "all";
   kind?: Kind;
   surface?: string;
@@ -301,7 +301,7 @@ export function listJobs(userId: string, f: JobFilter): Job[] {
 
 function ownedJob(userId: string, id: string): JobRow {
   const row = get<JobRow>("SELECT * FROM jobs WHERE id = ? AND user_id = ? AND deleted_at IS NULL", id, userId);
-  if (!row) throw notFound("That generation does not exist.");
+  if (!row) throw notFound("Esa generación no existe.");
   return row;
 }
 
@@ -319,13 +319,13 @@ export function removeJob(userId: string, id: string) {
   if (row.status === "queued") {
     const canceled = run("UPDATE jobs SET status = 'canceled', finished_at = ?, deleted_at = ? WHERE id = ? AND status = 'queued'", now, now, id).changes === 1;
     if (canceled) {
-      release(id, "Canceled");
+      release(id, "Cancelado");
       return;
     }
   }
   const current = get<JobRow>("SELECT * FROM jobs WHERE id = ?", id)!;
   if (current.status === "queued" || current.status === "running") {
-    throw new ApiError(409, "invalid_request", "This one is already running. You can remove it when it finishes.");
+    throw new ApiError(409, "invalid_request", "Esto ya está corriendo. Podés quitarlo cuando termine.");
   }
   for (const asset of assetsOfJobs([id]).get(id) ?? []) removeAsset(userId, asset.id);
   run("UPDATE jobs SET deleted_at = ? WHERE id = ?", now, id);

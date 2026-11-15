@@ -22,12 +22,12 @@ export function aspect(values: OptionInput[], defaultValue?: string): SelectCont
   return { type: "select", id: "aspect", label: "Aspect ratio", options, default: defaultValue ?? options[0].value, display: "aspect" };
 }
 
-export function resolution(values: OptionInput[], defaultValue: string, label = "Resolution"): SelectControl {
+export function resolution(values: OptionInput[], defaultValue: string, label = "Resolución"): SelectControl {
   return select("resolution", label, values, defaultValue);
 }
 
 /** A list of lengths draws chips. A range draws a slider. */
-export function duration(spec: number[] | { min: number; max: number }, defaultValue: number, label = "Duration"): SelectControl | SliderControl {
+export function duration(spec: number[] | { min: number; max: number }, defaultValue: number, label = "Duración"): SelectControl | SliderControl {
   if (Array.isArray(spec)) {
     return select("duration", label, spec.map((s) => ({ value: String(s), label: `${s}s` })), String(defaultValue));
   }
@@ -39,7 +39,7 @@ export function toggle(id: string, label: string, defaultValue: boolean, extra: 
 }
 
 export function audio(defaultValue = true): ToggleControl {
-  return toggle("audio", "Sound", defaultValue, { hint: "Generate dialogue, effects and ambience with the picture." });
+  return toggle("audio", "Sonido", defaultValue, { hint: "Generá diálogos, efectos y ambiente junto con la imagen." });
 }
 
 export function slider(id: string, label: string, min: number, max: number, step: number, defaultValue: number, extra: Partial<Omit<SliderControl, "id" | "label" | "min" | "max" | "step" | "default" | "type">> = {}): SliderControl {

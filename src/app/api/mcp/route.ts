@@ -3,7 +3,7 @@ import type { NextRequest } from "next/server";
 import { handleMcp } from "@/server/developer/mcp";
 
 const notAllowed = () =>
-  Response.json({ jsonrpc: "2.0", id: null, error: { code: -32000, message: "Method not allowed. Send JSON-RPC with POST." } }, { status: 405, headers: { Allow: "POST" } });
+  Response.json({ jsonrpc: "2.0", id: null, error: { code: -32000, message: "Método no permitido. Mandá JSON-RPC con POST." } }, { status: 405, headers: { Allow: "POST" } });
 
 /** POST /api/mcp  Model Context Protocol, Streamable HTTP, stateless. Bearer API key. */
 export async function POST(req: NextRequest): Promise<Response> {

@@ -21,7 +21,7 @@ export const POST = route(async ({ req, user }) => {
   syncSubscription(user.id);
   const current = view(user.id, user.plan).subscription;
   const planId = body.planId === undefined ? current.planId : body.planId;
-  if (!isPlanId(planId)) throw badRequest("Pick a plan.");
+  if (!isPlanId(planId)) throw badRequest("Elegí un plan.");
   const interval = parseInterval(body.interval, current.interval ?? "month");
   const change = changePlan(user.id, planId, interval);
   return { ...change, ...view(user.id, user.plan) };

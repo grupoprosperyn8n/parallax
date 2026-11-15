@@ -20,7 +20,7 @@ function GenerateBar({ studio }: { studio: Studio }) {
       type="button"
       disabled={studio.busy}
       aria-disabled={studio.blocker ? true : undefined}
-      aria-label={price ? `${audioCopy.generate}, ${price} credits` : audioCopy.generate}
+      aria-label={price ? `${audioCopy.generate}, ${price} créditos` : audioCopy.generate}
       onClick={() => void studio.generate()}
       className="relative flex h-14 w-full shrink-0 items-center justify-center gap-2 overflow-clip rounded-xl bg-brand bg-linear-to-b from-[#FFFF1400] to-[#FFFF14] [box-shadow:#00000026_0px_32px_24px,#00000040_0px_6px_4px] transition-[filter] duration-150 hover:brightness-105 active:brightness-90 disabled:cursor-progress"
     >
@@ -119,10 +119,10 @@ export function AudioForm({ surface, onSurface, studios }: { surface: AudioSurfa
   const studio = studios[surface];
   return (
     <section
-      aria-label="Create audio"
+      aria-label="Crear audio"
       className="flex w-full shrink-0 flex-col items-center rounded-4xl border border-border-subtle bg-surface-secondary lg:h-[788px] lg:max-h-full lg:w-[394px] lg:overflow-clip"
     >
-      <div role="tablist" aria-label="What to make" className="flex h-[49px] w-[calc(100%-26px)] shrink-0 items-start gap-5 border-b border-[#D9D9D90A] pt-3 pl-2">
+      <div role="tablist" aria-label="Qué querés crear" className="flex h-[49px] w-[calc(100%-26px)] shrink-0 items-start gap-5 border-b border-[#D9D9D90A] pt-3 pl-2">
         {audioTabs.map((tab) => {
           const on = tab.surface === surface;
           return (

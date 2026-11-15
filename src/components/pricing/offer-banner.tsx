@@ -31,7 +31,7 @@ export function OfferBanner() {
 
   return (
     <section
-      aria-label="Launch offer"
+      aria-label="Oferta de lanzamiento"
       className="relative mx-auto flex w-full max-w-[1088px] flex-col items-center justify-center gap-6 overflow-hidden rounded-4xl px-4 py-6 desktop:min-h-[174px] desktop:flex-row desktop:gap-[112px] desktop:px-0 desktop:py-0"
     >
       <Artwork

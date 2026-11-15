@@ -94,7 +94,7 @@ export function PostTile({ post: initial, hideAuthor }: { post: Post; hideAuthor
       onMouseLeave={() => setHover(false)}
       data-post={post.id}
     >
-      <Link href={postHref(post.id)} className="block" aria-label={post.title || `Post by ${post.author.name}`} onFocus={() => setHover(true)} onBlur={() => setHover(false)}>
+      <Link href={postHref(post.id)} className="block" aria-label={post.title || `Publicación de ${post.author.name}`} onFocus={() => setHover(true)} onBlur={() => setHover(false)}>
         <div style={{ aspectRatio: String(Math.min(2.4, Math.max(0.5, ratio))) }} className="w-full">
           <PostMedia post={post} playing={hover} className="size-full" />
         </div>

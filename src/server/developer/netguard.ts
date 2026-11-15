@@ -59,22 +59,22 @@ export function isAllowedLocal(url: URL): boolean {
 
 /** Parses and checks the shape of a webhook URL. Throws UrlRefused with a member-facing message. */
 export function parseWebhookUrl(raw: unknown): URL {
-  if (typeof raw !== "string" || raw.length > 2000) throw new UrlRefused("Enter the endpoint URL.");
+  if (typeof raw !== "string" || raw.length > 2000) throw new UrlRefused("Ingresá la URL del endpoint.");
   let url: URL;
   try {
     url = new URL(raw.trim());
   } catch {
-    throw new UrlRefused("That is not a valid URL.");
+    throw new UrlRefused("Esa no es una URL válida.");
   }
-  if (url.username || url.password) throw new UrlRefused("Leave the user name and password out of the URL.");
+  if (url.username || url.password) throw new UrlRefused("Sacá el usuario y la contraseña de la URL.");
   if (isAllowedLocal(url)) return url;
-  if (url.protocol !== "https:") throw new UrlRefused("The endpoint must use https.");
-  if (url.port && url.port !== "443" && Number(url.port) < 1024) throw new UrlRefused("Use port 443 or a port above 1023.");
+  if (url.protocol !== "https:") throw new UrlRefused("El endpoint tiene que usar https.");
+  if (url.port && url.port !== "443" && Number(url.port) < 1024) throw new UrlRefused("Usá el puerto 443 o uno arriba de 1023.");
   const host = url.hostname.replace(/^\[|\]$/g, "");
   if (host === "localhost" || host.endsWith(".localhost") || host.endsWith(".local") || host.endsWith(".internal")) {
-    throw new UrlRefused("The endpoint must be on the public internet.");
+    throw new UrlRefused("El endpoint tiene que estar en internet público.");
   }
-  if (net.isIP(host) && isPrivateAddress(host)) throw new UrlRefused("The endpoint must be on the public internet.");
+  if (net.isIP(host) && isPrivateAddress(host)) throw new UrlRefused("El endpoint tiene que estar en internet público.");
   return url;
 }
 
@@ -86,9 +86,9 @@ export async function checkResolves(url: URL): Promise<void> {
   try {
     addrs = net.isIP(host) ? [{ address: host }] : await dns.promises.lookup(host, { all: true });
   } catch {
-    throw new UrlRefused("We could not find that host.");
+    throw new UrlRefused("No pudimos encontrar ese host.");
   }
-  if (addrs.length === 0 || addrs.some((a) => isPrivateAddress(a.address))) throw new UrlRefused("The endpoint must be on the public internet.");
+  if (addrs.length === 0 || addrs.some((a) => isPrivateAddress(a.address))) throw new UrlRefused("El endpoint tiene que estar en internet público.");
 }
 
 /** A `lookup` for http(s).request that refuses private answers at connect time. */
@@ -98,7 +98,7 @@ export function guardedLookup(allowLocal: boolean): net.LookupFunction {
       if (err) return callback(err, "", 0);
       const list = addresses as unknown as dns.LookupAddress[];
       const bad = !allowLocal && list.some((a) => isPrivateAddress(a.address));
-      if (bad || list.length === 0) return callback(new UrlRefused("Refused a private address."), "", 0);
+      if (bad || list.length === 0) return callback(new UrlRefused("Se rechazó una dirección privada."), "", 0);
       if ((options as dns.LookupOptions).all) return (callback as unknown as (e: null, a: dns.LookupAddress[]) => void)(null, list);
       callback(null, list[0].address, list[0].family);
     });

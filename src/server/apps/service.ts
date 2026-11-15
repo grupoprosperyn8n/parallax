@@ -38,14 +38,14 @@ function runnable(app: AppDef): boolean {
 
 function findApp(id: string): AppDef {
   const app = byId.get(id);
-  if (!app) throw notFound("That app does not exist.");
+  if (!app) throw notFound("Esa app no existe.");
   return app;
 }
 
 function runnableApp(id: string): { app: AppDef; model: ModelDef } {
   const app = findApp(id);
   const model = getModel(app.modelId);
-  if (!runnable(app) || !model) throw new ApiError(409, "app_unavailable", app.note ?? `${app.name} is not available yet.`);
+  if (!runnable(app) || !model) throw new ApiError(409, "app_unavailable", app.note ?? `${app.name} todavía no está disponible.`);
   return { app, model };
 }
 
@@ -82,7 +82,7 @@ function countOf(app: AppDef, model: ModelDef, raw: unknown): number {
   if (raw == null) return 1;
   const n = Number(raw);
   const most = maxCount(app, model);
-  if (!Number.isInteger(n) || n < 1 || n > most) throw badRequest(most === 1 ? "This app makes one result at a time." : `Ask for 1 to ${most} results.`);
+  if (!Number.isInteger(n) || n < 1 || n > most) throw badRequest(most === 1 ? "Esta app genera un resultado por vez." : `Pedí entre 1 y ${most} resultados.`);
   return n;
 }
 
@@ -193,7 +193,7 @@ function summary(app: AppDef, counts: Map<string, number>, pins: Set<string> | n
     pitch: app.pitch,
     tags: app.tags,
     status: ok ? "available" : "soon",
-    note: ok ? null : (app.note ?? "Not available yet."),
+    note: ok ? null : (app.note ?? "Todavía no disponible."),
     badge: app.badge ?? null,
     result: app.result,
     modelId: app.modelId,
@@ -215,11 +215,11 @@ export interface ListQuery {
 
 export function listApps(userId: string | null, query: ListQuery) {
   const category = query.category ? CATEGORIES.find((c) => c.id === query.category)?.id : undefined;
-  if (query.category && !category) throw badRequest("Unknown category.");
+  if (query.category && !category) throw badRequest("Categoría desconocida.");
   const sort = query.sort ?? "featured";
-  if (!["featured", "popular", "new", "name"].includes(sort)) throw badRequest("Sort by featured, popular, new or name.");
+  if (!["featured", "popular", "new", "name"].includes(sort)) throw badRequest("Ordená por: destacados, populares, nuevos o nombre.");
   const status = query.status ?? "all";
-  if (!["all", "available", "soon"].includes(status)) throw badRequest("Status is all, available or soon.");
+  if (!["all", "available", "soon"].includes(status)) throw badRequest("El estado tiene que ser todos, disponibles o próximos.");
   const tag = query.tag?.trim().toLowerCase() || null;
   const words = (query.q ?? "").toLowerCase().slice(0, 100).split(/\s+/).filter(Boolean);
 
@@ -331,10 +331,10 @@ function mapInputs(app: AppDef, raw: unknown): { byInput: Record<string, string[
   const bySlot: Record<string, string[]> = {};
   for (const i of app.inputs) {
     const v = given[i.id] ?? [];
-    if (!Array.isArray(v) || v.some((x) => typeof x !== "string" || x.length > 64)) throw badRequest(`"${i.label}" must be a list of file ids.`);
+    if (!Array.isArray(v) || v.some((x) => typeof x !== "string" || x.length > 64)) throw badRequest(`"${i.label}" tiene que ser una lista de ids de archivos.`);
     const ids = v as string[];
-    if (ids.length < i.min) throw badRequest(i.min === 1 ? `Add ${i.label.toLowerCase()} first.` : `"${i.label}" needs at least ${i.min} files.`);
-    if (ids.length > i.max) throw badRequest(`"${i.label}" takes at most ${i.max} ${i.max === 1 ? "file" : "files"}.`);
+    if (ids.length < i.min) throw badRequest(i.min === 1 ? `Agregá ${i.label.toLowerCase()} primero.` : `"${i.label}" necesita al menos ${i.min} archivos.`);
+    if (ids.length > i.max) throw badRequest(`"${i.label}" acepta como máximo ${i.max} ${i.max === 1 ? "archivo" : "archivos"}.`);
     if (ids.length) {
       byInput[i.id] = ids;
       (bySlot[i.slot] ??= []).push(...ids);

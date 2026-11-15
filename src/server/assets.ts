@@ -116,13 +116,13 @@ export interface NewAsset {
 
 export async function saveAsset(input: NewAsset): Promise<AssetRow> {
   const found = sniff(input.bytes);
-  if (!found) throw badRequest("That file type is not supported. Use PNG, JPEG, WebP, GIF, MP4, MOV, WebM, MP3, WAV, M4A or OGG.");
+  if (!found) throw badRequest("Ese tipo de archivo no está soportado. Usá PNG, JPEG, WebP, GIF, MP4, MOV, WebM, MP3, WAV, M4A u OGG.");
   if (input.accept && !input.accept.includes(found.kind)) {
-    throw badRequest(`Expected ${input.accept.join(" or ")}, but that file is ${found.kind === "image" ? "an image" : found.kind === "audio" ? "audio" : "a video"}.`);
+    throw badRequest(`Esperábamos ${input.accept.join(" o ")}, pero ese archivo es ${found.kind === "image" ? "una imagen" : found.kind === "audio" ? "audio" : "un video"}.`);
   }
-  if (input.source === "upload" && found.mime === "image/heic") throw badRequest("HEIC photos are not supported yet. Convert the photo to JPEG or PNG first.");
+  if (input.source === "upload" && found.mime === "image/heic") throw badRequest("Las fotos HEIC todavía no están soportadas. Convertí la foto a JPEG o PNG primero.");
   const limit = input.source === "upload" ? UPLOAD_LIMIT[found.kind] : GENERATED_LIMIT;
-  if (input.bytes.length > limit) throw new ApiError(413, "invalid_request", `That file is too large. The limit for ${found.kind} is ${Math.round(limit / MB)} MB.`);
+  if (input.bytes.length > limit) throw new ApiError(413, "invalid_request", `Ese archivo es demasiado grande. El límite para ${found.kind} es ${Math.round(limit / MB)} MB.`);
 
   const id = newId("ast");
   const rel = path.join("assets", input.userId, `${id}.${found.ext}`);
@@ -185,7 +185,7 @@ export function assetById(id: string): AssetRow | undefined {
 /** The member's own asset, or a 404. Never says whether someone else owns that id. */
 export function ownedAsset(userId: string, id: string): AssetRow {
   const row = assetById(id);
-  if (!row || row.user_id !== userId) throw notFound("That file does not exist.");
+  if (!row || row.user_id !== userId) throw notFound("Ese archivo no existe.");
   return row;
 }
 
@@ -195,7 +195,7 @@ export function visibleAsset(viewerId: string | null, id: string): AssetRow {
   if (row && (row.user_id === viewerId || row.is_public === 1)) return row;
   // A profile picture is shown to everyone, for as long as its owner keeps it as their picture.
   if (row?.kind === "image" && get("SELECT 1 FROM users WHERE id = ? AND avatar_asset_id = ?", row.user_id, id)) return row;
-  throw notFound("That file does not exist.");
+  throw notFound("Ese archivo no existe.");
 }
 
 export interface AssetFilter {
@@ -249,7 +249,7 @@ export function patchAsset(userId: string, id: string, patch: AssetPatch): Asset
   if (patch.favorite !== undefined) run("UPDATE assets SET favorite = ? WHERE id = ?", patch.favorite ? 1 : 0, id);
   if (patch.folderId !== undefined) {
     if (patch.folderId !== null && !get("SELECT 1 FROM folders WHERE id = ? AND user_id = ?", patch.folderId, userId)) {
-      throw notFound("That folder does not exist.");
+      throw notFound("Esa carpeta no existe.");
     }
     run("UPDATE assets SET folder_id = ? WHERE id = ?", patch.folderId, id);
   }
@@ -316,7 +316,7 @@ export function fileResponse(req: Request, row: AssetRow, opts: { poster?: boole
   try {
     size = fs.statSync(file).size;
   } catch {
-    throw notFound("That file is gone.");
+    throw notFound("Ese archivo ya no está.");
   }
 
   const mime = opts.poster ? "image/jpeg" : row.mime;

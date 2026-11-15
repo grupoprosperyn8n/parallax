@@ -50,7 +50,7 @@ export function useCopy() {
 /** A small "Copy" button for a code block or a secret. */
 export function CopyButton({
   text,
-  label = "Copy",
+  label = "Copiar",
   copiedLabel = "Copied",
   className,
   tone = "soft",

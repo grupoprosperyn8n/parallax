@@ -163,7 +163,7 @@ export function Player({
   );
 
   return (
-    <section aria-label="Preview" className="relative w-full max-w-[672px] sm:aspect-[672/268]">
+    <section aria-label="Vista previa" className="relative w-full max-w-[672px] sm:aspect-[672/268]">
       {/* Soft light behind the knobs. */}
       <div aria-hidden className="absolute top-[38.4%] left-[6.4%] hidden h-[51.1%] w-[13.7%] bg-[radial-gradient(circle_farthest-corner_at_50%_50%,#8D95A414_0%,#8D95A406_45%,#8D95A400_100%)] sm:block" />
       <div aria-hidden className="absolute top-[11.94%] left-[78.27%] hidden h-[53.7%] w-[13.7%] bg-[radial-gradient(circle_farthest-corner_at_50%_50%,#8D95A417_0%,#8D95A406_45%,#8D95A400_100%)] sm:block" />

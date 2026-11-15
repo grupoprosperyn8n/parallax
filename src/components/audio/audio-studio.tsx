@@ -9,7 +9,7 @@ import { getModel } from "@/registry";
 import { AudioForm } from "./audio-form";
 import { AudioHistory } from "./history";
 
-/** `?tab=music`, or a music model in `?model=`, opens the Music tab. */
+/** `?tab=music`, o un modelo de música en `?model=`, abre la pestaña de música. */
 function fromAddress(tab: string | null, model: string | null): AudioSurface | null {
   if (tab === "speech" || tab === "music") return tab;
   const m = getModel(model);
@@ -19,8 +19,8 @@ function fromAddress(tab: string | null, model: string | null): AudioSurface | n
 }
 
 /**
- * The Audio page: the form on the left (Text to Speech and Music, one `useStudio` each), and
- * on the right the member's own tracks from both, newest first, or the explainer.
+ * La página de Audio: el formulario a la izquierda (Text to Speech y Music, un `useStudio`
+ * cada uno) y, a la derecha, los tracks del usuario de ambos, los más nuevos primero, o la guía.
  */
 export function AudioStudio() {
   const speech = useStudio("speech");

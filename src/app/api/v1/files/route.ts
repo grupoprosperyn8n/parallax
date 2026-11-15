@@ -19,14 +19,14 @@ export const GET = apiRoute("listFiles", ({ req, user }) => {
 /** POST /api/v1/files  (multipart form, field `file`). The type is read from the bytes. */
 export const POST = apiRoute("uploadFile", async ({ req, user }) => {
   const declared = Number(req.headers.get("content-length"));
-  if (Number.isFinite(declared) && declared > LARGEST_UPLOAD + 1_000_000) throw new ApiError(413, "invalid_request", "That file is too large.");
+  if (Number.isFinite(declared) && declared > LARGEST_UPLOAD + 1_000_000) throw new ApiError(413, "invalid_request", "Ese archivo es demasiado grande.");
   let form: FormData;
   try {
     form = await req.formData();
   } catch {
-    throw badRequest("Send the file as multipart form data.");
+    throw badRequest("Mandá el archivo como form data multipart.");
   }
   const file = form.get("file");
-  if (!(file instanceof File)) throw badRequest("Attach a file in the field named file.");
+  if (!(file instanceof File)) throw badRequest("Adjuntá un archivo en el campo llamado file.");
   return NextResponse.json({ file: await uploadFile(user.id, file) }, { status: 201 });
 });

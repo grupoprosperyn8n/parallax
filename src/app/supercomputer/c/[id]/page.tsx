@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { SuperChat } from "@/components/super/chat";
 
-export const metadata: Metadata = { title: "Supercomputer chat" };
+export const metadata: Metadata = { title: "Chat de Supercomputer" };
 
 export default function SuperChatPage({ params }: PageProps<"/supercomputer/c/[id]">) {
   return (

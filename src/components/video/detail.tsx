@@ -24,8 +24,8 @@ function settingsOf(job: Job): [string, string][] {
       k.charAt(0).toUpperCase() + k.slice(1),
       typeof v === "boolean"
         ? v
-          ? "On"
-          : "Off"
+          ? "Sí"
+          : "No"
         : k === "duration"
           ? `${v}s`
           : String(v),

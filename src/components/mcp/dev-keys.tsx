@@ -65,7 +65,7 @@ export function KeysPanel() {
         </Empty>
       ) : null}
       {data && data.keys.length ? (
-        <ul aria-label="Your API keys" className="flex flex-col gap-2">
+        <ul aria-label="Tus claves de API" className="flex flex-col gap-2">
           {data.keys.map((k) => (
             <li
               key={k.id}
@@ -159,7 +159,7 @@ function KeyForm({ existing, onClose, onSaved }: { existing: ApiKey | null; onCl
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (!scopes.length) {
-      setProblem("Pick at least one scope.");
+      setProblem("Elegí al menos un permiso.");
       return;
     }
     setBusy(true);

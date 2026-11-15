@@ -48,7 +48,7 @@ export const MAX_INTERVAL = 43_200;
 
 export function checkInterval(v: unknown): number {
   const n = Number(v);
-  if (!Number.isInteger(n) || n < MIN_INTERVAL || n > MAX_INTERVAL) throw badRequest(`Pick an interval from ${MIN_INTERVAL} minutes to 30 days.`);
+  if (!Number.isInteger(n) || n < MIN_INTERVAL || n > MAX_INTERVAL) throw badRequest(`Elegí un intervalo de ${MIN_INTERVAL} minutos a 30 días.`);
   return n;
 }
 
@@ -58,13 +58,13 @@ export function listSchedules(userId: string): Schedule[] {
 
 function owned(userId: string, id: string): ScheduleRow {
   const r = get<ScheduleRow>("SELECT * FROM super_schedules WHERE id = ? AND user_id = ?", id, userId);
-  if (!r) throw notFound("That schedule does not exist.");
+  if (!r) throw notFound("Ese chat programado no existe.");
   return r;
 }
 
 export function createSchedule(userId: string, input: { title: string; prompt: string; intervalMinutes: number; firstRunAt?: number }): Schedule {
   if (get<{ n: number }>("SELECT COUNT(*) AS n FROM super_schedules WHERE user_id = ?", userId)!.n >= limits.maxSchedules) {
-    throw badRequest(`You can have up to ${limits.maxSchedules} scheduled chats.`);
+    throw badRequest(`Podés tener hasta ${limits.maxSchedules} chats programados.`);
   }
   const id = newId("ssc");
   const now = Date.now();

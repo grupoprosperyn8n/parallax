@@ -16,4 +16,4 @@ export class ApiError extends Error {
 }
 
 export const badRequest = (message: string) => new ApiError(400, "invalid_request", message);
-export const notFound = (what = "Not found.") => new ApiError(404, "not_found", what);
+export const notFound = (what = "No encontrado.") => new ApiError(404, "not_found", what);

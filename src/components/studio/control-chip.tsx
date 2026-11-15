@@ -241,7 +241,7 @@ export function MoreChip({ controls, studio }: { controls: Control[]; studio: St
         <Ellipsis className="size-4" strokeWidth={1.5} aria-hidden />
       </PopoverTrigger>
       <PopoverContent side="top" className="w-[280px] max-w-[calc(100vw-16px)]">
-        <MenuLabel>More settings</MenuLabel>
+        <MenuLabel>Más ajustes</MenuLabel>
         <div className="scroll-quiet flex max-h-[320px] flex-col gap-1 overflow-y-auto">
           {controls.map((control) => (
             <ControlField key={control.id} control={control} studio={studio} />

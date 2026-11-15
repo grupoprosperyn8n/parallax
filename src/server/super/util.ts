@@ -7,27 +7,27 @@ export const isRecord = (v: unknown): v is Record<string, unknown> => typeof v =
 /** A trimmed string, or a 400 when it is missing, not a string or too long. */
 export function text(v: unknown, label: string, max: number, opts: { required?: boolean } = {}): string {
   if (v == null || v === "") {
-    if (opts.required) throw badRequest(`${label} is required.`);
+    if (opts.required) throw badRequest(`Falta completar ${label}.`);
     return "";
   }
-  if (typeof v !== "string") throw badRequest(`${label} must be text.`);
+  if (typeof v !== "string") throw badRequest(`${label} tiene que ser texto.`);
   const t = v.trim();
-  if (opts.required && !t) throw badRequest(`${label} is required.`);
-  if (t.length > max) throw badRequest(`Keep ${label.toLowerCase()} under ${max.toLocaleString("en-US")} characters.`);
+  if (opts.required && !t) throw badRequest(`Falta completar ${label}.`);
+  if (t.length > max) throw badRequest(`Mantené ${label.toLowerCase()} por debajo de ${max.toLocaleString("es-AR")} caracteres.`);
   return t;
 }
 
 export function idList(v: unknown, label: string, max: number): string[] {
   if (v == null) return [];
   if (!Array.isArray(v) || v.length > max || v.some((x) => typeof x !== "string" || x.length > 64)) {
-    throw badRequest(`${label} must be a list of at most ${max} ids.`);
+    throw badRequest(`${label} tiene que ser una lista de como máximo ${max} ids.`);
   }
   return [...new Set(v as string[])];
 }
 
 export function bool(v: unknown, label: string): boolean | undefined {
   if (v == null) return undefined;
-  if (typeof v !== "boolean") throw badRequest(`${label} must be true or false.`);
+  if (typeof v !== "boolean") throw badRequest(`${label} tiene que ser verdadero o falso.`);
   return v;
 }
 

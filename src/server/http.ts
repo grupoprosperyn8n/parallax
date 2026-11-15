@@ -37,14 +37,14 @@ function fail(err: unknown): Response {
     return NextResponse.json({ error: { code: err.code, message: err.message } }, { status: err.status });
   }
   console.error("[api] unexpected error:", err instanceof Error ? err.stack ?? err.message : err);
-  return NextResponse.json({ error: { code: "server_error", message: "Something went wrong on our side." } }, { status: 500 });
+  return NextResponse.json({ error: { code: "server_error", message: "Algo falló de nuestro lado." } }, { status: 500 });
 }
 
 type Jar = Awaited<ReturnType<typeof cookies>>;
 
 async function open<P>(req: NextRequest, context: { params: Promise<P> }, jar: Jar): Promise<Ctx<P>> {
   if (req.method !== "GET" && req.method !== "HEAD" && !sameOrigin(req)) {
-    throw new ApiError(403, "forbidden", "Cross-site request refused.");
+    throw new ApiError(403, "forbidden", "Se rechazó una petición de otro sitio.");
   }
   ensureWorker();
   const token = jar.get(SESSION_COOKIE)?.value;
@@ -63,7 +63,7 @@ export function route<P = Record<string, never>>(handler: (ctx: AuthedCtx<P>) =>
     const jar = await cookies();
     try {
       const ctx = await open(req, context, jar);
-      if (!ctx.user) throw new ApiError(401, "unauthorized", "Sign in to continue.");
+      if (!ctx.user) throw new ApiError(401, "unauthorized", "Iniciá sesión para continuar.");
       return respond(await handler(ctx as AuthedCtx<P>));
     } catch (err) {
       return fail(err);
@@ -86,14 +86,14 @@ export function publicRoute<P = Record<string, never>>(handler: (ctx: Ctx<P>) =>
 /** Parses a JSON body. Anything that is not a JSON object is a 400. */
 export async function readJson(req: NextRequest, maxBytes = 256_000): Promise<Record<string, unknown>> {
   const text = await req.text();
-  if (text.length > maxBytes) throw new ApiError(413, "invalid_request", "Request body is too large.");
+  if (text.length > maxBytes) throw new ApiError(413, "invalid_request", "El cuerpo del pedido es demasiado grande.");
   try {
     const parsed: unknown = JSON.parse(text);
     if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) return parsed as Record<string, unknown>;
   } catch {
     /* fall through */
   }
-  throw badRequest("Send a JSON object.");
+  throw badRequest("Mandá un objeto JSON.");
 }
 
 export function intParam(req: NextRequest, name: string, fallback: number, min: number, max: number): number {
@@ -113,7 +113,7 @@ export function rateLimit(key: string, max: number, windowMs: number) {
     if (buckets.size > 5000) for (const [k, v] of buckets) if (v.reset < now) buckets.delete(k);
     return;
   }
-  if (++b.n > max) throw new ApiError(429, "rate_limited", "Too many attempts. Wait a few minutes and try again.");
+  if (++b.n > max) throw new ApiError(429, "rate_limited", "Demasiados intentos. Esperá unos minutos y probá de nuevo.");
 }
 
 export function clientKey(req: NextRequest): string {

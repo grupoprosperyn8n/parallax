@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { ProfileView } from "@/components/community/profile-view";
 import { AppShell } from "@/components/shell/app-shell";
 
-export const metadata: Metadata = { title: "Profile" };
+export const metadata: Metadata = { title: "Perfil" };
 
 async function Member({ params }: { params: Promise<{ handle: string }> }) {
   const { handle } = await params;

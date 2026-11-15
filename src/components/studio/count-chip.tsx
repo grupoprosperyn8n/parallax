@@ -11,15 +11,15 @@ export function CountChip({ studio }: { studio: Studio }) {
   const { count, maxCount } = studio;
   if (maxCount <= 1) return null;
   return (
-    <div role="group" aria-label="How many to make" className="inline-flex h-8 shrink-0 items-center rounded-md bg-border-subtle">
-      <button type="button" aria-label="One fewer" disabled={count <= 1} onClick={() => studio.setCount(count - 1)} className={`${step} justify-end rounded-l-md pr-[2px]`}>
+    <div role="group" aria-label="Cuántas hacer" className="inline-flex h-8 shrink-0 items-center rounded-md bg-border-subtle">
+      <button type="button" aria-label="Una menos" disabled={count <= 1} onClick={() => studio.setCount(count - 1)} className={`${step} justify-end rounded-l-md pr-[2px]`}>
         <Minus className="size-4" strokeWidth={1.5} aria-hidden />
       </button>
-      <span aria-live="polite" aria-label={`${count} of ${maxCount}`} className="flex h-4 w-9 items-center justify-center text-sm leading-4 font-semibold text-text-primary tabular-nums">
+      <span aria-live="polite" aria-label={`${count} de ${maxCount}`} className="flex h-4 w-9 items-center justify-center text-sm leading-4 font-semibold text-text-primary tabular-nums">
         {count}
         <span className="text-[#FFFFFF99]">/{maxCount}</span>
       </span>
-      <button type="button" aria-label="One more" disabled={count >= maxCount} onClick={() => studio.setCount(count + 1)} className={`${step} justify-start rounded-r-md pl-[2px]`}>
+      <button type="button" aria-label="Una más" disabled={count >= maxCount} onClick={() => studio.setCount(count + 1)} className={`${step} justify-start rounded-r-md pl-[2px]`}>
         <Plus className="size-4" strokeWidth={1.5} aria-hidden />
       </button>
     </div>

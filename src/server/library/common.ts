@@ -18,12 +18,12 @@ export function marks(n: number): string {
 }
 
 /** Reads a list of file ids from a body field: 1..max distinct short strings. */
-export function idList(value: unknown, max = BULK_MAX, what = "files"): string[] {
-  if (!Array.isArray(value) || value.length === 0) throw badRequest(`Pick at least one of your ${what}.`);
-  if (value.length > max) throw badRequest(`You can change at most ${max} ${what} at once.`);
+export function idList(value: unknown, max = BULK_MAX, what = "archivos"): string[] {
+  if (!Array.isArray(value) || value.length === 0) throw badRequest(`Elegí al menos uno de tus ${what}.`);
+  if (value.length > max) throw badRequest(`Podés cambiar como máximo ${max} ${what} a la vez.`);
   const out = new Set<string>();
   for (const v of value) {
-    if (typeof v !== "string" || v.length === 0 || v.length > 64) throw badRequest(`One of those ${what} is not valid.`);
+    if (typeof v !== "string" || v.length === 0 || v.length > 64) throw badRequest(`Uno de esos ${what} no es válido.`);
     out.add(v);
   }
   return [...out];
@@ -49,5 +49,5 @@ export function decodeCursor(text: string | null): [string | number, number] | n
   } catch {
     /* fall through */
   }
-  throw badRequest("That page link is out of date. Reload the list.");
+  throw badRequest("Ese enlace de página quedó viejo. Recargá la lista.");
 }

@@ -163,7 +163,7 @@ export function CanvasHome() {
       </div>
     );
   } else if (loading) {
-    body = <div aria-busy="true" aria-label="Loading" className={cn(well, "shimmer h-[172px]")} />;
+    body = <div aria-busy="true" aria-label="Cargando" className={cn(well, "shimmer h-[172px]")} />;
   } else if (!user) {
     body = (
       <div className={cn(well, "h-[172px] px-4 text-center")}>

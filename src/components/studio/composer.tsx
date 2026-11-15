@@ -39,7 +39,7 @@ function Trouble({ studio }: { studio: Studio }) {
         ) : null}
         <button
           type="button"
-          aria-label="Dismiss"
+          aria-label="Cerrar"
           onClick={studio.clearError}
           className="flex size-6 shrink-0 items-center justify-center rounded-full bg-border-subtle text-text-secondary transition-colors duration-150 hover:bg-border-default hover:text-text-primary"
         >
@@ -54,7 +54,7 @@ function Trouble({ studio }: { studio: Studio }) {
  * The composer every create page shares: the prompt, a row of chips, and Generate.
  *
  *   const studio = useStudio("image");
- *   <ComposerDock><Composer studio={studio} placeholder="Describe the image you have in mind" /></ComposerDock>
+ *   <ComposerDock><Composer studio={studio} placeholder="Describí la imagen que tenés en mente" /></ComposerDock>
  *
  * Nothing here is specific to one studio. The chips are drawn from the current model's
  * registry entry: its reference slots, its controls (advanced ones behind "..."), and how
@@ -101,7 +101,7 @@ export function Composer({ studio, placeholder, extra }: { studio: Studio; place
                   label={prompt.label ?? "Prompt"}
                 />
               ) : (
-                <p className="min-h-12 p-1 text-sm leading-5 text-text-secondary">{studio.model?.tagline ?? "Pick a model to begin."}</p>
+                <p className="min-h-12 p-1 text-sm leading-5 text-text-secondary">{studio.model?.tagline ?? "Elegí un modelo para empezar."}</p>
               )}
             </div>
             <div className="flex flex-wrap items-center gap-1">

@@ -115,7 +115,7 @@ function CampaignRow({ c, active, actions }: { c: Campaign; active: boolean; act
         <PopoverTrigger asChild>
           <button
             type="button"
-            aria-label={`More for ${name0}`}
+            aria-label={`Más opciones de ${name0}`}
             className={cn(
               "absolute right-1 flex size-6 items-center justify-center rounded-md text-text-secondary opacity-0 transition-opacity duration-150 group-focus-within:opacity-100 group-hover:opacity-100 hover:text-text-primary focus-visible:opacity-100 data-[state=open]:opacity-100 [@media(hover:none)]:opacity-100",
               busy && "opacity-100",

@@ -204,7 +204,7 @@ function Library({ input, onPick, taken }: { input: AppInput; onPick: (a: Asset)
         <ul aria-label={appCopy.fromFiles} className="grid max-h-[240px] grid-cols-4 gap-1 overflow-y-auto scroll-quiet">
           {fitting.map((a) => (
             <li key={a.id}>
-              <button type="button" onClick={() => onPick(a)} aria-label={`Use ${a.title || a.kind}`} className="block aspect-square w-full overflow-clip rounded-md transition-opacity duration-150 hover:opacity-80">
+              <button type="button" onClick={() => onPick(a)} aria-label={`Usar ${a.title || a.kind}`} className="block aspect-square w-full overflow-clip rounded-md transition-opacity duration-150 hover:opacity-80">
                 <Thumb asset={a} className="size-full" />
               </button>
             </li>

@@ -46,9 +46,9 @@ function useAgo() {
   return (ms: number) => {
     if (now === null) return formatDateTime(ms);
     const s = Math.max(0, now - Math.floor(ms / 1000));
-    if (s < 90) return "just now";
-    if (s < 3600) return `${Math.round(s / 60)} min ago`;
-    if (s < 86400) return `${Math.round(s / 3600)} h ago`;
+    if (s < 90) return "recién";
+    if (s < 3600) return `hace ${Math.round(s / 60)} min`;
+    if (s < 86400) return `hace ${Math.round(s / 3600)} h`;
     return formatDate(ms);
   };
 }
@@ -598,7 +598,7 @@ export function SettingsPage() {
     );
   }
   return (
-    <AccountFrame page="settings" title="Settings">
+    <AccountFrame page="settings" title="Configuración">
       {body}
     </AccountFrame>
   );

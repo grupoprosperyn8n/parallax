@@ -2,7 +2,7 @@
 import { opt, select, slider, text, toggle } from "./helpers";
 import type { ModelDef, Option } from "./types";
 
-const SCRIPT = { required: true, maxLength: 5000, label: "Script", placeholder: "Type what the voice should say." };
+const SCRIPT = { required: true, maxLength: 5000, label: "Guion", placeholder: "Escribí lo que debe decir la voz." };
 
 /* -------------------------------------------------------------------------- */
 /* MiniMax Speech 2.8                                                          */
@@ -10,28 +10,28 @@ const SCRIPT = { required: true, maxLength: 5000, label: "Script", placeholder: 
 
 /** Voice ids checked against the live API. Labels are our own. */
 const MINIMAX_VOICES: Option[] = [
-  opt("English_expressive_narrator", "Narrator", { hint: "Expressive, documentary" }),
-  opt("English_CaptivatingStoryteller", "Storyteller", { hint: "Warm, unhurried" }),
-  opt("English_Trustworth_Man", "Anchor", { hint: "Steady, trustworthy" }),
-  opt("English_magnetic_voiced_man", "Baritone", { hint: "Rich, magnetic" }),
-  opt("English_ManWithDeepVoice", "Deep", { hint: "Low and resonant" }),
-  opt("English_Deep-VoicedGentleman", "Gentleman", { hint: "Deep, formal" }),
-  opt("English_Gentle-voiced_man", "Gentle", { hint: "Soft-spoken man" }),
-  opt("English_Steadymentor", "Mentor", { hint: "Calm, instructive" }),
-  opt("English_Diligent_Man", "Explainer", { hint: "Clear, precise" }),
-  opt("English_Aussie_Bloke", "Aussie", { hint: "Relaxed Australian" }),
-  opt("English_FriendlyPerson", "Friendly", { hint: "Easygoing, casual" }),
-  opt("English_radiant_girl", "Radiant", { hint: "Bright, youthful" }),
-  opt("English_Upbeat_Woman", "Upbeat", { hint: "Energetic, promotional" }),
-  opt("English_ConfidentWoman", "Confident", { hint: "Assured, direct" }),
-  opt("English_compelling_lady1", "Compelling", { hint: "Persuasive, polished" }),
-  opt("English_captivating_female1", "Captivating", { hint: "Smooth, engaging" }),
-  opt("English_Graceful_Lady", "Graceful", { hint: "Elegant, measured" }),
-  opt("English_CalmWoman", "Calm", { hint: "Soothing, even" }),
-  opt("English_SereneWoman", "Serene", { hint: "Quiet, meditative" }),
-  opt("English_Wiselady", "Wise", { hint: "Mature, thoughtful" }),
-  opt("English_PlayfulGirl", "Playful", { hint: "Light, animated" }),
-  opt("English_Whispering_girl", "Whisper", { hint: "Close, hushed" }),
+  opt("English_expressive_narrator", "Narrador", { hint: "Expresivo, documental" }),
+  opt("English_CaptivatingStoryteller", "Narrador de historias", { hint: "Cálido, sin apuro" }),
+  opt("English_Trustworth_Man", "Locutor", { hint: "Firme, confiable" }),
+  opt("English_magnetic_voiced_man", "Barítono", { hint: "Rico, magnético" }),
+  opt("English_ManWithDeepVoice", "Grave", { hint: "Bajo y resonante" }),
+  opt("English_Deep-VoicedGentleman", "Caballero", { hint: "Grave, formal" }),
+  opt("English_Gentle-voiced_man", "Suave", { hint: "Hombre de voz baja" }),
+  opt("English_Steadymentor", "Mentor", { hint: "Calmo, didáctico" }),
+  opt("English_Diligent_Man", "Explicador", { hint: "Claro, preciso" }),
+  opt("English_Aussie_Bloke", "Australiano", { hint: "Acento australiano relajado" }),
+  opt("English_FriendlyPerson", "Amable", { hint: "Distendido, casual" }),
+  opt("English_radiant_girl", "Radiante", { hint: "Luminosa, juvenil" }),
+  opt("English_Upbeat_Woman", "Entusiasta", { hint: "Enérgica, promocional" }),
+  opt("English_ConfidentWoman", "Segura", { hint: "Convincente, directa" }),
+  opt("English_compelling_lady1", "Persuasiva", { hint: "Convincente, pulida" }),
+  opt("English_captivating_female1", "Cautivante", { hint: "Fluida, atrapante" }),
+  opt("English_Graceful_Lady", "Elegante", { hint: "Sofisticada, pausada" }),
+  opt("English_CalmWoman", "Calma", { hint: "Serena, pareja" }),
+  opt("English_SereneWoman", "Serena", { hint: "Tranquila, meditativa" }),
+  opt("English_Wiselady", "Sabia", { hint: "Madura, reflexiva" }),
+  opt("English_PlayfulGirl", "Juguetona", { hint: "Liviana, animada" }),
+  opt("English_Whispering_girl", "Susurro", { hint: "Cercana, en voz baja" }),
 ];
 
 const EMOTIONS: Option[] = [
@@ -102,14 +102,14 @@ function geminiSpeech(id: string, model: string, endpoint: string, name: string,
     name,
     vendor: "Google",
     tagline,
-    badges: ["Flat price"],
+    badges: ["Precio fijo"],
     status: "available",
     surfaces: ["speech"],
     prompt: { ...SCRIPT, maxLength: 3000 },
     slots: [],
     controls: [
       select("voice", "Voice", GEMINI_VOICES, "Kore", { display: "menu" }),
-      text("style", "Delivery", 200, { placeholder: "cheerful, slow, like a bedtime story", hint: "A direction for the voice. It is not spoken." }),
+      text("style", "Interpretación", 200, { placeholder: "alegre, lenta, como un cuento para dormir", hint: "Una indicación para la voz. No se lee en voz alta." }),
     ],
     batch: { max: 1, native: false },
     output: "audio",
@@ -142,14 +142,14 @@ const fishSpeech: ModelDef = {
   kind: "audio",
   name: "Fish S2.1 Pro",
   vendor: "Fish Audio",
-  tagline: "Natural, conversational reads priced by the byte.",
+  tagline: "Lecturas naturales y conversacionales, con precio por byte.",
   status: "available",
   surfaces: ["speech"],
   prompt: SCRIPT,
   slots: [],
   controls: [
     slider("speed", "Speed", 0.5, 2, 0.1, 1, { unit: "x" }),
-    slider("variation", "Variation", 0, 1, 0.1, 0.7, { hint: "Higher takes more liberties with the read.", advanced: true }),
+    slider("variation", "Variación", 0, 1, 0.1, 0.7, { hint: "Un valor más alto se toma más libertades con la lectura.", advanced: true }),
   ],
   batch: { max: 1, native: false },
   output: "audio",
@@ -182,14 +182,14 @@ function lyria(id: string, model: string, endpoint: string, name: string, taglin
     vendor: "Google",
     tagline,
     featured,
-    badges: ["Flat price"],
+    badges: ["Precio fijo"],
     status: "available",
     surfaces: ["music"],
-    prompt: { required: true, maxLength: 2000, label: "Describe the track", placeholder: "Genre, mood, instruments, tempo." },
+    prompt: { required: true, maxLength: 2000, label: "Describí la pista", placeholder: "Género, clima, instrumentos, tempo." },
     slots: [],
     controls: [
-      toggle("instrumental", "Instrumental", true, { hint: "No vocals." }),
-      text("lyrics", "Lyrics", 1500, { placeholder: "Write the words to sing, or leave empty and let the model write them.", when: { instrumental: false } }),
+      toggle("instrumental", "Instrumental", true, { hint: "Sin voces." }),
+      text("lyrics", "Letra", 1500, { placeholder: "Escribí la letra que se canta, o dejalo vacío para que la escriba el modelo.", when: { instrumental: false } }),
     ],
     batch: { max: 2, native: false },
     output: "audio",
@@ -207,14 +207,14 @@ function lyria(id: string, model: string, endpoint: string, name: string, taglin
 }
 
 export const speechModels: ModelDef[] = [
-  minimaxSpeech("minimax-speech-2.8-hd", "speech-2.8-hd", "minimax.voice-gen.speech-2-8-hd", "Speech 2.8 HD", "Studio-quality voices with emotion control.", true),
-  minimaxSpeech("minimax-speech-2.8-turbo", "speech-2.8-turbo", "minimax.voice-gen.speech-2-8-turbo", "Speech 2.8 Turbo", "The same voices, faster and cheaper.", false),
-  geminiSpeech("gemini-tts", "gemini-3.8-flash-tts", "google-ai.voice-gen.gemini-3-8-flash-tts", "Gemini 3.8 TTS", "Thirty voices you direct in plain words."),
-  geminiSpeech("gemini-tts-lite", "gemini-3.8-flash-lite-tts", "google-ai.voice-gen.gemini-3-8-flash-lite-tts", "Gemini 3.8 TTS Lite", "The lighter Gemini voice model."),
+  minimaxSpeech("minimax-speech-2.8-hd", "speech-2.8-hd", "minimax.voice-gen.speech-2-8-hd", "Speech 2.8 HD", "Voces con calidad de estudio y control de emoción.", true),
+  minimaxSpeech("minimax-speech-2.8-turbo", "speech-2.8-turbo", "minimax.voice-gen.speech-2-8-turbo", "Speech 2.8 Turbo", "Las mismas voces, más rápido y más baratas.", false),
+  geminiSpeech("gemini-tts", "gemini-3.8-flash-tts", "google-ai.voice-gen.gemini-3-8-flash-tts", "Gemini 3.8 TTS", "Treinta voces que dirigís con palabras simples."),
+  geminiSpeech("gemini-tts-lite", "gemini-3.8-flash-lite-tts", "google-ai.voice-gen.gemini-3-8-flash-lite-tts", "Gemini 3.8 TTS Lite", "El modelo de voz Gemini más liviano."),
   fishSpeech,
 ];
 
 export const musicModels: ModelDef[] = [
-  lyria("lyria-3.5", "lyria-3.5", "google-ai.music-gen.lyria-3-5", "Lyria 3.5", "Full songs with or without vocals.", true, 45),
-  lyria("lyria-3-clip", "lyria-3-clip-preview", "google-ai.music-gen.lyria-3-clip", "Lyria 3 Clip", "Short cues and loops at half the price.", false, 25),
+  lyria("lyria-3.5", "lyria-3.5", "google-ai.music-gen.lyria-3-5", "Lyria 3.5", "Canciones completas, con o sin voces.", true, 45),
+  lyria("lyria-3-clip", "lyria-3-clip-preview", "google-ai.music-gen.lyria-3-clip", "Lyria 3 Clip", "Cortinas y loops cortos a mitad de precio.", false, 25),
 ];

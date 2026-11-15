@@ -9,7 +9,7 @@ import { handleEngineMcp } from "@/server/super/engine-mcp";
 
 const notAllowed = () =>
   Response.json(
-    { jsonrpc: "2.0", id: null, error: { code: -32000, message: "Method not allowed. Send JSON-RPC with POST." } },
+    { jsonrpc: "2.0", id: null, error: { code: -32000, message: "Método no permitido. Mandá JSON-RPC con POST." } },
     { status: 405, headers: { Allow: "POST" } },
   );
 

@@ -15,10 +15,10 @@ export type BulkAction = (typeof BULK_ACTIONS)[number];
  */
 export function bulk(userId: string, body: Record<string, unknown>): { action: BulkAction; count: number } {
   const action = BULK_ACTIONS.find((a) => a === body.action);
-  if (!action) throw badRequest(`Pick an action: ${BULK_ACTIONS.join(", ")}.`);
+  if (!action) throw badRequest(`Elegí una acción: ${BULK_ACTIONS.join(", ")}.`);
   switch (action) {
     case "favorite": {
-      if (typeof body.favorite !== "boolean") throw badRequest("Say whether to favourite (true) or unfavourite (false).");
+      if (typeof body.favorite !== "boolean") throw badRequest("Indicá si querés marcar como favorito (true) o sacarlo de favoritos (false).");
       const ids = idList(body.ids);
       const value = body.favorite ? 1 : 0;
       tx(() => {
@@ -28,7 +28,7 @@ export function bulk(userId: string, body: Record<string, unknown>): { action: B
       return { action, count: ids.length };
     }
     case "move": {
-      if (body.folderId !== null && typeof body.folderId !== "string") throw badRequest("Pick a folder, or null for no folder.");
+      if (body.folderId !== null && typeof body.folderId !== "string") throw badRequest("Elegí una carpeta, o null para dejarlo sin carpeta.");
       return { action, count: moveAssets(userId, body.ids, body.folderId).moved };
     }
     case "trash":

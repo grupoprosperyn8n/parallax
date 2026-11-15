@@ -33,8 +33,8 @@ export function input(id: string, label: string, slot: string, o: Partial<Omit<A
 }
 
 /** A photo for an image-editing model. */
-export const photo = (label = "Photo", hint?: string): AppInput => input("photo", label, "refs", { hint });
+export const photo = (label = "Foto", hint?: string): AppInput => input("photo", label, "refs", { hint });
 /** A still that becomes the first frame of a clip. */
-export const still = (label = "Image", hint = "The first frame of the clip."): AppInput => input("image", label, "start", { hint });
+export const still = (label = "Imagen", hint = "El primer cuadro del clip."): AppInput => input("image", label, "start", { hint });
 
 export type { AppCategory, AppField };

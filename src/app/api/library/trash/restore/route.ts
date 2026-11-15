@@ -5,6 +5,6 @@ import { restoreAll, restoreAssets } from "@/server/library/trash";
 export const POST = route(async ({ req, user }) => {
   const body = await readJson(req);
   if (body.all === true) return { ok: true, ...restoreAll(user.id) };
-  if (body.ids === undefined) throw badRequest("Pick files to restore, or restore all.");
+  if (body.ids === undefined) throw badRequest("Elegí archivos para restaurar, o restaurá todo.");
   return { ok: true, ...restoreAssets(user.id, body.ids) };
 });

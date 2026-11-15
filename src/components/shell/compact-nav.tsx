@@ -39,7 +39,7 @@ function SearchButton() {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <button type="button" aria-label="Search" onClick={() => setOpen(true)} className={iconButtonClass(24, "dim")}>
+      <button type="button" aria-label="Buscar" onClick={() => setOpen(true)} className={iconButtonClass(24, "dim")}>
         <Search className="size-4" strokeWidth={1.5} aria-hidden />
       </button>
       <SearchDialog open={open} onOpenChange={setOpen} />
@@ -68,18 +68,18 @@ function PlansLink({ label }: { label: string }) {
   );
 }
 
-/** The app is in English only for now, and says so. */
+/** La app está en español; el selector avisa que faltan más idiomas. */
 function LanguageButton() {
   return (
     <span className="hidden sm:inline-flex">
       <Popover>
-        <PopoverTrigger aria-label="Language" className={iconButtonClass(24, "dim")}>
+        <PopoverTrigger aria-label="Idioma" className={iconButtonClass(24, "dim")}>
           <Languages className="size-4" strokeWidth={1.5} aria-hidden />
         </PopoverTrigger>
         <PopoverContent align="end" className="w-[200px]">
-          <MenuLabel>Language</MenuLabel>
-          <MenuItem selected>English</MenuItem>
-          <p className="px-2 pt-1 pb-2 text-xs leading-4 text-text-secondary">More languages are on the way.</p>
+          <MenuLabel>Idioma</MenuLabel>
+          <MenuItem selected>Español</MenuItem>
+          <p className="px-2 pt-1 pb-2 text-xs leading-4 text-text-secondary">Más idiomas en camino.</p>
         </PopoverContent>
       </Popover>
     </span>
@@ -101,16 +101,16 @@ function VisitorCluster({ active }: { active?: NavId }) {
         <LanguageButton />
         <EnterpriseLink />
         <span className="hidden min-[900px]:inline-flex">
-          <PlansLink label="Pricing" />
+          <PlansLink label="Precios" />
         </span>
       </div>
       <div className="flex items-center gap-1">
         <Button variant="tint" size="xs" onClick={() => ask("login")}>
-          Login
+          Ingresar
         </Button>
         <span className="hidden sm:inline-flex">
           <Button variant="lime" size="xs" onClick={() => ask("join")}>
-            Get started
+            Comenzar
           </Button>
         </span>
         <MobileMenu active={active} onAsk={ask} size={24} />
@@ -126,17 +126,17 @@ function MemberCluster({ active }: { active?: NavId }) {
       <SearchButton />
       <Bell size={16} className={iconButtonClass(24, "dim")} />
       <span className="hidden items-center gap-3 min-[900px]:inline-flex">
-        <Link href={routes.library} aria-label="Library" className={iconButtonClass(24, "dim")}>
+        <Link href={routes.library} aria-label="Biblioteca" className={iconButtonClass(24, "dim")}>
           <Folder className="size-4 fill-current" strokeWidth={1.5} aria-hidden />
         </Link>
-        <Link href={routes.invite} aria-label="Invite a friend, earn credits" className={iconButtonClass(28, "lime", "relative")}>
+        <Link href={routes.invite} aria-label="Invitá a un amigo, ganá créditos" className={iconButtonClass(28, "lime", "relative")}>
           <Gift className="size-4" strokeWidth={1.5} aria-hidden />
           <span aria-hidden className="absolute top-[3px] right-[3px] size-[6px] rounded-full bg-brand ring-2 ring-page" />
         </Link>
       </span>
       <EnterpriseLink />
       <span className="hidden min-[900px]:inline-flex">
-        <PlansLink label="Upgrade" />
+        <PlansLink label="Mejorar plan" />
       </span>
       <AccountMenu size={24} />
       <MobileMenu active={active} onAsk={() => {}} size={24} />
@@ -153,7 +153,7 @@ export function CompactNav({ active }: { active?: NavId }) {
   const { member } = useSession();
   return (
     <header className="flex h-11 shrink-0 items-start">
-      <nav aria-label="Main" className="flex h-9 w-full items-center gap-3 px-4">
+      <nav aria-label="Principal" className="flex h-9 w-full items-center gap-3 px-4">
         <Link href={routes.home} aria-label={`${brand.name} home`} className="shrink-0 rounded-sm">
           <LogoMark size={20} />
         </Link>

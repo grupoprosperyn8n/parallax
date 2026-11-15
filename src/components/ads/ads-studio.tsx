@@ -331,7 +331,7 @@ export function AdsStudio() {
                           {ads.sidebar.createAccount}
                         </button>
                       ) : null}
-                      <button type="button" aria-label="Dismiss" onClick={() => setNotice(null)} className="flex size-6 shrink-0 items-center justify-center rounded-full text-text-secondary hover:bg-border-subtle hover:text-text-primary">
+                      <button type="button" aria-label="Cerrar" onClick={() => setNotice(null)} className="flex size-6 shrink-0 items-center justify-center rounded-full text-text-secondary hover:bg-border-subtle hover:text-text-primary">
                         <X className="size-4" strokeWidth={1.5} aria-hidden />
                       </button>
                     </div>

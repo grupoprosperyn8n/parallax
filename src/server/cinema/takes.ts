@@ -82,7 +82,7 @@ export function takesOfShot(shotId: string): TakeRow[] {
 
 export function ownedTake(userId: string, id: string): TakeRow {
   const row = get<TakeRow>("SELECT * FROM cinema_takes WHERE id = ? AND user_id = ?", id, userId);
-  if (!row) throw notFound("That take does not exist.");
+  if (!row) throw notFound("Esa toma no existe.");
   return row;
 }
 
@@ -118,30 +118,30 @@ export function shotWithTakes(row: ShotRow) {
 
 function readMode(v: unknown): Mode {
   if (v === undefined) return "still";
-  if (typeof v !== "string" || !MODES.includes(v as Mode)) throw badRequest("Mode must be still, animate or text.");
+  if (typeof v !== "string" || !MODES.includes(v as Mode)) throw badRequest("El modo tiene que ser still, animate o text.");
   return v as Mode;
 }
 
 /** The still an animate take starts from: the one asked for, else the selected still, else the newest still. */
 function startStill(userId: string, shot: ShotRow, fromTakeId: unknown): { takeId: string; assetId: string } {
   if (fromTakeId !== undefined && fromTakeId !== null) {
-    if (typeof fromTakeId !== "string") throw badRequest("fromTakeId must be an id.");
+    if (typeof fromTakeId !== "string") throw badRequest("fromTakeId tiene que ser un id.");
     const row = ownedTake(userId, fromTakeId);
-    if (row.shot_id !== shot.id) throw notFound("That take does not belong to this shot.");
+    if (row.shot_id !== shot.id) throw notFound("Esa toma no pertenece a este plano.");
     const t = toTake(row);
-    if (t.output !== "image" || t.status !== "succeeded" || !t.asset) throw badRequest("Pick a finished still to animate.");
+    if (t.output !== "image" || t.status !== "succeeded" || !t.asset) throw badRequest("Elegí una imagen fija terminada para animar.");
     return { takeId: t.id, assetId: t.asset.id };
   }
   const stills = takesOfShot(shot.id).map((t) => toTake(t)).filter((t) => t.output === "image" && t.status === "succeeded" && t.asset);
   const pick = stills.find((t) => t.id === shot.selected_take_id) ?? stills[stills.length - 1];
-  if (!pick) throw new ApiError(409, "no_still", "This shot has no finished still yet. Make a still first, or generate video from text.");
+  if (!pick) throw new ApiError(409, "no_still", "Esta toma todavía no tiene una imagen fija terminada. Hacé primero una imagen fija o generá video desde texto.");
   return { takeId: pick.id, assetId: pick.asset!.id };
 }
 
 function checkModel(model: ModelDef | undefined, mode: Mode): ModelDef {
-  if (mode === "still" && !isStillModel(model)) throw badRequest("Pick an image model for stills.");
-  if (mode === "animate" && !canAnimate(model)) throw badRequest("That model cannot start from a still. Pick a video model with a start frame.");
-  if (mode === "text" && !canTextToVideo(model)) throw badRequest("That model cannot make video from text alone.");
+  if (mode === "still" && !isStillModel(model)) throw badRequest("Elegí un modelo de imagen para las tomas fijas.");
+  if (mode === "animate" && !canAnimate(model)) throw badRequest("Ese modelo no puede arrancar desde una imagen fija. Elegí un modelo de video que acepte un cuadro inicial.");
+  if (mode === "text" && !canTextToVideo(model)) throw badRequest("Ese modelo no puede hacer video solo desde texto.");
   return model!;
 }
 
@@ -177,13 +177,13 @@ export function quotePlan(plan: Plan, count = 1) {
  */
 export function quoteDraft(q: { mode?: unknown; modelId?: unknown; aspect?: unknown; duration?: unknown }, count = 1) {
   const mode = readMode(q.mode);
-  if (mode === "animate") throw badRequest("A new shot has no still to animate. Ask for still or text.");
+  if (mode === "animate") throw badRequest("Un plano nuevo no tiene imagen fija para animar. Pedí still o text.");
   const id = typeof q.modelId === "string" && q.modelId ? q.modelId : mode === "still" ? DEFAULT_STILL_MODEL : DEFAULT_VIDEO_MODEL;
   const model = checkModel(getModel(id), mode);
   const aspect = q.aspect === undefined ? "16:9" : q.aspect;
-  if (typeof aspect !== "string" || !(ASPECTS as readonly string[]).includes(aspect)) throw badRequest(`Pick an aspect ratio: ${ASPECTS.join(", ")}.`);
+  if (typeof aspect !== "string" || !(ASPECTS as readonly string[]).includes(aspect)) throw badRequest(`Elegí una relación de aspecto: ${ASPECTS.join(", ")}.`);
   const seconds = q.duration === undefined ? 5 : Number(q.duration);
-  if (!Number.isFinite(seconds) || seconds < 1 || seconds > 60) throw badRequest("Duration must be between 1 and 60 seconds.");
+  if (!Number.isFinite(seconds) || seconds < 1 || seconds > 60) throw badRequest("La duración tiene que estar entre 1 y 60 segundos.");
   const values = resolveValues(model, baseValues(model, mode, aspect, seconds), {});
   const price = quoteJob(model, { prompt: EMPTY_PROMPT, values, filled: {}, count });
   return { modelId: model.id, mode, values, price: { total: price.millicredits, perTake: price.perJob, takes: price.jobs } };
@@ -192,7 +192,7 @@ export function quoteDraft(q: { mode?: unknown; modelId?: unknown; aspect?: unkn
 function readCount(v: unknown): number {
   if (v === undefined) return 1;
   const n = Number(v);
-  if (typeof v !== "number" || !Number.isInteger(n) || n < 1 || n > 4) throw badRequest("Takes must be a whole number from 1 to 4.");
+  if (typeof v !== "number" || !Number.isInteger(n) || n < 1 || n > 4) throw badRequest("La cantidad de tomas tiene que ser un número entero del 1 al 4.");
   return n;
 }
 

@@ -118,7 +118,7 @@ function EntryCard({ entry: initial, contest, onProblem }: { entry: Entry; conte
   }
   return (
     <li className="flex flex-col overflow-clip rounded-2xl border border-border-subtle bg-surface-primary" data-entry={p.id}>
-      <Link href={postHref(p.id)} className="relative block aspect-[4/3] overflow-clip bg-surface-secondary" aria-label={p.title || `Entry by ${p.author.name}`}>
+      <Link href={postHref(p.id)} className="relative block aspect-[4/3] overflow-clip bg-surface-secondary" aria-label={p.title || `Entrada de ${p.author.name}`}>
         {p.kind === "audio" ? (
           <span className="flex size-full items-center justify-center text-text-tab">
             <Music className="size-8" strokeWidth={1.5} aria-hidden />

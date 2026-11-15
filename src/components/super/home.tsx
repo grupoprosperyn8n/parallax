@@ -60,7 +60,7 @@ function Gallery({ onUse }: { onUse: (item: ShowcaseItem) => void }) {
 
   return (
     <section aria-label={copy.gallery.use} className="flex w-full flex-col items-center gap-8 px-3 pt-7 pb-10">
-      <div role="tablist" aria-label="Categories" className="flex h-8 max-w-full items-center justify-start gap-[6px] overflow-x-auto scroll-none sm:justify-center">
+      <div role="tablist" aria-label="Categorías" className="flex h-8 max-w-full items-center justify-start gap-[6px] overflow-x-auto scroll-none sm:justify-center">
         {isLoading
           ? [55, 98, 134, 70, 80].map((w, i) => <span key={i} className="shimmer h-8 shrink-0 rounded-md bg-surface-secondary" style={{ width: w }} />)
           : cats.map((c) => {

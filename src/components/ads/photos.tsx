@@ -104,7 +104,7 @@ export function PhotoGrid({
                 <button
                   type="button"
                   aria-pressed={on}
-                  aria-label={asset.title || asset.prompt || "Photo"}
+                  aria-label={asset.title || asset.prompt || "Foto"}
                   onClick={() => onToggle(asset)}
                   className={cn(
                     "relative block aspect-square w-full overflow-clip rounded-lg bg-surface-tertiary ring-2 transition-[box-shadow] duration-150",

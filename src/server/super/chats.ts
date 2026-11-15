@@ -40,11 +40,11 @@ export function listChats(userId: string, f: ChatFilter): Chat[] {
 
 export function newChat(userId: string, input: { title: string; projectId: string | null; skillIds: string[]; incognito: boolean }): Chat {
   if (all("SELECT 1 FROM super_chats WHERE user_id = ? LIMIT ?", userId, limits.maxChats).length >= limits.maxChats) {
-    throw badRequest(`You have ${limits.maxChats} chats. Delete some to start new ones.`);
+    throw badRequest(`Tenés ${limits.maxChats} chats. Eliminá algunos para empezar otros nuevos.`);
   }
   if (input.projectId) ownedProject(userId, input.projectId);
   usableSkills(userId, input.skillIds);
-  if (input.incognito && input.projectId) throw badRequest("Incognito chats cannot belong to a project.");
+  if (input.incognito && input.projectId) throw badRequest("Los chats incógnito no pueden pertenecer a un proyecto.");
   return createChat(userId, input);
 }
 
@@ -52,7 +52,7 @@ export function patchChat(userId: string, id: string, patch: { title?: string; p
   const cur = ownedChat(userId, id);
   if (patch.projectId) {
     ownedProject(userId, patch.projectId);
-    if (cur.incognito) throw badRequest("Incognito chats cannot belong to a project.");
+    if (cur.incognito) throw badRequest("Los chats incógnito no pueden pertenecer a un proyecto.");
   }
   if (patch.skillIds) usableSkills(userId, patch.skillIds);
   run(

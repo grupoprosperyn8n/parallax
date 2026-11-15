@@ -64,40 +64,40 @@ export function elementInput(body: Record<string, unknown>, full: boolean): Elem
   const out: ElementInput = {};
   if (body.type !== undefined || full) {
     const t = ELEMENT_TYPES.find((x) => x === body.type);
-    if (!t) throw badRequest(`Pick a type: ${ELEMENT_TYPES.join(", ")}.`);
+    if (!t) throw badRequest(`Elegí un tipo: ${ELEMENT_TYPES.join(", ")}.`);
     out.type = t;
   }
   if (body.name !== undefined || full) {
-    if (typeof body.name !== "string" || !body.name.trim()) throw badRequest("Give the element a name.");
+    if (typeof body.name !== "string" || !body.name.trim()) throw badRequest("Poné un nombre para el elemento.");
     const name = body.name.trim().replace(/\s+/g, " ");
-    if (name.length > LIMITS.name) throw badRequest(`Keep the name under ${LIMITS.name} characters.`);
+    if (name.length > LIMITS.name) throw badRequest(`El nombre no puede pasar los ${LIMITS.name} caracteres.`);
     out.name = name;
   }
   if (body.description !== undefined) {
-    if (typeof body.description !== "string") throw badRequest("The description must be text.");
-    if (body.description.trim().length > LIMITS.description) throw badRequest(`Keep the description under ${LIMITS.description} characters.`);
+    if (typeof body.description !== "string") throw badRequest("La descripción tiene que ser texto.");
+    if (body.description.trim().length > LIMITS.description) throw badRequest(`La descripción no puede pasar los ${LIMITS.description} caracteres.`);
     out.description = body.description.trim();
   }
   if (body.tags !== undefined) {
-    if (!Array.isArray(body.tags)) throw badRequest("Tags must be a list of words.");
+    if (!Array.isArray(body.tags)) throw badRequest("Las etiquetas tienen que ser una lista de palabras.");
     const tags = new Set<string>();
     for (const t of body.tags) {
-      if (typeof t !== "string") throw badRequest("Tags must be a list of words.");
+      if (typeof t !== "string") throw badRequest("Las etiquetas tienen que ser una lista de palabras.");
       const tag = t.trim().toLowerCase().replace(/\s+/g, " ");
       if (!tag) continue;
-      if (tag.length > LIMITS.tag) throw badRequest(`Keep each tag under ${LIMITS.tag} characters.`);
+      if (tag.length > LIMITS.tag) throw badRequest(`Cada etiqueta no puede pasar los ${LIMITS.tag} caracteres.`);
       tags.add(tag);
     }
-    if (tags.size > LIMITS.tags) throw badRequest(`Use at most ${LIMITS.tags} tags.`);
+    if (tags.size > LIMITS.tags) throw badRequest(`Usá como máximo ${LIMITS.tags} etiquetas.`);
     out.tags = [...tags];
   }
   if (body.assetIds !== undefined || full) {
     const v = body.assetIds;
-    if (!Array.isArray(v) || v.length === 0) throw badRequest("Add at least one image to the element.");
-    if (v.length > LIMITS.images) throw badRequest(`An element holds at most ${LIMITS.images} images.`);
+    if (!Array.isArray(v) || v.length === 0) throw badRequest("Agregá al menos una imagen al elemento.");
+    if (v.length > LIMITS.images) throw badRequest(`Un elemento admite como máximo ${LIMITS.images} imágenes.`);
     const ids = new Set<string>();
     for (const id of v) {
-      if (typeof id !== "string" || !id || id.length > 64) throw badRequest("One of those images is not valid.");
+      if (typeof id !== "string" || !id || id.length > 64) throw badRequest("Una de esas imágenes no es válida.");
       ids.add(id);
     }
     out.assetIds = [...ids];
@@ -112,15 +112,15 @@ function requireImages(userId: string, ids: string[]) {
     userId,
     ...ids,
   );
-  if (rows.length !== ids.length) throw notFound(ids.length === 1 ? "That image does not exist." : "Some of those images no longer exist.");
-  if (rows.some((r) => r.kind !== "image")) throw badRequest("Elements take images only.");
+  if (rows.length !== ids.length) throw notFound(ids.length === 1 ? "Esa imagen no existe." : "Algunas de esas imágenes ya no existen.");
+  if (rows.some((r) => r.kind !== "image")) throw badRequest("Los elementos aceptan solo imágenes.");
 }
 
 /* --------------------------------- reading -------------------------------- */
 
 function ownedRow(userId: string, id: string): ElementRow {
   const row = get<ElementRow>("SELECT * FROM elements WHERE id = ? AND user_id = ?", id, userId);
-  if (!row) throw notFound("That element does not exist.");
+  if (!row) throw notFound("Ese elemento no existe.");
   return row;
 }
 
@@ -213,7 +213,7 @@ function setImages(elementId: string, ids: string[]) {
 export function createElement(userId: string, input: ElementInput): Element {
   return tx(() => {
     if (get<{ n: number }>("SELECT COUNT(*) AS n FROM elements WHERE user_id = ?", userId)!.n >= LIMITS.elements) {
-      throw new ApiError(409, "limit_reached", `You can have up to ${LIMITS.elements} elements. Delete one first.`);
+      throw new ApiError(409, "limit_reached", `Podés tener hasta ${LIMITS.elements} elementos. Borrá uno primero.`);
     }
     requireImages(userId, input.assetIds!);
     const id = newId("elm");
@@ -287,21 +287,21 @@ export interface Resolved {
  */
 export function resolveElement(userId: string, id: string, modelId: unknown, slotId: unknown, dryRun: boolean): Resolved {
   const model = typeof modelId === "string" ? getModel(modelId) : undefined;
-  if (!model) throw badRequest("Pick a model first.");
-  if (slotId !== undefined && slotId !== null && typeof slotId !== "string") throw badRequest("Unknown slot.");
+  if (!model) throw badRequest("Elegí un modelo primero.");
+  if (slotId !== undefined && slotId !== null && typeof slotId !== "string") throw badRequest("Slot desconocido.");
   const imageSlots = model.slots.filter((s) => s.accept.includes("image") && s.max > 0);
   let slot: MediaSlot | undefined;
   if (typeof slotId === "string" && slotId) {
     slot = model.slots.find((s) => s.id === slotId);
-    if (!slot) throw badRequest(`${model.name} has no "${slotId.slice(0, 40)}" slot.`);
-    if (!slot.accept.includes("image") || slot.max < 1) throw badRequest(`"${slot.label}" does not take images.`);
+    if (!slot) throw badRequest(`${model.name} no tiene el slot "${slotId.slice(0, 40)}".`);
+    if (!slot.accept.includes("image") || slot.max < 1) throw badRequest(`"${slot.label}" no acepta imágenes.`);
   } else {
     slot = imageSlots.find((s) => s.id === "refs") ?? imageSlots[0];
-    if (!slot) throw new ApiError(409, "no_reference_slot", `${model.name} does not take reference images.`);
+    if (!slot) throw new ApiError(409, "no_reference_slot", `${model.name} no acepta imágenes de referencia.`);
   }
   return tx(() => {
     const element = getElement(userId, id);
-    if (element.assetIds.length === 0) throw new ApiError(409, "element_empty", "This element has no images. Add one, or restore its images from the trash.");
+    if (element.assetIds.length === 0) throw new ApiError(409, "element_empty", "Este elemento no tiene imágenes. Sumá una o recuperá sus imágenes de la papelera.");
     const assetIds = element.assetIds.slice(0, slot.max);
     if (!dryRun) {
       const now = Date.now();

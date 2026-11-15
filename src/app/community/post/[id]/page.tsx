@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { PostView } from "@/components/community/post-view";
 import { AppShell } from "@/components/shell/app-shell";
 
-export const metadata: Metadata = { title: "Post" };
+export const metadata: Metadata = { title: "Publicación" };
 
 async function Post({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;

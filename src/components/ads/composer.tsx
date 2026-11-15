@@ -206,7 +206,7 @@ export function AdsComposer({ s, textRef }: { s: ComposerState; textRef: RefObje
         }}
       >
         <label className="sr-only" htmlFor="ads-script">
-          Script
+          Guion
         </label>
         <textarea
           id="ads-script"
@@ -237,7 +237,7 @@ export function AdsComposer({ s, textRef }: { s: ComposerState; textRef: RefObje
                   <UserRound className={icon12} strokeWidth={1.5} aria-hidden />
                 )
               }
-              aria-label={`${ads.chips.avatar}: ${s.presenter ? "chosen" : ads.pickers.none}`}
+              aria-label={`${ads.chips.avatar}: ${s.presenter ? "elegido" : ads.pickers.none}`}
               onClick={s.onAvatars}
             >
               {ads.chips.avatar}
@@ -246,7 +246,7 @@ export function AdsComposer({ s, textRef }: { s: ComposerState; textRef: RefObje
           <div className="ml-auto flex items-center gap-1">
             <VariationsPicker s={s} />
             <span className="flex h-6 items-center px-[6px] text-xs leading-4 font-medium text-text-secondary" aria-live="polite" data-testid="ads-price">
-              {s.price ? `${s.price.approx ? "≈" : ""}${formatCredits(s.price.total)} credits` : "—"}
+              {s.price ? `${s.price.approx ? "≈" : ""}${formatCredits(s.price.total)} créditos` : "—"}
             </span>
             <button
               type="button"

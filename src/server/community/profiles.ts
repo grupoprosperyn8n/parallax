@@ -33,7 +33,7 @@ export interface Profile {
 export function memberByHandle(handle: string): ProfileRow {
   const clean = handle.trim().toLowerCase().replace(/^@/, "");
   const row = clean.length <= 40 ? get<ProfileRow>("SELECT id, handle, name, bio, avatar_asset_id, created_at FROM users WHERE handle = ? AND is_guest = 0", clean) : undefined;
-  if (!row) throw notFound("That member does not exist.");
+  if (!row) throw notFound("Ese miembro no existe.");
   return row;
 }
 
@@ -69,13 +69,13 @@ export function getProfile(viewer: User | null, handle: string): Profile {
 /* --------------------------------- follows -------------------------------- */
 
 export function setFollow(user: User, handle: string, on: boolean): { following: boolean; followers: number } {
-  requireAccount(user, "follow people");
+  requireAccount(user, "seguir gente");
   const target = memberByHandle(handle);
-  if (target.id === user.id) throw badRequest("You cannot follow yourself.");
+  if (target.id === user.id) throw badRequest("No te podés seguir a vos mismo.");
   if (on) {
     const added = run("INSERT OR IGNORE INTO community_follows (follower_id, followee_id, created_at) VALUES (?, ?, ?)", user.id, target.id, Date.now()).changes;
     if (Number(added) > 0) {
-      tell(target.id, user, "follow", `follow:${target.id}:${user.id}`, { title: `${nameOf(user)} followed you`, link: `/u/${user.handle}` });
+      tell(target.id, user, "follow", `follow:${target.id}:${user.id}`, { title: `${nameOf(user)} te empezó a seguir`, link: `/u/${user.handle}` });
     }
   } else run("DELETE FROM community_follows WHERE follower_id = ? AND followee_id = ?", user.id, target.id);
   const followers = get<{ n: number }>("SELECT COUNT(*) AS n FROM community_follows WHERE followee_id = ?", target.id)!.n;
@@ -105,7 +105,7 @@ export function listFollows(handle: string, which: "followers" | "following", li
 /** Hides (or shows again) a member's posts in the viewer's own feeds. Nobody else is told. */
 export function setHidden(user: User, handle: string, on: boolean): { hidden: boolean } {
   const target = memberByHandle(handle);
-  if (target.id === user.id) throw badRequest("You cannot hide your own posts.");
+  if (target.id === user.id) throw badRequest("No podés ocultar tus propias publicaciones.");
   if (on) run("INSERT OR IGNORE INTO community_hides (user_id, hidden_user_id, created_at) VALUES (?, ?, ?)", user.id, target.id, Date.now());
   else run("DELETE FROM community_hides WHERE user_id = ? AND hidden_user_id = ?", user.id, target.id);
   return { hidden: on };

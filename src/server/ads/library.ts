@@ -57,26 +57,26 @@ const HEX = /^#[0-9a-fA-F]{6}$/;
 
 function readColors(raw: unknown): BrandColor[] {
   if (raw == null) return [];
-  if (!Array.isArray(raw) || raw.length > 12) throw badRequest("Use at most 12 colours.");
+  if (!Array.isArray(raw) || raw.length > 12) throw badRequest("Usá como máximo 12 colores.");
   return raw.map((c) => {
     const hex = typeof c === "string" ? c : c && typeof c === "object" ? (c as Record<string, unknown>).hex : null;
     const name = c && typeof c === "object" ? (c as Record<string, unknown>).name : "";
-    if (typeof hex !== "string" || !HEX.test(hex)) throw badRequest("Write each colour as a hex code like #1A2B3C.");
-    if (name != null && typeof name !== "string") throw badRequest("Colour names must be text.");
+    if (typeof hex !== "string" || !HEX.test(hex)) throw badRequest("Escribí cada color como código hex, tipo #1A2B3C.");
+    if (name != null && typeof name !== "string") throw badRequest("Los nombres de los colores tienen que ser texto.");
     return { name: String(name ?? "").trim().slice(0, 40), hex: hex.toUpperCase() };
   });
 }
 
 function readFonts(raw: unknown): { heading: string; body: string } {
   if (raw == null) return { heading: "", body: "" };
-  if (typeof raw !== "object" || Array.isArray(raw)) throw badRequest("Fonts must look like { heading, body }.");
+  if (typeof raw !== "object" || Array.isArray(raw)) throw badRequest("Las fuentes tienen que venir con la forma { heading, body }.");
   const r = raw as Record<string, unknown>;
-  return { heading: text(r, "heading", "the heading font", 60), body: text(r, "body", "the body font", 60) };
+  return { heading: text(r, "heading", "la fuente de los títulos", 60), body: text(r, "body", "la fuente del texto", 60) };
 }
 
 export function ownedKit(userId: string, id: string): KitRow {
   const row = get<KitRow>("SELECT * FROM ad_brand_kits WHERE id = ? AND user_id = ?", id, userId);
-  if (!row) throw notFound("That brand kit does not exist.");
+  if (!row) throw notFound("Ese kit de marca no existe.");
   return row;
 }
 
@@ -88,16 +88,16 @@ export function listKits(userId: string) {
 export function saveKit(userId: string, body: Record<string, unknown>, id?: string) {
   const old = id ? ownedKit(userId, id) : null;
   if (!old && get<{ n: number }>("SELECT COUNT(*) AS n FROM ad_brand_kits WHERE user_id = ?", userId)!.n >= MAX_KITS) {
-    throw badRequest(`You can keep up to ${MAX_KITS} brand kits. Delete one first.`);
+    throw badRequest(`Podés tener hasta ${MAX_KITS} kits de marca. Borrá uno primero.`);
   }
   const pick = <T>(key: string, read: () => T, fallback: T): T => (!old || has(body, key) ? read() : fallback);
-  const name = pick("name", () => text(body, "name", "a brand name", 80, true), old?.name ?? "");
+  const name = pick("name", () => text(body, "name", "un nombre de marca", 80, true), old?.name ?? "");
   const colors = pick("colors", () => JSON.stringify(readColors(body.colors)), old?.colors ?? "[]");
   const fonts = pick("fonts", () => JSON.stringify(readFonts(body.fonts)), old?.fonts ?? "{}");
-  const tone = pick("tone", () => text(body, "tone", "the tone of voice", 300), old?.tone ?? "");
-  const logo = pick("logoAssetId", () => (body.logoAssetId == null ? null : ownImage(userId, body.logoAssetId, "the logo")), old?.logo_asset_id ?? null);
-  const use = pick("wordsToUse", () => JSON.stringify(textList(body, "wordsToUse", "words to use", 30, 40)), old?.words_use ?? "[]");
-  const avoid = pick("wordsToAvoid", () => JSON.stringify(textList(body, "wordsToAvoid", "words to avoid", 30, 40)), old?.words_avoid ?? "[]");
+  const tone = pick("tone", () => text(body, "tone", "el tono de voz", 300), old?.tone ?? "");
+  const logo = pick("logoAssetId", () => (body.logoAssetId == null ? null : ownImage(userId, body.logoAssetId, "el logo")), old?.logo_asset_id ?? null);
+  const use = pick("wordsToUse", () => JSON.stringify(textList(body, "wordsToUse", "palabras que sí querés usar", 30, 40)), old?.words_use ?? "[]");
+  const avoid = pick("wordsToAvoid", () => JSON.stringify(textList(body, "wordsToAvoid", "palabras que querés evitar", 30, 40)), old?.words_avoid ?? "[]");
   const now = Date.now();
   if (old) {
     run("UPDATE ad_brand_kits SET name = ?, colors = ?, fonts = ?, tone = ?, logo_asset_id = ?, words_use = ?, words_avoid = ?, updated_at = ? WHERE id = ? AND user_id = ?",
@@ -160,7 +160,7 @@ export function toProduct(r: ProductRow) {
 
 export function ownedProduct(userId: string, id: string): ProductRow {
   const row = get<ProductRow>("SELECT * FROM ad_products WHERE id = ? AND user_id = ?", id, userId);
-  if (!row) throw notFound("That product does not exist.");
+  if (!row) throw notFound("Ese producto no existe.");
   return row;
 }
 
@@ -174,22 +174,22 @@ export function listProducts(userId: string, brandKitId?: string | null) {
 export function saveProduct(userId: string, body: Record<string, unknown>, id?: string) {
   const old = id ? ownedProduct(userId, id) : null;
   if (!old && get<{ n: number }>("SELECT COUNT(*) AS n FROM ad_products WHERE user_id = ?", userId)!.n >= MAX_PRODUCTS) {
-    throw badRequest(`You can keep up to ${MAX_PRODUCTS} products. Delete one first.`);
+    throw badRequest(`Podés tener hasta ${MAX_PRODUCTS} productos. Borrá uno primero.`);
   }
   const pick = <T>(key: string, read: () => T, fallback: T): T => (!old || has(body, key) ? read() : fallback);
-  const name = pick("name", () => text(body, "name", "a product name", 80, true), old?.name ?? "");
-  const description = pick("description", () => text(body, "description", "the description", 600), old?.description ?? "");
-  const benefits = pick("benefits", () => JSON.stringify(textList(body, "benefits", "key benefits", 8, 120)), old?.benefits ?? "[]");
-  const audience = pick("audience", () => text(body, "audience", "the audience", 200), old?.audience ?? "");
-  const price = pick("price", () => text(body, "price", "the price", 40), old?.price ?? "");
+  const name = pick("name", () => text(body, "name", "un nombre de producto", 80, true), old?.name ?? "");
+  const description = pick("description", () => text(body, "description", "la descripción", 600), old?.description ?? "");
+  const benefits = pick("benefits", () => JSON.stringify(textList(body, "benefits", "beneficios principales", 8, 120)), old?.benefits ?? "[]");
+  const audience = pick("audience", () => text(body, "audience", "la audiencia", 200), old?.audience ?? "");
+  const price = pick("price", () => text(body, "price", "el precio", 40), old?.price ?? "");
   const url = pick("link", () => link(body, "link"), old?.link ?? "");
   const kit = pick("brandKitId", () => (body.brandKitId == null ? null : ownedKit(userId, String(body.brandKitId).slice(0, 80)).id), old?.brand_kit_id ?? null);
   const images = pick(
     "imageIds",
     () => {
       const raw = body.imageIds ?? [];
-      if (!Array.isArray(raw) || raw.length > 8) throw badRequest("Add up to 8 product images.");
-      return JSON.stringify([...new Set(raw.map((x) => ownImage(userId, x, "each product image")))]);
+      if (!Array.isArray(raw) || raw.length > 8) throw badRequest("Agregá hasta 8 imágenes del producto.");
+      return JSON.stringify([...new Set(raw.map((x) => ownImage(userId, x, "cada imagen del producto")))]);
     },
     old?.image_ids ?? "[]",
   );

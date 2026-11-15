@@ -11,90 +11,90 @@ export const REMIX_SURFACE = "remix";
  * picture (it has a `start` slot). Standard is the cheaper one, Pro the higher-fidelity one.
  */
 export const remixModes = [
-  { id: "standard", label: "Standard", modelId: "wan-3", hint: "Quick and cheaper" },
-  { id: "pro", label: "Pro", modelId: "wan-3-prime", hint: "Finer detail" },
+  { id: "standard", label: "Estándar", modelId: "wan-3", hint: "Rápido y más económico" },
+  { id: "pro", label: "Pro", modelId: "wan-3-prime", hint: "Más detalle" },
 ] as const;
 
 export type RemixModeId = (typeof remixModes)[number]["id"];
 
 export const remixCopy = {
-  kicker: "Picture to motion",
+  kicker: "De foto a movimiento",
   wordmark: "Remix",
   source: {
     /** How the page names the picture when it is missing: "Add a source picture first." */
-    name: "A source picture",
-    title: ["Add a source picture", "to set it in motion"],
-    hint: "PNG, JPG or WebP, one picture",
-    uploading: "Uploading…",
-    replace: "Remove the source picture",
+    name: "Una foto de origen",
+    title: ["Agregá una foto de origen", "para ponerla en movimiento"],
+    hint: "PNG, JPG o WebP, una sola foto",
+    uploading: "Subiendo…",
+    replace: "Quitar la foto de origen",
   },
   ending: {
-    title: ["Add an end picture", "for the shot to land on"],
-    hint: "Optional, one picture",
-    replace: "Remove the end picture",
+    title: ["Agregá una foto final", "para que la toma cierre ahí"],
+    hint: "Opcional, una sola foto",
+    replace: "Quitar la foto final",
   },
   prompt: {
-    label: "Prompt",
-    placeholder: "Describe the new version: what changes, how it moves, the light.",
+    label: "Indicación",
+    placeholder: "Describí la versión nueva: qué cambia, cómo se mueve, la luz.",
     /** Sent when the Prompt switch is off and the model needs words: the picture simply comes to life. */
-    fallback: "Bring the picture to life with gentle, natural motion.",
+    fallback: "Dale vida a la foto con un movimiento suave y natural.",
   },
-  mode: "Mode",
-  quality: "Quality",
-  generate: "Generate",
-  tabs: { ideas: "Directions", history: "History" },
+  mode: "Modo",
+  quality: "Calidad",
+  generate: "Generar",
+  tabs: { ideas: "Direcciones", history: "Historial" },
   hero: {
-    title: "One picture, many takes",
-    body: "Start from a still of your own, pick a direction below or write your own, and get a new moving version in the look you choose.",
+    title: "Una foto, muchas versiones",
+    body: "Partí de una imagen tuya, elegí una dirección de abajo o escribí la tuya, y llevate una versión nueva en movimiento con el look que elijas.",
   },
-  useDirection: "Use this direction",
+  useDirection: "Usar esta dirección",
   history: {
-    label: "Your remixes",
-    emptyTitle: "Nothing remixed yet",
-    emptyBody: "Add a picture on the left, give it a direction and press Generate.",
-    signedOutTitle: "Your remixes live here",
-    signedOutBody: "Make your first one as a guest, or sign in to see the remixes you made before.",
-    signIn: "Sign in",
-    guestNote: "You are trying Remix as a guest. Create an account to keep these.",
-    createAccount: "Create account",
-    making: "Making it",
-    waiting: "In line",
-    failedNote: "Your credits are back in your balance.",
-    retry: "Try again",
-    open: "Open",
+    label: "Tus remixes",
+    emptyTitle: "Todavía no hay remixes",
+    emptyBody: "Agregá una foto a la izquierda, dale una dirección y presioná Generar.",
+    signedOutTitle: "Tus remixes viven acá",
+    signedOutBody: "Hacé el primero como invitado, o iniciá sesión para ver los remixes que hiciste antes.",
+    signIn: "Iniciar sesión",
+    guestNote: "Estás probando Remix como invitado. Creá una cuenta para guardarlos.",
+    createAccount: "Crear cuenta",
+    making: "Creándolo",
+    waiting: "En cola",
+    failedNote: "Los créditos volvieron a tu saldo.",
+    retry: "Probar de nuevo",
+    open: "Abrir",
   },
   viewer: {
     title: "Remix",
-    download: "Download",
-    favorite: "Favourite",
-    unfavorite: "Remove from favourites",
-    remove: "Delete",
-    confirmRemove: "Delete for good?",
-    confirmYes: "Delete",
-    confirmNo: "Keep",
-    reuse: "Use these settings",
+    download: "Descargar",
+    favorite: "Favorito",
+    unfavorite: "Quitar de favoritos",
+    remove: "Eliminar",
+    confirmRemove: "¿Eliminar definitivamente?",
+    confirmYes: "Eliminar",
+    confirmNo: "Conservar",
+    reuse: "Usar estos ajustes",
   },
 };
 
 /** The category row over the example gallery. */
-export const remixCategories = ["All", "Everyday", "Playful", "Animals", "Music", "Travel", "Sport"] as const;
+export const remixCategories = ["Todos", "Cotidiano", "Juguetón", "Animales", "Música", "Viaje", "Deporte"] as const;
 export type RemixCategory = (typeof remixCategories)[number];
 
 /**
  * Sample directions for the example gallery. Each tile is an `Artwork` slot named
  * `remix/<id>`; `tall` tiles are 9:16, the others are wide.
  */
-export const remixExamples: { id: string; title: string; category: Exclude<RemixCategory, "All">; tall: boolean; direction: string }[] = [
-  { id: "rain-window", title: "Rain on the glass", category: "Everyday", tall: false, direction: "Rain starts against the window, the light turns blue and the camera drifts slowly closer." },
-  { id: "leap", title: "Mid-air leap", category: "Sport", tall: true, direction: "The figure springs into a high leap, the crowd behind blurs, slow motion at the peak." },
-  { id: "paper-city", title: "Paper city", category: "Playful", tall: true, direction: "Everything turns to folded paper and gently unfolds, warm studio light, slow push in." },
-  { id: "dog-run", title: "Beach sprint", category: "Animals", tall: true, direction: "The dog races toward the camera along wet sand, spray in the air, low tracking shot." },
-  { id: "neon-stage", title: "Neon stage", category: "Music", tall: false, direction: "Neon lights pulse to a beat, haze rolls across the stage, the camera orbits once." },
-  { id: "night-train", title: "Night train", category: "Travel", tall: true, direction: "City lights stream past the train window at night, reflections slide across the face." },
-  { id: "kitchen", title: "Morning kitchen", category: "Everyday", tall: true, direction: "Steam rises from a cup, sunlight moves across the table, a calm handheld feel." },
-  { id: "cat-nap", title: "Sunlit nap", category: "Animals", tall: false, direction: "The cat stretches in a patch of sun, dust floats in the beam, gentle slow zoom." },
-  { id: "clay", title: "Clay world", category: "Playful", tall: false, direction: "Restyle the scene as soft clay animation, small bouncy movements, bright colours." },
-  { id: "snow-peak", title: "Summit wind", category: "Travel", tall: false, direction: "Snow whips across the summit, clouds race below, the camera rises slowly." },
-  { id: "dance", title: "Rooftop dance", category: "Music", tall: true, direction: "The figure breaks into a loose dance on a rooftop at dusk, camera circles at waist height." },
-  { id: "goal", title: "Last-second goal", category: "Sport", tall: false, direction: "The ball curls into the net, the frame shakes, confetti bursts in the stands." },
+export const remixExamples: { id: string; title: string; category: Exclude<RemixCategory, "Todos">; tall: boolean; direction: string }[] = [
+  { id: "rain-window", title: "Lluvia en el vidrio", category: "Cotidiano", tall: false, direction: "La lluvia empieza a golpear la ventana, la luz se vuelve azul y la cámara se acerca despacio." },
+  { id: "leap", title: "Salto en el aire", category: "Deporte", tall: true, direction: "La figura se impulsa en un salto alto, el público de atrás se desenfoca, cámara lenta en el punto más alto." },
+  { id: "paper-city", title: "Ciudad de papel", category: "Juguetón", tall: true, direction: "Todo se vuelve papel plegado y se despliega con suavidad, luz cálida de estudio, acercamiento lento." },
+  { id: "dog-run", title: "Carrera en la playa", category: "Animales", tall: true, direction: "El perro corre hacia la cámara por la arena mojada, salpicaduras en el aire, plano de seguimiento bajo." },
+  { id: "neon-stage", title: "Escenario de neón", category: "Música", tall: false, direction: "Las luces de neón laten al ritmo, la neblina cruza el escenario, la cámara lo rodea una vez." },
+  { id: "night-train", title: "Tren nocturno", category: "Viaje", tall: true, direction: "Las luces de la ciudad pasan por la ventanilla del tren de noche, los reflejos resbalan por la cara." },
+  { id: "kitchen", title: "Cocina de mañana", category: "Cotidiano", tall: true, direction: "Sale vapor de una taza, el sol se mueve sobre la mesa, una sensación tranquila de cámara en mano." },
+  { id: "cat-nap", title: "Siesta al sol", category: "Animales", tall: false, direction: "El gato se estira en un parche de sol, el polvo flota en el haz de luz, zoom lento y suave." },
+  { id: "clay", title: "Mundo de plastilina", category: "Juguetón", tall: false, direction: "Reinterpretá la escena como animación de plastilina blanda, movimientos cortos y saltarines, colores vivos." },
+  { id: "snow-peak", title: "Viento en la cumbre", category: "Viaje", tall: false, direction: "La nieve golpea la cumbre, las nubes corren abajo, la cámara asciende despacio." },
+  { id: "dance", title: "Baile en la terraza", category: "Música", tall: true, direction: "La figura se suelta en un baile relajado en una terraza al atardecer, la cámara gira a la altura de la cintura." },
+  { id: "goal", title: "Gol en el último segundo", category: "Deporte", tall: false, direction: "La pelota entra al arco con comba, el encuadre se sacude, el papel picado estalla en las tribunas." },
 ];

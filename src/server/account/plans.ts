@@ -41,27 +41,27 @@ interface Copy {
 
 const COPY: Record<string, Copy> = {
   free: {
-    tagline: "Try every studio at your own pace.",
-    features: ["Starter credits when you sign up", "All image, video and audio studios", "Private library", "Personal use"],
+    tagline: "Probá todos los estudios a tu ritmo.",
+    features: ["Créditos de bienvenida al registrarte", "Todos los estudios de imagen, video y audio", "Biblioteca privada", "Uso personal"],
     highlight: null,
     yearMonths: 0,
   },
   plus: {
-    tagline: "For steady weekly making.",
-    features: ["Fresh credits every month", "More jobs running at once", "Commercial use", "Top up any time"],
+    tagline: "Para crear todas las semanas.",
+    features: ["Créditos nuevos cada mes", "Más tareas en simultáneo", "Uso comercial", "Recargá cuando quieras"],
     highlight: null,
     yearMonths: 10,
   },
   pro: {
-    tagline: "For people who create every day.",
-    features: ["Three times the credits of Plus", "Faster queue with more jobs at once", "Commercial use", "Early access to new models"],
-    highlight: "Most chosen",
+    tagline: "Para quien crea todos los días.",
+    features: ["El triple de créditos que Plus", "Cola más rápida y más tareas en simultáneo", "Uso comercial", "Acceso anticipado a modelos nuevos"],
+    highlight: "El más elegido",
     yearMonths: 10,
   },
   studio: {
-    tagline: "For heavy video and batch work.",
-    features: ["The largest monthly credit pool", "The most jobs running at once", "Commercial use", "Early access to new models and tools"],
-    highlight: "Best value per credit",
+    tagline: "Para video pesado y trabajo por lotes.",
+    features: ["El mayor cupo mensual de créditos", "La mayor cantidad de tareas en simultáneo", "Uso comercial", "Acceso anticipado a modelos y herramientas nuevas"],
+    highlight: "El mejor precio por crédito",
     yearMonths: 10,
   },
 };

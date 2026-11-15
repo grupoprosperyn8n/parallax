@@ -92,11 +92,11 @@ const newSecret = () => "whsec_" + randomBytes(24).toString("base64url");
 
 function cleanEvents(raw: unknown): EventName[] {
   if (raw === undefined || raw === null) return [...EVENTS];
-  if (!Array.isArray(raw) || raw.length === 0) throw badRequest("Pick at least one event.");
+  if (!Array.isArray(raw) || raw.length === 0) throw badRequest("Elegí al menos un evento.");
   const set = new Set<EventName>();
   for (const e of raw) {
     const ev = EVENTS.find((x) => x === e);
-    if (!ev) throw badRequest(`Unknown event. Use ${EVENTS.join(", ")}.`);
+    if (!ev) throw badRequest(`Evento desconocido. Usá ${EVENTS.join(", ")}.`);
     set.add(ev);
   }
   return EVENTS.filter((e) => set.has(e));
@@ -104,8 +104,8 @@ function cleanEvents(raw: unknown): EventName[] {
 
 function cleanDescription(raw: unknown): string {
   if (raw === undefined || raw === null) return "";
-  if (typeof raw !== "string") throw badRequest("The description must be text.");
-  if (raw.length > 200) throw badRequest("Keep the description under 200 characters.");
+  if (typeof raw !== "string") throw badRequest("La descripción tiene que ser texto.");
+  if (raw.length > 200) throw badRequest("Mantené la descripción por debajo de 200 caracteres.");
   return raw.trim();
 }
 
@@ -122,7 +122,7 @@ async function checkedUrl(raw: unknown): Promise<string> {
 
 function ownedWebhook(userId: string, id: string): WebhookRow {
   const row = get<WebhookRow>("SELECT * FROM dev_webhooks WHERE id = ? AND user_id = ?", id, userId);
-  if (!row) throw notFound("That endpoint does not exist.");
+  if (!row) throw notFound("Ese endpoint no existe.");
   return row;
 }
 
@@ -130,7 +130,7 @@ export const listWebhooks = (userId: string) => (ensureDispatcher(), all<Webhook
 export const getWebhook = (userId: string, id: string) => toWebhook(ownedWebhook(userId, id));
 
 export async function createWebhook(user: User, body: Record<string, unknown>): Promise<{ webhook: Webhook; secret: string }> {
-  if (user.isGuest) throw new ApiError(403, "account_required", "Create a free account to use webhooks.");
+  if (user.isGuest) throw new ApiError(403, "account_required", "Creá una cuenta gratis para usar webhooks.");
   const events = cleanEvents(body.events);
   const description = cleanDescription(body.description);
   const url = await checkedUrl(body.url);
@@ -138,7 +138,7 @@ export async function createWebhook(user: User, body: Record<string, unknown>): 
   const secret = newSecret();
   tx(() => {
     const n = get<{ n: number }>("SELECT COUNT(*) AS n FROM dev_webhooks WHERE user_id = ?", user.id)!.n;
-    if (n >= MAX_WEBHOOKS) throw new ApiError(409, "limit_reached", `You can have ${MAX_WEBHOOKS} endpoints. Delete one first.`);
+    if (n >= MAX_WEBHOOKS) throw new ApiError(409, "limit_reached", `Podés tener ${MAX_WEBHOOKS} endpoints. Borrá uno primero.`);
     run(
       "INSERT INTO dev_webhooks (id, user_id, url, description, secret, events, enabled, created_at) VALUES (?, ?, ?, ?, ?, ?, 1, ?)",
       id,
@@ -159,7 +159,7 @@ export async function updateWebhook(userId: string, id: string, body: Record<str
   const url = body.url !== undefined ? await checkedUrl(body.url) : undefined;
   const events = body.events !== undefined ? cleanEvents(body.events) : undefined;
   const description = body.description !== undefined ? cleanDescription(body.description) : undefined;
-  if (body.enabled !== undefined && typeof body.enabled !== "boolean") throw badRequest("enabled must be true or false.");
+  if (body.enabled !== undefined && typeof body.enabled !== "boolean") throw badRequest("enabled tiene que ser true o false.");
   if (url !== undefined) run("UPDATE dev_webhooks SET url = ? WHERE id = ?", url, id);
   if (events !== undefined) run("UPDATE dev_webhooks SET events = ? WHERE id = ?", JSON.stringify(events), id);
   if (description !== undefined) run("UPDATE dev_webhooks SET description = ? WHERE id = ?", description, id);
@@ -195,7 +195,7 @@ export async function sendTest(userId: string, webhookId: string) {
   const hook = ownedWebhook(userId, webhookId);
   const id = newId("dlv");
   const now = Date.now();
-  const payload = { id, type: TEST_EVENT, createdAt: now, data: { message: "This is a test event from Parallax." } };
+  const payload = { id, type: TEST_EVENT, createdAt: now, data: { message: "Este es un evento de prueba de Parallax." } };
   run(
     `INSERT INTO dev_webhook_deliveries (id, webhook_id, user_id, event, job_id, payload, status, next_attempt_at, created_at)
      VALUES (?, ?, ?, ?, NULL, ?, 'pending', ?, ?)`,
@@ -220,8 +220,8 @@ export async function sendTest(userId: string, webhookId: string) {
 export function retryDelivery(userId: string, webhookId: string, deliveryId: string) {
   ownedWebhook(userId, webhookId);
   const row = get<DeliveryRow>("SELECT * FROM dev_webhook_deliveries WHERE id = ? AND webhook_id = ? AND user_id = ?", deliveryId, webhookId, userId);
-  if (!row) throw notFound("That delivery does not exist.");
-  if (row.status === "pending") throw new ApiError(409, "invalid_request", "That delivery is already waiting to be sent.");
+  if (!row) throw notFound("Ese envío no existe.");
+  if (row.status === "pending") throw new ApiError(409, "invalid_request", "Ese envío ya está esperando salir.");
   run("UPDATE dev_webhook_deliveries SET status = 'pending', attempts = 0, next_attempt_at = ? WHERE id = ?", Date.now(), deliveryId);
   kickDispatcher();
   return toDelivery(get<DeliveryRow>("SELECT * FROM dev_webhook_deliveries WHERE id = ?", deliveryId)!);
@@ -240,7 +240,7 @@ function post(urlText: string, body: string, headers: Record<string, string>): P
   const url = new URL(urlText);
   const local = isAllowedLocal(url);
   const lib = url.protocol === "https:" ? https : http;
-  if (url.protocol !== "https:" && !local) return Promise.reject(new UrlRefused("The endpoint must use https."));
+  if (url.protocol !== "https:" && !local) return Promise.reject(new UrlRefused("El endpoint tiene que usar https."));
   return new Promise((resolve, reject) => {
     const req = lib.request(
       url,
@@ -257,7 +257,7 @@ function post(urlText: string, body: string, headers: Record<string, string>): P
         res.on("error", reject);
       },
     );
-    req.on("timeout", () => req.destroy(new Error("Timed out after 10 seconds.")));
+    req.on("timeout", () => req.destroy(new Error("Se agotó el tiempo después de 10 segundos.")));
     req.on("error", reject);
     req.end(body);
   });
@@ -276,9 +276,9 @@ async function attempt(d: DeliveryRow) {
       "Parallax-Webhook-Timestamp": String(ts),
       "Parallax-Webhook-Signature": sign(hook.secret, ts, d.payload),
     });
-    if (status < 200 || status >= 300) error = `The endpoint answered ${status}.`;
+    if (status < 200 || status >= 300) error = `El endpoint respondió ${status}.`;
   } catch (err) {
-    error = err instanceof UrlRefused ? "Refused: the endpoint is not on the public internet." : "Could not connect to the endpoint.";
+    error = err instanceof UrlRefused ? "Rechazado: el endpoint no está en internet público." : "No se pudo conectar con el endpoint.";
   }
   const attempts = d.attempts + 1;
   const now = Date.now();

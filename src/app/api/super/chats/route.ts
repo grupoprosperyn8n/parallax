@@ -8,7 +8,7 @@ export const GET = route(({ req, user }) => {
   ensureSuper();
   const q = req.nextUrl.searchParams;
   const search = q.get("search") ?? "";
-  if (search.length > 100) throw badRequest("Search is too long.");
+  if (search.length > 100) throw badRequest("La búsqueda es demasiado larga.");
   return {
     chats: listChats(user.id, {
       projectId: q.get("projectId") || undefined,
@@ -24,7 +24,7 @@ export const GET = route(({ req, user }) => {
 export const POST = route(async ({ req, user }) => {
   ensureSuper();
   const body = await readJson(req);
-  if (body.projectId != null && typeof body.projectId !== "string") throw badRequest("projectId must be an id.");
+  if (body.projectId != null && typeof body.projectId !== "string") throw badRequest("projectId tiene que ser un id.");
   const chat = newChat(user.id, {
     title: text(body.title, "Title", 80),
     projectId: (body.projectId as string | undefined) ?? null,

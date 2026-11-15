@@ -76,16 +76,16 @@ export function quoteBatch(user: User, projectId: string, modelId?: unknown) {
 
 export function startBatch(user: User, projectId: string, body: Record<string, unknown>) {
   const quote = quoteBatch(user, projectId, body.modelId);
-  if (quote.count === 0) throw new ApiError(409, "nothing_to_do", "Every shot already has a still.");
+  if (quote.count === 0) throw new ApiError(409, "nothing_to_do", "Todas las tomas ya tienen una imagen fija.");
   if (get("SELECT 1 FROM cinema_batches WHERE project_id = ? AND user_id = ? AND status = 'running'", projectId, user.id)) {
-    throw new ApiError(409, "batch_running", "Stills are already being made for this project. Wait for them, or stop that run first.");
+    throw new ApiError(409, "batch_running", "Ya se están generando imágenes fijas para este proyecto. Esperá o frená esa ejecución primero.");
   }
   // The screen shows the total first and sends it back, so the member never pays more than they saw.
   if (typeof body.expectedTotal === "number" && body.expectedTotal < quote.total) {
-    throw new ApiError(409, "price_changed", `The price is now ${formatCredits(quote.total)} credits. Check it and try again.`);
+    throw new ApiError(409, "price_changed", `El precio ahora es de ${formatCredits(quote.total)} créditos. Revisalo y probá de nuevo.`);
   }
   if (!quote.affordable) {
-    throw new ApiError(402, "insufficient_credits", `This needs ${formatCredits(quote.total)} credits and you have ${formatCredits(Math.max(0, quote.balance))}.`);
+    throw new ApiError(402, "insufficient_credits", `Esto necesita ${formatCredits(quote.total)} créditos y tenés ${formatCredits(Math.max(0, quote.balance))}.`);
   }
   const id = newId("cbt");
   const now = Date.now();
@@ -108,7 +108,7 @@ export function startBatch(user: User, projectId: string, body: Record<string, u
 export function batchView(userId: string, id: string) {
   pump();
   const b = get<BatchRow>("SELECT * FROM cinema_batches WHERE id = ? AND user_id = ?", id, userId);
-  if (!b) throw notFound("That batch does not exist.");
+  if (!b) throw notFound("Ese lote no existe.");
   const items = all<ItemRow>("SELECT * FROM cinema_batch_items WHERE batch_id = ? ORDER BY position", id).map((it) => {
     const takeRow = it.take_id ? get<Parameters<typeof toTake>[0]>("SELECT * FROM cinema_takes WHERE id = ?", it.take_id) : undefined;
     const take = takeRow ? toTake(takeRow) : null;
@@ -144,7 +144,7 @@ export function latestBatch(userId: string, projectId: string) {
 /** Stops feeding new items. Jobs already started keep running; cancel them in the job list. */
 export function cancelBatch(userId: string, id: string) {
   const b = get<BatchRow>("SELECT * FROM cinema_batches WHERE id = ? AND user_id = ?", id, userId);
-  if (!b) throw notFound("That batch does not exist.");
+  if (!b) throw notFound("Ese lote no existe.");
   tx(() => {
     run("UPDATE cinema_batch_items SET status = 'canceled', updated_at = ? WHERE batch_id = ? AND status = 'waiting'", Date.now(), id);
     if (b.status === "running") run("UPDATE cinema_batches SET status = 'canceled', updated_at = ? WHERE id = ?", Date.now(), id);
@@ -173,7 +173,7 @@ function pumpBatch(b: BatchRow) {
       if (free <= 0) break;
       const shot = get<ShotRow>("SELECT * FROM cinema_shots WHERE id = ? AND user_id = ?", it.shot_id, user.id);
       if (!shot) {
-        setItem(it.id, "canceled", "The shot was deleted.");
+        setItem(it.id, "canceled", "La toma se borró.");
         continue;
       }
       // The member may have made this still by hand while the item waited.
@@ -188,7 +188,7 @@ function pumpBatch(b: BatchRow) {
         free -= 1;
       } catch (err) {
         if (err instanceof ApiError && err.code === "too_many_jobs") break; // Try again on the next tick.
-        setItem(it.id, "failed", err instanceof ApiError ? err.message : "Something went wrong on our side.");
+        setItem(it.id, "failed", err instanceof ApiError ? err.message : "Algo falló de nuestro lado.");
         if (err instanceof ApiError && err.code === "insufficient_credits") {
           for (const rest of all<ItemRow>("SELECT * FROM cinema_batch_items WHERE batch_id = ? AND status = 'waiting'", b.id)) setItem(rest.id, "failed", err.message);
           break;

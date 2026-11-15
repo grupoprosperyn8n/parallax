@@ -11,7 +11,7 @@ const KINDS = ["image", "video", "audio", "music"] as const;
 export const GET = route(({ req, user }) => {
   const q = req.nextUrl.searchParams;
   const kind = KINDS.find((k) => k === q.get("kind"));
-  if (q.get("kind") && !kind) throw badRequest("Unknown kind.");
+  if (q.get("kind") && !kind) throw badRequest("Tipo desconocido.");
   const jobs = listJobs(user.id, {
     status: q.get("status") === "active" ? "active" : "all",
     kind,

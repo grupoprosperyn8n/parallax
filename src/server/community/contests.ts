@@ -92,7 +92,7 @@ export function listContests(viewer: User | null): Contest[] {
 
 function contestBySlug(slug: string): ContestRow {
   const row = slug.length <= 80 ? get<ContestRow>("SELECT * FROM community_contests WHERE slug = ?", slug) : undefined;
-  if (!row) throw notFound("That contest does not exist.");
+  if (!row) throw notFound("Ese concurso no existe.");
   return row;
 }
 
@@ -155,17 +155,17 @@ function rankOf(contestId: string, votes: number, enteredAt: number): number {
 }
 
 export function enter(user: User, slug: string, postId: unknown): Contest {
-  requireAccount(user, "enter contests");
-  if (typeof postId !== "string" || postId.length > 80) throw badRequest("Pick one of your posts to enter.");
+  requireAccount(user, "participar en concursos");
+  if (typeof postId !== "string" || postId.length > 80) throw badRequest("Elegí una de tus publicaciones para participar.");
   const contest = contestBySlug(slug);
   const phase = phaseOf(contest);
-  if (phase !== "open") throw new ApiError(409, "contest_closed", phase === "upcoming" ? "This contest has not opened yet." : "Entries for this contest are closed.");
+  if (phase !== "open") throw new ApiError(409, "contest_closed", phase === "upcoming" ? "Este concurso todavía no abrió." : "Las inscripciones de este concurso están cerradas.");
   const post = livePost(postId);
-  if (post.user_id !== user.id) throw notFound("That post does not exist.");
-  if (contest.kind && post.kind !== contest.kind) throw badRequest(`This contest takes ${contest.kind === "image" ? "images" : contest.kind === "video" ? "videos" : "audio"} only.`);
+  if (post.user_id !== user.id) throw notFound("Esa publicación no existe.");
+  if (contest.kind && post.kind !== contest.kind) throw badRequest(`Este concurso acepta solo ${contest.kind === "image" ? "imágenes" : contest.kind === "video" ? "videos" : "audio"}.`);
   tx(() => {
     if (get("SELECT 1 FROM community_contest_entries WHERE contest_id = ? AND user_id = ?", contest.id, user.id)) {
-      throw new ApiError(409, "already_entered", "You already have an entry in this contest. Withdraw it first to enter a different post.");
+      throw new ApiError(409, "already_entered", "Ya tenés una participación en este concurso. Retirala primero para presentar otra publicación.");
     }
     run("INSERT INTO community_contest_entries (contest_id, post_id, user_id, created_at) VALUES (?, ?, ?, ?)", contest.id, post.id, user.id, Date.now());
   });
@@ -176,8 +176,8 @@ export function enter(user: User, slug: string, postId: unknown): Contest {
 export function withdraw(user: User, slug: string, postId: string) {
   const contest = contestBySlug(slug);
   const entry = get("SELECT 1 FROM community_contest_entries WHERE contest_id = ? AND post_id = ? AND user_id = ?", contest.id, postId, user.id);
-  if (!entry) throw notFound("That entry does not exist.");
-  if (phaseOf(contest) !== "open") throw new ApiError(409, "contest_closed", "Entries can only be withdrawn while the contest is open.");
+  if (!entry) throw notFound("Esa participación no existe.");
+  if (phaseOf(contest) !== "open") throw new ApiError(409, "contest_closed", "Solo podés retirar tu participación mientras el concurso está abierto.");
   run("DELETE FROM community_contest_entries WHERE contest_id = ? AND post_id = ?", contest.id, postId);
 }
 
@@ -185,13 +185,13 @@ export function withdraw(user: User, slug: string, postId: string) {
 
 /** One vote per member per entry. Voting again is harmless; removing a vote is allowed while voting runs. */
 export function setVote(user: User, slug: string, postId: string, on: boolean): { voted: boolean; votes: number } {
-  requireAccount(user, "vote");
+  requireAccount(user, "votar");
   const contest = contestBySlug(slug);
   const entry = get<{ user_id: string }>("SELECT user_id FROM community_contest_entries WHERE contest_id = ? AND post_id = ?", contest.id, postId);
-  if (!entry) throw notFound("That entry does not exist.");
+  if (!entry) throw notFound("Esa participación no existe.");
   const phase = phaseOf(contest);
-  if (phase !== "open" && phase !== "voting") throw new ApiError(409, "contest_closed", "Voting for this contest is closed.");
-  if (entry.user_id === user.id) throw badRequest("You cannot vote for your own entry.");
+  if (phase !== "open" && phase !== "voting") throw new ApiError(409, "contest_closed", "La votación de este concurso está cerrada.");
+  if (entry.user_id === user.id) throw badRequest("No podés votar tu propia participación.");
   return tx(() => {
     const changed = on
       ? run("INSERT OR IGNORE INTO community_contest_votes (contest_id, post_id, user_id, created_at) VALUES (?, ?, ?, ?)", contest.id, postId, user.id, Date.now()).changes

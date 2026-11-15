@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { SettingsPage } from "@/components/account/settings-page";
 import { AppShell } from "@/components/shell/app-shell";
 
-export const metadata: Metadata = { title: "Settings" };
+export const metadata: Metadata = { title: "Configuración" };
 
 export default function Settings() {
   return (

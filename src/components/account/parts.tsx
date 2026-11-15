@@ -112,7 +112,7 @@ export function Skeleton({ className }: { className?: string }) {
 
 export function LoadingCard({ rows = 3 }: { rows?: number }) {
   return (
-    <div role="status" aria-label="Loading" className="flex flex-col gap-3 rounded-2xl bg-border-subtle p-3">
+    <div role="status" aria-label="Cargando" className="flex flex-col gap-3 rounded-2xl bg-border-subtle p-3">
       <Skeleton className="h-5 w-32" />
       {Array.from({ length: rows }, (_, i) => (
         <Skeleton key={i} className="h-10 w-full" />

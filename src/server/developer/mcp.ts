@@ -22,9 +22,9 @@ export const LEGACY_VERSIONS = ["2025-11-25", "2025-06-18", "2025-03-26"];
 const SUPPORTED = [...MODERN_VERSIONS, ...LEGACY_VERSIONS];
 const SERVER_INFO = { name: "parallax", title: "Parallax", version: "1.0.0" };
 const INSTRUCTIONS =
-  "Parallax makes images, video and audio. Call list_models to find a model, get_model to see its controls and media slots, " +
-  "quote to check the price, then generate. Generations run in the background: poll get_generation until the status is " +
-  "succeeded or failed. Prices are in millicredits (1000 = 1 credit).";
+  "Parallax hace imágenes, video y audio. Llamá a list_models para encontrar un modelo, get_model para ver sus controles y ranuras de medios, " +
+  "quote para consultar el precio y después generate. Las generaciones corren en segundo plano: consultá get_generation hasta que el estado sea " +
+  "succeeded o failed. Los precios van en milicréditos (1000 = 1 crédito).";
 
 type Json = Record<string, unknown>;
 type Id = string | number | null;
@@ -37,17 +37,17 @@ const s = (description: string): Json => ({ type: "string", description });
 const draftSchema: Json = {
   type: "object",
   properties: {
-    modelId: s("A model id from list_models."),
-    prompt: s("What to make."),
-    values: { type: "object", description: "Control values by control id, from get_model. Missing values use the defaults.", additionalProperties: true },
-    inputs: { type: "object", description: "Media slots: { slotId: [fileId] }. File ids come from list_files.", additionalProperties: { type: "array", items: { type: "string" } } },
-    count: { type: "integer", minimum: 1, description: "How many results." },
+    modelId: s("Un id de modelo de list_models."),
+    prompt: s("Qué querés generar."),
+    values: { type: "object", description: "Valores de los controles por id, según get_model. Los que falten usan los valores por defecto.", additionalProperties: true },
+    inputs: { type: "object", description: "Ranuras de medios: { slotId: [fileId] }. Los ids de archivo salen de list_files.", additionalProperties: { type: "array", items: { type: "string" } } },
+    count: { type: "integer", minimum: 1, description: "Cuántos resultados." },
   },
   required: ["modelId"],
 };
 const page: Json = {
-  limit: { type: "integer", minimum: 1, maximum: 50, description: "How many, newest first. Default 20." },
-  before: { type: "integer", description: "The cursor of the last item already seen." },
+  limit: { type: "integer", minimum: 1, maximum: 50, description: "Cuántos, del más nuevo al más viejo. Por defecto 20." },
+  before: { type: "integer", description: "El cursor del último ítem que ya viste." },
 };
 
 interface Tool {
@@ -69,8 +69,8 @@ const optStr = (v: unknown) => (typeof v === "string" && v ? v : null);
 const TOOLS: Tool[] = [
   {
     name: "list_models",
-    title: "List models",
-    description: "Lists the models Parallax can run. Filter by kind: image, video, audio or music.",
+    title: "Listá los modelos",
+    description: "Lista los modelos que Parallax puede correr. Filtrá por tipo: imagen, video, audio o música.",
     scope: "read",
     readOnly: true,
     inputSchema: { type: "object", properties: { kind: { type: "string", enum: ["image", "video", "audio", "music"] } } },
@@ -78,17 +78,17 @@ const TOOLS: Tool[] = [
   },
   {
     name: "get_model",
-    title: "Get model",
-    description: "One model with its controls (and their allowed values) and media slots.",
+    title: "Ver un modelo",
+    description: "Un modelo con sus controles (y sus valores permitidos) y sus ranuras de medios.",
     scope: "read",
     readOnly: true,
-    inputSchema: { type: "object", properties: { modelId: s("The model id.") }, required: ["modelId"] },
+    inputSchema: { type: "object", properties: { modelId: s("El id del modelo.") }, required: ["modelId"] },
     run: (_a, args) => ({ out: { model: modelDetail(findModel(args.modelId)) } }),
   },
   {
     name: "quote",
-    title: "Price a generation",
-    description: "Prices a generation without running it, and says whether the balance covers it.",
+    title: "Cotizá una generación",
+    description: "Cotiza una generación sin correrla y dice si el saldo alcanza.",
     scope: "read",
     readOnly: true,
     inputSchema: draftSchema,
@@ -96,8 +96,8 @@ const TOOLS: Tool[] = [
   },
   {
     name: "generate",
-    title: "Generate",
-    description: "Starts a generation and spends credits. Returns at once with status queued; poll get_generation for the result.",
+    title: "Generá",
+    description: "Arranca una generación y gasta créditos. Devuelve al toque con estado queued; consultá get_generation para el resultado.",
     scope: "generate",
     readOnly: false,
     inputSchema: draftSchema,
@@ -108,17 +108,17 @@ const TOOLS: Tool[] = [
   },
   {
     name: "get_generation",
-    title: "Get generation",
-    description: "One generation: its status and, when it succeeded, links to its files.",
+    title: "Ver una generación",
+    description: "Una generación: su estado y, si salió bien, los enlaces a sus archivos.",
     scope: "read",
     readOnly: true,
-    inputSchema: { type: "object", properties: { id: s("The generation id.") }, required: ["id"] },
+    inputSchema: { type: "object", properties: { id: s("El id de la generación.") }, required: ["id"] },
     run: (a, args) => ({ out: { generation: getGeneration(a.user.id, String(args.id ?? "")) } }),
   },
   {
     name: "list_generations",
-    title: "List generations",
-    description: "Recent generations, newest first.",
+    title: "Listá las generaciones",
+    description: "Generaciones recientes, de la más nueva a la más vieja.",
     scope: "read",
     readOnly: true,
     inputSchema: { type: "object", properties: { status: { type: "string", enum: ["active", "all"] }, kind: { type: "string", enum: ["image", "video", "audio", "music"] }, ...page } },
@@ -128,8 +128,8 @@ const TOOLS: Tool[] = [
   },
   {
     name: "list_files",
-    title: "List files",
-    description: "Uploaded and generated files, newest first. Use a file id in a generation's inputs.",
+    title: "Listá los archivos",
+    description: "Archivos subidos y generados, del más nuevo al más viejo. Usá un id de archivo en los inputs de una generación.",
     scope: "read",
     readOnly: true,
     inputSchema: { type: "object", properties: { kind: { type: "string", enum: ["image", "video", "audio"] }, source: { type: "string", enum: ["generated", "upload"] }, ...page } },
@@ -139,8 +139,8 @@ const TOOLS: Tool[] = [
   },
   {
     name: "get_balance",
-    title: "Get balance",
-    description: "The credit balance (in millicredits and formatted) and the plan.",
+    title: "Consultá el balance",
+    description: "El saldo de créditos (en milicréditos y formateado) y el plan.",
     scope: "read",
     readOnly: true,
     inputSchema: { type: "object", properties: {} },
@@ -169,7 +169,7 @@ function headerValue(v: string | null): string | null {
 const json = (body: unknown, status = 200) => NextResponse.json(body, { status });
 
 export async function handleMcp(req: NextRequest, authorization: string | null): Promise<Response> {
-  if (!sameOrigin(req)) return json(rpcError(null, -32000, "Cross-site request refused."), 403);
+  if (!sameOrigin(req)) return json(rpcError(null, -32000, "Se rechazó una petición de otro sitio."), 403);
 
   let auth: KeyAuth;
   let rate: RateState;
@@ -193,13 +193,13 @@ export async function handleMcp(req: NextRequest, authorization: string | null):
     try {
       msg = JSON.parse(await req.text());
     } catch {
-      return json(rpcError(null, -32700, "Parse error"), 400);
+      return json(rpcError(null, -32700, "Error de parseo"), 400);
     }
-    if (!msg || typeof msg !== "object" || Array.isArray(msg)) return json(rpcError(null, -32600, "Send one JSON-RPC message per request."), 400);
+    if (!msg || typeof msg !== "object" || Array.isArray(msg)) return json(rpcError(null, -32600, "Mandá un solo mensaje JSON-RPC por pedido."), 400);
     const m = msg as Json;
-    if (m.jsonrpc !== "2.0") return json(rpcError(null, -32600, "Invalid Request"), 400);
+    if (m.jsonrpc !== "2.0") return json(rpcError(null, -32600, "Pedido inválido"), 400);
     const hasId = "id" in m && (typeof m.id === "string" || typeof m.id === "number");
-    if (typeof m.method !== "string") return hasId || "result" in m || "error" in m ? new Response(null, { status: 202 }) : json(rpcError(null, -32600, "Invalid Request"), 400);
+    if (typeof m.method !== "string") return hasId || "result" in m || "error" in m ? new Response(null, { status: 202 }) : json(rpcError(null, -32600, "Pedido inválido"), 400);
     if (!hasId) return new Response(null, { status: 202 }); // a notification: nothing to answer
     const id = m.id as Id;
     const method = m.method;
@@ -219,15 +219,15 @@ export async function handleMcp(req: NextRequest, authorization: string | null):
     const modern = metaVersion !== null;
     if (modern) {
       if (!SUPPORTED.includes(metaVersion) || !MODERN_VERSIONS.includes(metaVersion)) {
-        return json(rpcError(id, -32022, "Unsupported protocol version", { supported: SUPPORTED, requested: metaVersion }), 400);
+        return json(rpcError(id, -32022, "Versión de protocolo no soportada", { supported: SUPPORTED, requested: metaVersion }), 400);
       }
-      if (headerVersion !== metaVersion) return json(rpcError(id, -32020, "Header mismatch: MCP-Protocol-Version must match the request's protocol version."), 400);
-      if (req.headers.get("mcp-method") !== method) return json(rpcError(id, -32020, "Header mismatch: Mcp-Method must match the request's method."), 400);
+      if (headerVersion !== metaVersion) return json(rpcError(id, -32020, "Header incompatible: MCP-Protocol-Version tiene que coincidir con la versión de protocolo del pedido."), 400);
+      if (req.headers.get("mcp-method") !== method) return json(rpcError(id, -32020, "Header incompatible: Mcp-Method tiene que coincidir con el método del pedido."), 400);
       if (method === "tools/call" && headerValue(req.headers.get("mcp-name")) !== params.name) {
-        return json(rpcError(id, -32020, "Header mismatch: Mcp-Name must match the tool name."), 400);
+        return json(rpcError(id, -32020, "Header incompatible: Mcp-Name tiene que coincidir con el nombre de la tool."), 400);
       }
     } else if (headerVersion && !LEGACY_VERSIONS.includes(headerVersion)) {
-      return json(rpcError(id, -32022, "Unsupported protocol version", { supported: SUPPORTED, requested: headerVersion }), 400);
+      return json(rpcError(id, -32022, "Versión de protocolo no soportada", { supported: SUPPORTED, requested: headerVersion }), 400);
     }
     const ok = (result: Json) => json({ jsonrpc: "2.0", id, result: modern ? { resultType: "complete", ...result } : result });
 
@@ -245,7 +245,7 @@ export async function handleMcp(req: NextRequest, authorization: string | null):
         return ok({ tools: toolList() });
       case "tools/call": {
         const tool = TOOLS.find((t) => t.name === params.name);
-        if (!tool) return json(rpcError(id, -32602, `Unknown tool: ${String(params.name).slice(0, 80)}`));
+        if (!tool) return json(rpcError(id, -32602, `Tool desconocida: ${String(params.name).slice(0, 80)}`));
         label = `/mcp tools/call ${tool.name}`;
         const args = (params.arguments && typeof params.arguments === "object" && !Array.isArray(params.arguments) ? params.arguments : {}) as Json;
         try {
@@ -258,12 +258,12 @@ export async function handleMcp(req: NextRequest, authorization: string | null):
             console.error("[mcp] tool failed:", err instanceof Error ? (err.stack ?? err.message) : err);
           }
           // Tool failures go back to the model as a result it can read and act on.
-          const e = err instanceof ApiError ? { code: err.code, message: err.message } : { code: "server_error", message: "Something went wrong on our side." };
+          const e = err instanceof ApiError ? { code: err.code, message: err.message } : { code: "server_error", message: "Algo falló de nuestro lado." };
           return ok({ content: [{ type: "text", text: e.message }], structuredContent: { error: e }, isError: true });
         }
       }
       default:
-        return json(rpcError(id, -32601, "Method not found"), modern ? 404 : 200);
+        return json(rpcError(id, -32601, "Método no encontrado"), modern ? 404 : 200);
     }
   })();
   rateHeaders(res, rate);

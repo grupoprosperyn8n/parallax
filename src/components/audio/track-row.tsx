@@ -24,8 +24,8 @@ function When({ at }: { at: number }) {
   const now = useNow();
   if (now === null) return null;
   const mins = Math.round((now * 1000 - at) / 60000);
-  const rtf = new Intl.RelativeTimeFormat("en", { numeric: "auto" });
-  const text = mins < 1 ? "just now" : mins < 60 ? rtf.format(-mins, "minute") : mins < 60 * 24 ? rtf.format(-Math.round(mins / 60), "hour") : new Intl.DateTimeFormat("en", { dateStyle: "medium" }).format(at);
+  const rtf = new Intl.RelativeTimeFormat("es-AR", { numeric: "auto" });
+  const text = mins < 1 ? "hace instantes" : mins < 60 ? rtf.format(-mins, "minute") : mins < 60 * 24 ? rtf.format(-Math.round(mins / 60), "hour") : new Intl.DateTimeFormat("es-AR", { dateStyle: "medium" }).format(at);
   return <span>{text}</span>;
 }
 
@@ -134,7 +134,7 @@ function Player({ asset, label }: { asset: Asset; label: string }) {
           step={0.1}
           value={Math.min(at, length || 1)}
           aria-label={`${audioCopy.seek}: ${label}`}
-          aria-valuetext={`${clock(at)} of ${clock(length)}`}
+          aria-valuetext={`${clock(at)} de ${clock(length)}`}
           onChange={(e) => {
             const t = Number(e.target.value);
             setAt(t);

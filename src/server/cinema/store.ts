@@ -153,25 +153,25 @@ export function toElement(r: ElementRow) {
 
 export function ownedProject(userId: string, id: string): ProjectRow {
   const row = get<ProjectRow>("SELECT * FROM cinema_projects WHERE id = ? AND user_id = ?", id, userId);
-  if (!row) throw notFound("That project does not exist.");
+  if (!row) throw notFound("Ese proyecto no existe.");
   return row;
 }
 
 export function ownedScene(userId: string, id: string): SceneRow {
   const row = get<SceneRow>("SELECT * FROM cinema_scenes WHERE id = ? AND user_id = ?", id, userId);
-  if (!row) throw notFound("That scene does not exist.");
+  if (!row) throw notFound("Esa escena no existe.");
   return row;
 }
 
 export function ownedShot(userId: string, id: string): ShotRow {
   const row = get<ShotRow>("SELECT * FROM cinema_shots WHERE id = ? AND user_id = ?", id, userId);
-  if (!row) throw notFound("That shot does not exist.");
+  if (!row) throw notFound("Esa toma no existe.");
   return row;
 }
 
 export function ownedElement(userId: string, id: string): ElementRow {
   const row = get<ElementRow>("SELECT * FROM cinema_elements WHERE id = ? AND user_id = ?", id, userId);
-  if (!row) throw notFound("That cast member, place or prop does not exist.");
+  if (!row) throw notFound("Ese integrante del elenco, locación u objeto no existe.");
   return row;
 }
 
@@ -200,20 +200,20 @@ function touch(projectId: string) {
 function readLook(body: Record<string, unknown>, current: Look): Look {
   const raw = body.look;
   if (raw === undefined) return current;
-  if (!raw || typeof raw !== "object" || Array.isArray(raw)) throw badRequest("The look must be an object.");
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) throw badRequest("La estética tiene que ser un objeto.");
   const l = raw as Record<string, unknown>;
   return {
-    filmStock: preset(l, "filmStock", "Film stock", FILM_STOCKS) ?? current.filmStock,
-    grade: preset(l, "grade", "Colour grade", GRADES) ?? current.grade,
-    lensFamily: preset(l, "lensFamily", "Lens family", LENS_FAMILIES) ?? current.lensFamily,
-    lighting: preset(l, "lighting", "Lighting style", LIGHTING_STYLES) ?? current.lighting,
+    filmStock: preset(l, "filmStock", "Stock de película", FILM_STOCKS) ?? current.filmStock,
+    grade: preset(l, "grade", "Etalonaje", GRADES) ?? current.grade,
+    lensFamily: preset(l, "lensFamily", "Familia de lentes", LENS_FAMILIES) ?? current.lensFamily,
+    lighting: preset(l, "lighting", "Estilo de luz", LIGHTING_STYLES) ?? current.lighting,
   };
 }
 
 function readAspect(body: Record<string, unknown>): string | undefined {
   if (body.aspect === undefined) return undefined;
   if (typeof body.aspect !== "string" || !(ASPECTS as readonly string[]).includes(body.aspect)) {
-    throw badRequest(`Pick an aspect ratio: ${ASPECTS.join(", ")}.`);
+    throw badRequest(`Elegí una relación de aspecto: ${ASPECTS.join(", ")}.`);
   }
   return body.aspect;
 }
@@ -230,9 +230,9 @@ export function listProjects(userId: string) {
 
 export function createProject(userId: string, body: Record<string, unknown>): ProjectRow {
   const count = get<{ n: number }>("SELECT COUNT(*) AS n FROM cinema_projects WHERE user_id = ?", userId)!.n;
-  if (count >= LIMITS.projects) throw new ApiError(409, "limit_reached", `You can keep up to ${LIMITS.projects} projects. Delete one first.`);
-  const title = requiredText(body, "title", "A title", 120);
-  const logline = text(body, "logline", "The logline", 600) ?? "";
+  if (count >= LIMITS.projects) throw new ApiError(409, "limit_reached", `Podés tener hasta ${LIMITS.projects} proyectos. Borrá uno primero.`);
+  const title = requiredText(body, "title", "Un título", 120);
+  const logline = text(body, "logline", "La sinopsis", 600) ?? "";
   const aspect = readAspect(body) ?? "16:9";
   const look = readLook(body, { filmStock: "", grade: "", lensFamily: "", lighting: "" });
   const still = body.stillModelId === undefined ? DEFAULT_STILL_MODEL : stillModel(body.stillModelId).id;
@@ -246,15 +246,15 @@ export function createProject(userId: string, body: Record<string, unknown>): Pr
       id, userId, title, logline, aspect, JSON.stringify(look), still, video, now, now,
     );
     // A new project opens on one empty scene, so the first shot has somewhere to go.
-    run("INSERT INTO cinema_scenes (id, user_id, project_id, position, title, created_at) VALUES (?, ?, ?, 0, 'Scene 1', ?)", newId("csc"), userId, id, now);
+    run("INSERT INTO cinema_scenes (id, user_id, project_id, position, title, created_at) VALUES (?, ?, ?, 0, 'Escena 1', ?)", newId("csc"), userId, id, now);
   });
   return ownedProject(userId, id);
 }
 
 export function updateProject(userId: string, id: string, body: Record<string, unknown>): ProjectRow {
   const row = ownedProject(userId, id);
-  const title = body.title === undefined ? row.title : requiredText(body, "title", "A title", 120);
-  const logline = text(body, "logline", "The logline", 600) ?? row.logline;
+  const title = body.title === undefined ? row.title : requiredText(body, "title", "Un título", 120);
+  const logline = text(body, "logline", "La sinopsis", 600) ?? row.logline;
   const aspect = readAspect(body) ?? row.aspect;
   const look = readLook(body, lookOf(row));
   const still = body.stillModelId === undefined ? row.image_model_id : stillModel(body.stillModelId).id;
@@ -280,9 +280,9 @@ export function deleteProject(userId: string, id: string) {
 export function createScene(userId: string, projectId: string, body: Record<string, unknown>): SceneRow {
   ownedProject(userId, projectId);
   const existing = scenesOf(projectId);
-  if (existing.length >= LIMITS.scenes) throw new ApiError(409, "limit_reached", `A project holds up to ${LIMITS.scenes} scenes.`);
-  const title = text(body, "title", "The scene title", 120) || `Scene ${existing.length + 1}`;
-  const notes = text(body, "notes", "The notes", 2000) ?? "";
+  if (existing.length >= LIMITS.scenes) throw new ApiError(409, "limit_reached", `Un proyecto admite hasta ${LIMITS.scenes} escenas.`);
+  const title = text(body, "title", "El título de la escena", 120) || `Escena ${existing.length + 1}`;
+  const notes = text(body, "notes", "Las notas", 2000) ?? "";
   const id = newId("csc");
   const position = existing.length ? existing[existing.length - 1].position + 1 : 0;
   run("INSERT INTO cinema_scenes (id, user_id, project_id, position, title, notes, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)", id, userId, projectId, position, title, notes, Date.now());
@@ -292,8 +292,8 @@ export function createScene(userId: string, projectId: string, body: Record<stri
 
 export function updateScene(userId: string, id: string, body: Record<string, unknown>): SceneRow {
   const row = ownedScene(userId, id);
-  const title = text(body, "title", "The scene title", 120) ?? row.title;
-  const notes = text(body, "notes", "The notes", 2000) ?? row.notes;
+  const title = text(body, "title", "El título de la escena", 120) ?? row.title;
+  const notes = text(body, "notes", "Las notas", 2000) ?? row.notes;
   run("UPDATE cinema_scenes SET title = ?, notes = ? WHERE id = ?", title, notes, id);
   touch(row.project_id);
   return ownedScene(userId, id);
@@ -311,7 +311,7 @@ export function orderScenes(userId: string, projectId: string, ids: string[]) {
   ownedProject(userId, projectId);
   const current = scenesOf(projectId).map((s) => s.id);
   if (ids.length !== current.length || !current.every((id) => ids.includes(id))) {
-    throw badRequest("Send every scene of the project once, in the new order.");
+    throw badRequest("Mandá cada escena del proyecto una sola vez, en el orden nuevo.");
   }
   tx(() => renumber("cinema_scenes", ids));
   touch(projectId);
@@ -320,13 +320,13 @@ export function orderScenes(userId: string, projectId: string, ids: string[]) {
 /** Copies a scene and its shots (not their takes) right after the original. */
 export function duplicateScene(userId: string, id: string): SceneRow {
   const src = ownedScene(userId, id);
-  if (scenesOf(src.project_id).length >= LIMITS.scenes) throw new ApiError(409, "limit_reached", `A project holds up to ${LIMITS.scenes} scenes.`);
+  if (scenesOf(src.project_id).length >= LIMITS.scenes) throw new ApiError(409, "limit_reached", `Un proyecto admite hasta ${LIMITS.scenes} escenas.`);
   const copyId = newId("csc");
   tx(() => {
     const order = scenesOf(src.project_id).map((s) => s.id);
     run(
       "INSERT INTO cinema_scenes (id, user_id, project_id, position, title, notes, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
-      copyId, userId, src.project_id, src.position + 1, `${src.title} (copy)`.slice(0, 120), src.notes, Date.now(),
+      copyId, userId, src.project_id, src.position + 1, `${src.title} (copia)`.slice(0, 120), src.notes, Date.now(),
     );
     order.splice(order.indexOf(src.id) + 1, 0, copyId);
     renumber("cinema_scenes", order);
@@ -361,15 +361,15 @@ function readShot(userId: string, projectId: string, body: Record<string, unknow
   let duration = cur.duration;
   if (body.duration !== undefined) {
     const n = Number(body.duration);
-    if (typeof body.duration !== "number" || !Number.isFinite(n) || n < 1 || n > 60) throw badRequest("Duration must be between 1 and 60 seconds.");
+    if (typeof body.duration !== "number" || !Number.isFinite(n) || n < 1 || n > 60) throw badRequest("La duración tiene que estar entre 1 y 60 segundos.");
     duration = Math.round(n * 10) / 10;
   }
-  let castIds = idList(body, "castIds", "Cast", 12) ?? cur.castIds;
+  let castIds = idList(body, "castIds", "integrantes del elenco", 12) ?? cur.castIds;
   if (body.castIds !== undefined) {
     for (const id of castIds) {
       const el = get<ElementRow>("SELECT * FROM cinema_elements WHERE id = ? AND user_id = ? AND project_id = ?", id, userId, projectId);
-      if (!el) throw notFound("That cast member does not exist in this project.");
-      if (el.kind === "location") throw badRequest(`${el.name} is a place. Set it as the location instead.`);
+      if (!el) throw notFound("Ese integrante del elenco no existe en este proyecto.");
+      if (el.kind === "location") throw badRequest(`${el.name} es una locación. Ponela como locación, no como elenco.`);
     }
     castIds = [...castIds];
   }
@@ -377,24 +377,24 @@ function readShot(userId: string, projectId: string, body: Record<string, unknow
   if (body.locationId !== undefined) {
     if (body.locationId === null || body.locationId === "") locationId = null;
     else {
-      if (typeof body.locationId !== "string") throw badRequest("Location must be an id.");
+      if (typeof body.locationId !== "string") throw badRequest("La locación tiene que ser un id.");
       const el = get<ElementRow>("SELECT * FROM cinema_elements WHERE id = ? AND user_id = ? AND project_id = ?", body.locationId, userId, projectId);
-      if (!el) throw notFound("That location does not exist in this project.");
-      if (el.kind !== "location") throw badRequest(`${el.name} is not a place.`);
+      if (!el) throw notFound("Esa locación no existe en este proyecto.");
+      if (el.kind !== "location") throw badRequest(`${el.name} no es una locación.`);
       locationId = el.id;
     }
   }
   return {
-    action: text(body, "action", "The action", 2000) ?? cur.action,
-    size: preset(body, "size", "Shot size", SHOT_SIZES) ?? cur.size,
-    angle: preset(body, "angle", "Camera angle", ANGLES) ?? cur.angle,
-    movement: preset(body, "movement", "Camera movement", MOVEMENTS) ?? cur.movement,
-    lens: preset(body, "lens", "Lens", LENSES) ?? cur.lens,
-    focus: preset(body, "focus", "Depth of field", FOCUS) ?? cur.focus,
-    lighting: preset(body, "lighting", "Lighting", LIGHTING_STYLES) ?? cur.lighting,
-    mood: preset(body, "mood", "Mood", MOODS) ?? cur.mood,
+    action: text(body, "action", "La acción", 2000) ?? cur.action,
+    size: preset(body, "size", "Tamaño de plano", SHOT_SIZES) ?? cur.size,
+    angle: preset(body, "angle", "Ángulo de cámara", ANGLES) ?? cur.angle,
+    movement: preset(body, "movement", "Movimiento de cámara", MOVEMENTS) ?? cur.movement,
+    lens: preset(body, "lens", "Lente", LENSES) ?? cur.lens,
+    focus: preset(body, "focus", "Profundidad de campo", FOCUS) ?? cur.focus,
+    lighting: preset(body, "lighting", "Iluminación", LIGHTING_STYLES) ?? cur.lighting,
+    mood: preset(body, "mood", "Clima", MOODS) ?? cur.mood,
     duration,
-    sound: text(body, "sound", "The sound note", 1000) ?? cur.sound,
+    sound: text(body, "sound", "La nota de sonido", 1000) ?? cur.sound,
     castIds,
     locationId,
   };
@@ -410,7 +410,7 @@ function fieldsOf(r: ShotRow): ShotFields {
 export function createShot(userId: string, sceneId: string, body: Record<string, unknown>): ShotRow {
   const scene = ownedScene(userId, sceneId);
   const existing = shotsOfScene(sceneId);
-  if (existing.length >= LIMITS.shotsPerScene) throw new ApiError(409, "limit_reached", `A scene holds up to ${LIMITS.shotsPerScene} shots.`);
+  if (existing.length >= LIMITS.shotsPerScene) throw new ApiError(409, "limit_reached", `Una escena admite hasta ${LIMITS.shotsPerScene} tomas.`);
   const f = readShot(userId, scene.project_id, body, EMPTY_SHOT);
   const id = newId("csh");
   const now = Date.now();
@@ -433,7 +433,7 @@ export function updateShot(userId: string, id: string, body: Record<string, unkn
   if (body.selectedTakeId !== undefined) {
     if (body.selectedTakeId === null) selected = null;
     else if (typeof body.selectedTakeId !== "string" || !get("SELECT 1 FROM cinema_takes WHERE id = ? AND shot_id = ? AND user_id = ?", body.selectedTakeId, id, userId)) {
-      throw notFound("That take does not belong to this shot.");
+      throw notFound("Esa toma no pertenece a este plano.");
     } else selected = body.selectedTakeId;
   }
   tx(() => {
@@ -444,9 +444,9 @@ export function updateShot(userId: string, id: string, body: Record<string, unkn
     );
     // Moving to another scene of the same project puts the shot at the end of that scene.
     if (body.sceneId !== undefined && body.sceneId !== row.scene_id) {
-      if (typeof body.sceneId !== "string") throw badRequest("Scene must be an id.");
+      if (typeof body.sceneId !== "string") throw badRequest("La escena tiene que ser un id.");
       const target = ownedScene(userId, body.sceneId);
-      if (target.project_id !== row.project_id) throw notFound("That scene does not exist in this project.");
+      if (target.project_id !== row.project_id) throw notFound("Esa escena no existe en este proyecto.");
       const list = shotsOfScene(target.id);
       run("UPDATE cinema_shots SET scene_id = ?, position = ? WHERE id = ?", target.id, list.length ? list[list.length - 1].position + 1 : 0, id);
       renumber("cinema_shots", shotsOfScene(row.scene_id).map((s) => s.id));
@@ -470,7 +470,7 @@ export function orderShots(userId: string, sceneId: string, ids: string[]) {
   const scene = ownedScene(userId, sceneId);
   const current = shotsOfScene(sceneId).map((s) => s.id);
   if (ids.length !== current.length || !current.every((id) => ids.includes(id))) {
-    throw badRequest("Send every shot of the scene once, in the new order.");
+    throw badRequest("Mandá cada toma de la escena una sola vez, en el orden nuevo.");
   }
   tx(() => renumber("cinema_shots", ids));
   touch(scene.project_id);
@@ -492,7 +492,7 @@ function copyShot(src: ShotRow, sceneId: string, position: number): string {
 /** Copies the shot's plan (not its takes) right after the original. */
 export function duplicateShot(userId: string, id: string): ShotRow {
   const src = ownedShot(userId, id);
-  if (shotsOfScene(src.scene_id).length >= LIMITS.shotsPerScene) throw new ApiError(409, "limit_reached", `A scene holds up to ${LIMITS.shotsPerScene} shots.`);
+  if (shotsOfScene(src.scene_id).length >= LIMITS.shotsPerScene) throw new ApiError(409, "limit_reached", `Una escena admite hasta ${LIMITS.shotsPerScene} tomas.`);
   let copyId = "";
   tx(() => {
     const order = shotsOfScene(src.scene_id).map((s) => s.id);
@@ -507,22 +507,22 @@ export function duplicateShot(userId: string, id: string): ShotRow {
 /* --------------------------------- elements -------------------------------- */
 
 function readRefs(userId: string, body: Record<string, unknown>): string[] | undefined {
-  const ids = idList(body, "refAssetIds", "Reference images", LIMITS.refs);
+  const ids = idList(body, "refAssetIds", "imágenes de referencia", LIMITS.refs);
   if (!ids) return ids;
   for (const id of ids) {
     const a = ownedAsset(userId, id);
-    if (a.kind !== "image") throw badRequest("Reference files must be images.");
+    if (a.kind !== "image") throw badRequest("Los archivos de referencia tienen que ser imágenes.");
   }
   return ids;
 }
 
 export function createElement(userId: string, projectId: string, body: Record<string, unknown>): ElementRow {
   ownedProject(userId, projectId);
-  if (elementsOf(projectId).length >= LIMITS.elements) throw new ApiError(409, "limit_reached", `A project holds up to ${LIMITS.elements} cast members, places and props.`);
+  if (elementsOf(projectId).length >= LIMITS.elements) throw new ApiError(409, "limit_reached", `Un proyecto admite hasta ${LIMITS.elements} integrantes, locaciones y objetos.`);
   const kind = body.kind;
-  if (typeof kind !== "string" || !ELEMENT_KINDS.includes(kind as ElementKind)) throw badRequest("Kind must be character, location or prop.");
-  const name = requiredText(body, "name", "A name", 80);
-  const description = text(body, "description", "The description", 1000) ?? "";
+  if (typeof kind !== "string" || !ELEMENT_KINDS.includes(kind as ElementKind)) throw badRequest("El tipo tiene que ser personaje, locación u objeto.");
+  const name = requiredText(body, "name", "Un nombre", 80);
+  const description = text(body, "description", "La descripción", 1000) ?? "";
   const refs = readRefs(userId, body) ?? [];
   const id = newId("cel");
   run(
@@ -535,9 +535,9 @@ export function createElement(userId: string, projectId: string, body: Record<st
 
 export function updateElement(userId: string, id: string, body: Record<string, unknown>): ElementRow {
   const row = ownedElement(userId, id);
-  if (body.kind !== undefined && body.kind !== row.kind) throw badRequest("The kind cannot change. Make a new one instead.");
-  const name = body.name === undefined ? row.name : requiredText(body, "name", "A name", 80);
-  const description = text(body, "description", "The description", 1000) ?? row.description;
+  if (body.kind !== undefined && body.kind !== row.kind) throw badRequest("El tipo no se puede cambiar. Creá uno nuevo.");
+  const name = body.name === undefined ? row.name : requiredText(body, "name", "Un nombre", 80);
+  const description = text(body, "description", "La descripción", 1000) ?? row.description;
   const refs = readRefs(userId, body);
   run("UPDATE cinema_elements SET name = ?, description = ?, ref_asset_ids = ? WHERE id = ?", name, description, refs ? JSON.stringify(refs) : row.ref_asset_ids, id);
   touch(row.project_id);

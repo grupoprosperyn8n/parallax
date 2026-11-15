@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { ContestView } from "@/components/community/contest-view";
 import { AppShell } from "@/components/shell/app-shell";
 
-export const metadata: Metadata = { title: "Contest" };
+export const metadata: Metadata = { title: "Concurso" };
 
 async function One({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;

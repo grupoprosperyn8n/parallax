@@ -24,10 +24,10 @@ export function listRecent(userId: string, limit = 10): RecentSearch[] {
 
 /** Saves a query. Saving the same query again moves it to the top. */
 export function saveRecent(userId: string, raw: unknown): RecentSearch {
-  if (typeof raw !== "string") throw badRequest("Send the search as text.");
+  if (typeof raw !== "string") throw badRequest("Mandá la búsqueda como texto.");
   const query = raw.trim().replace(/\s+/g, " ");
-  if (!query) throw badRequest("There is nothing to save.");
-  if (query.length > 100) throw badRequest("Keep searches under 100 characters.");
+  if (!query) throw badRequest("No hay nada para guardar.");
+  if (query.length > 100) throw badRequest("Las búsquedas no pueden pasar los 100 caracteres.");
   const now = Date.now();
   run(
     `INSERT INTO notify_recent_searches (id, user_id, query, created_at) VALUES (?, ?, ?, ?)
@@ -48,7 +48,7 @@ export function clearRecent(userId: string): number {
 
 export function removeRecent(userId: string, id: string) {
   if (run("DELETE FROM notify_recent_searches WHERE id = ? AND user_id = ?", id, userId).changes === 0) {
-    throw notFound("That search is not in your history.");
+    throw notFound("Esa búsqueda no está en tu historial.");
   }
 }
 
@@ -75,7 +75,7 @@ export function suggestions(userId: string | null) {
         return {
           type: "files" as const,
           id: a.id,
-          title: a.title || a.prompt.slice(0, 80) || "Untitled",
+          title: a.title || a.prompt.slice(0, 80) || "Sin título",
           subtitle: a.kind,
           href: `/library?asset=${a.id}`,
           thumbUrl: a.posterUrl ?? (a.kind === "image" ? a.url : null),

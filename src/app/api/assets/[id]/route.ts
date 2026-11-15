@@ -8,13 +8,13 @@ export const PATCH = route<{ id: string }>(async ({ req, user, params }) => {
   const body = await readJson(req);
   const patch: AssetPatch = {};
   if (body.title !== undefined) {
-    if (typeof body.title !== "string") throw badRequest("The title must be text.");
+    if (typeof body.title !== "string") throw badRequest("El título tiene que ser texto.");
     patch.title = body.title;
   }
   if (body.favorite !== undefined) patch.favorite = body.favorite === true;
   if (body.isPublic !== undefined) patch.isPublic = body.isPublic === true;
   if (body.folderId !== undefined) {
-    if (body.folderId !== null && typeof body.folderId !== "string") throw badRequest("Unknown folder.");
+    if (body.folderId !== null && typeof body.folderId !== "string") throw badRequest("Carpeta desconocida.");
     patch.folderId = body.folderId;
   }
   return { asset: toAsset(patchAsset(user.id, params.id, patch)) };

@@ -50,7 +50,7 @@ export function span(seconds: number) {
 
 /** The next date that matters for a contest, as a short line. */
 export function timeLine(c: Contest, now: number | null): string {
-  const at = (ms: number) => (now === null ? "" : ` in ${span(ms / 1000 - now)}`);
+  const at = (ms: number) => (now === null ? "" : ` en ${span(ms / 1000 - now)}`);
   if (c.phase === "upcoming") return `${w.contests.opens}${at(c.opensAt)}`;
   if (c.phase === "open") return `${w.contests.closes}${at(c.closesAt)}`;
   if (c.phase === "voting") return `${w.contests.ends}${at(c.endsAt)}`;

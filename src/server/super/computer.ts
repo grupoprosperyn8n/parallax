@@ -263,5 +263,5 @@ export async function suspendIdle() {
 }
 
 export function computerUnavailable(): ApiError {
-  return new ApiError(503, "computer_unavailable", "Your cloud computer could not start. Try again in a minute.");
+  return new ApiError(503, "computer_unavailable", "Tu computadora en la nube no pudo arrancar. Probá en un minuto.");
 }

@@ -107,13 +107,13 @@ export function RemixStudio() {
         onGenerate={() => void generate()}
       />
       <section
-        aria-label="Gallery"
+        aria-label="Galería"
         className="relative flex min-h-[640px] min-w-0 flex-col overflow-clip rounded-3xl border border-border-default bg-[radial-gradient(circle_farthest-corner_at_50%_50%,#191B1D_0%,#00000000_100%)] lg:min-h-0 lg:max-w-[1080px] lg:flex-1 lg:self-stretch"
       >
         <div className="flex h-14 shrink-0 items-start px-4 pt-2">
           <div
             role="tablist"
-            aria-label="Gallery view"
+            aria-label="Vista de galería"
             className="flex h-9 items-center gap-1"
           >
             {(

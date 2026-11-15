@@ -61,6 +61,6 @@ export function billingProvider(): BillingProvider | null {
 
 export function requireProvider(): BillingProvider {
   const p = billingProvider();
-  if (!p) throw new ApiError(503, "billing_closed", "Plan changes are not open yet. Your current plan stays as it is.");
+  if (!p) throw new ApiError(503, "billing_closed", "Los cambios de plan todavía no están abiertos. Tu plan actual queda como está.");
   return p;
 }

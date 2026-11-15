@@ -16,7 +16,7 @@ interface LogRow {
 }
 
 export function usage(userId: string, f: { keyId?: string; limit: number; before?: number }) {
-  if (f.keyId && !get("SELECT 1 FROM dev_api_keys WHERE id = ? AND user_id = ?", f.keyId, userId)) throw notFound("That key does not exist.");
+  if (f.keyId && !get("SELECT 1 FROM dev_api_keys WHERE id = ? AND user_id = ?", f.keyId, userId)) throw notFound("Esa clave no existe.");
   const where = ["user_id = ?", "id < ?"];
   const params: Param[] = [userId, f.before ?? Number.MAX_SAFE_INTEGER];
   if (f.keyId) (where.push("key_id = ?"), params.push(f.keyId));

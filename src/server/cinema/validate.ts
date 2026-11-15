@@ -10,15 +10,15 @@ export function text(body: Record<string, unknown>, field: string, label: string
   const v = body[field];
   if (v === undefined) return undefined;
   if (v === null) return "";
-  if (typeof v !== "string") throw badRequest(`${label} must be text.`);
+  if (typeof v !== "string") throw badRequest(`${label} tiene que ser texto.`);
   const t = v.trim();
-  if (t.length > max) throw badRequest(`Keep ${label.toLowerCase()} under ${max} characters.`);
+  if (t.length > max) throw badRequest(`Mantené ${label.toLowerCase()} por debajo de ${max} caracteres.`);
   return t;
 }
 
 export function requiredText(body: Record<string, unknown>, field: string, label: string, max: number): string {
   const t = text(body, field, label, max);
-  if (!t) throw badRequest(`Give it ${label.toLowerCase()}.`);
+  if (!t) throw badRequest(`Poné ${label.toLowerCase()}.`);
   return t;
 }
 
@@ -27,7 +27,7 @@ export function preset(body: Record<string, unknown>, field: string, label: stri
   const v = body[field];
   if (v === undefined) return undefined;
   if (v === null || v === "") return "";
-  if (typeof v !== "string" || !list.some((x) => x.id === v)) throw badRequest(`That ${label.toLowerCase()} is not one of the choices.`);
+  if (typeof v !== "string" || !list.some((x) => x.id === v)) throw badRequest(`Esa opción de ${label.toLowerCase()} no existe.`);
   return v;
 }
 
@@ -36,7 +36,7 @@ export function idList(body: Record<string, unknown>, field: string, label: stri
   if (v === undefined) return undefined;
   if (v === null) return [];
   if (!Array.isArray(v) || v.length > max || v.some((x) => typeof x !== "string" || x.length > 64)) {
-    throw badRequest(`${label} must be a list of at most ${max} ids.`);
+    throw badRequest(`La lista de ${label.toLowerCase()} no puede pasar de ${max} ids.`);
   }
   return [...new Set(v as string[])];
 }
@@ -62,12 +62,12 @@ export function isMotionModel(m: ModelDef | undefined): m is ModelDef {
 
 export function stillModel(id: unknown): ModelDef {
   const m = getModel(typeof id === "string" ? id : null);
-  if (!isStillModel(m)) throw badRequest("Pick an image model for stills.");
+  if (!isStillModel(m)) throw badRequest("Elegí un modelo de imagen para las tomas fijas.");
   return m;
 }
 
 export function motionModel(id: unknown): ModelDef {
   const m = getModel(typeof id === "string" ? id : null);
-  if (!isMotionModel(m)) throw badRequest("Pick a video model for motion.");
+  if (!isMotionModel(m)) throw badRequest("Elegí un modelo de video para el movimiento.");
   return m;
 }

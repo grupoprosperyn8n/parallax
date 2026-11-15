@@ -80,7 +80,7 @@ export function PricingPage() {
         </div>
         <div className="flex flex-wrap items-end gap-2">
           <nav
-            aria-label="Plan audience"
+            aria-label="Público del plan"
             className="flex h-10 items-center gap-1 rounded-full border border-border-default bg-border-subtle p-[3px] backdrop-blur-[12px] [box-shadow:#FFFFFF0D_0px_2px_3px_inset,#0000001F_0px_2px_4px_-0.5px]"
           >
             <span aria-current="page" className="flex h-8 items-center rounded-full bg-text-primary px-[12px] text-xs leading-4 font-medium text-text-inverse">
@@ -150,7 +150,7 @@ export function PricingPage() {
             <p key={line}>{line}</p>
           ))}
         </div>
-        <nav aria-label="Plan help" className="flex flex-wrap justify-center gap-x-6 gap-y-2">
+        <nav aria-label="Ayuda de planes" className="flex flex-wrap justify-center gap-x-6 gap-y-2">
           <a href="#faq" className="flex items-center gap-1 transition-colors duration-150 hover:text-text-primary">
             {t.links.howPlans}
             <ArrowUpRight className="size-3" strokeWidth={1.5} aria-hidden />
@@ -195,7 +195,7 @@ function PeriodSwitch({ interval, onChange, saving }: { interval: Interval; onCh
   return (
     <div
       role="group"
-      aria-label="Billing period"
+      aria-label="Período de facturación"
       className="flex h-10 items-center gap-2 rounded-full border border-border-subtle pr-[18px] pl-4 backdrop-blur-[12px] [box-shadow:#FFFFFF0D_0px_2px_3px_inset,#0000001F_0px_2px_4px_-0.5px]"
     >
       <button
@@ -208,7 +208,7 @@ function PeriodSwitch({ interval, onChange, saving }: { interval: Interval; onCh
       <S.Root
         checked={yearly}
         onCheckedChange={(c) => onChange(c ? "year" : "month")}
-        aria-label="Bill yearly"
+        aria-label="Facturar por año"
         className="relative mx-[1px] h-[18px] w-8 shrink-0 rounded-full bg-toggle-track transition-colors duration-150 data-[state=checked]:bg-text-primary"
       >
         <S.Thumb className="block size-[14px] translate-x-[2px] rounded-full bg-text-primary [box-shadow:#00000052_0px_1px_12px] transition-transform duration-150 data-[state=checked]:translate-x-4 data-[state=checked]:bg-surface-primary" />

@@ -97,7 +97,7 @@ function CreditsCard() {
         <Coins className="size-4 shrink-0 text-brand" strokeWidth={1.5} aria-hidden />
         <span className="min-w-0 grow truncate">{walletCopy.packs}</span>
         <span className="flex h-[23px] w-[41px] shrink-0 items-center justify-center rounded-full bg-brand text-xs leading-4 font-semibold text-text-inverse transition-colors duration-150 group-hover:bg-brand-glow">
-          Get
+          Ir
         </span>
       </Link>
       {member ? (
@@ -105,7 +105,7 @@ function CreditsCard() {
           <Gift className="size-4 shrink-0 text-brand" strokeWidth={1.5} aria-hidden />
           <span className="min-w-0 grow truncate">{accountNav.invite}</span>
           <span className="flex h-[23px] w-[41px] shrink-0 items-center justify-center rounded-full bg-brand text-xs leading-4 font-semibold text-text-inverse transition-colors duration-150 group-hover:bg-brand-glow">
-            Get
+            Ir
           </span>
         </Link>
       ) : null}
@@ -174,7 +174,7 @@ function SidePanel({ page }: { page: AccountPage }) {
             )}
           >
             <LogOut className="size-4 shrink-0 text-text-secondary" strokeWidth={1.5} aria-hidden />
-            Sign out
+            Cerrar sesión
           </button>
           {problem ? (
             <div className="px-4 pb-2">

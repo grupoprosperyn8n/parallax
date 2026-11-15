@@ -72,7 +72,7 @@ class ComposioConnectors implements ConnectorClient {
           slug: t.slug,
           name: t.name,
           description: t.meta?.description ?? "",
-          category: t.meta?.categories?.[0]?.name ?? "Other",
+          category: t.meta?.categories?.[0]?.name ?? "Otras",
           logoUrl: t.meta?.logo ?? null,
         })),
       };
@@ -149,68 +149,68 @@ const obj = (properties: Record<string, unknown>, required: string[] = []) => ({
 const MOCK_APPS: (ConnectorApp & { tools: Omit<ConnectorTool, "app" | "readOnly">[] })[] = [
   {
     slug: "mail",
-    name: "Mail",
-    description: "Read and send email.",
-    category: "Email & calendar",
+    name: "Correo",
+    description: "Leé y mandá correos.",
+    category: "Correo y calendario",
     logoUrl: null,
     tools: [
-      { slug: "MAIL_LIST_MESSAGES", description: "List recent messages in the inbox.", inputSchema: obj({ query: str("Search words") }) },
-      { slug: "MAIL_SEND_EMAIL", description: "Send an email.", inputSchema: obj({ to: str("Recipient address"), subject: str("Subject"), body: str("Body text") }, ["to", "body"]) },
+      { slug: "MAIL_LIST_MESSAGES", description: "Listá los mensajes recientes de la bandeja.", inputSchema: obj({ query: str("Palabras a buscar") }) },
+      { slug: "MAIL_SEND_EMAIL", description: "Mandá un correo.", inputSchema: obj({ to: str("Dirección del destinatario"), subject: str("Asunto"), body: str("Texto del cuerpo") }, ["to", "body"]) },
     ],
   },
   {
     slug: "calendar",
-    name: "Calendar",
-    description: "See and plan events.",
-    category: "Email & calendar",
+    name: "Calendario",
+    description: "Mirá y planificá eventos.",
+    category: "Correo y calendario",
     logoUrl: null,
     tools: [
-      { slug: "CALENDAR_LIST_EVENTS", description: "List upcoming events.", inputSchema: obj({ days: { type: "integer", description: "How many days ahead" } }) },
-      { slug: "CALENDAR_CREATE_EVENT", description: "Create an event.", inputSchema: obj({ title: str("Title"), start: str("ISO start time") }, ["title", "start"]) },
+      { slug: "CALENDAR_LIST_EVENTS", description: "Listá los próximos eventos.", inputSchema: obj({ days: { type: "integer", description: "Cuántos días para adelante" } }) },
+      { slug: "CALENDAR_CREATE_EVENT", description: "Creá un evento.", inputSchema: obj({ title: str("Título"), start: str("Inicio en formato ISO") }, ["title", "start"]) },
     ],
   },
   {
     slug: "teamchat",
-    name: "Team Chat",
-    description: "Post to channels and read threads.",
-    category: "Communication",
+    name: "Chat del equipo",
+    description: "Publicá en canales y leé hilos.",
+    category: "Comunicación",
     logoUrl: null,
     tools: [
-      { slug: "TEAMCHAT_LIST_CHANNELS", description: "List channels.", inputSchema: obj({}) },
-      { slug: "TEAMCHAT_SEND_MESSAGE", description: "Post a message to a channel.", inputSchema: obj({ channel: str("Channel name"), text: str("Message") }, ["channel", "text"]) },
+      { slug: "TEAMCHAT_LIST_CHANNELS", description: "Listá los canales.", inputSchema: obj({}) },
+      { slug: "TEAMCHAT_SEND_MESSAGE", description: "Publicá un mensaje en un canal.", inputSchema: obj({ channel: str("Nombre del canal"), text: str("Mensaje") }, ["channel", "text"]) },
     ],
   },
   {
     slug: "docs",
-    name: "Docs",
-    description: "Read and write documents.",
-    category: "Documents",
+    name: "Documentos",
+    description: "Leé y escribí documentos.",
+    category: "Documentos",
     logoUrl: null,
     tools: [
-      { slug: "DOCS_GET_DOCUMENT", description: "Read a document by id.", inputSchema: obj({ id: str("Document id") }, ["id"]) },
-      { slug: "DOCS_CREATE_DOCUMENT", description: "Create a document.", inputSchema: obj({ title: str("Title"), text: str("Content") }, ["title"]) },
+      { slug: "DOCS_GET_DOCUMENT", description: "Leé un documento por id.", inputSchema: obj({ id: str("Id del documento") }, ["id"]) },
+      { slug: "DOCS_CREATE_DOCUMENT", description: "Creá un documento.", inputSchema: obj({ title: str("Título"), text: str("Contenido") }, ["title"]) },
     ],
   },
   {
     slug: "drive",
-    name: "Cloud Drive",
-    description: "Find and share files.",
-    category: "Documents",
+    name: "Nube",
+    description: "Buscá y compartí archivos.",
+    category: "Documentos",
     logoUrl: null,
     tools: [
-      { slug: "DRIVE_SEARCH_FILES", description: "Search files by name.", inputSchema: obj({ query: str("Search words") }) },
-      { slug: "DRIVE_SHARE_FILE", description: "Share a file with someone.", inputSchema: obj({ id: str("File id"), email: str("Who to share with") }, ["id", "email"]) },
+      { slug: "DRIVE_SEARCH_FILES", description: "Buscá archivos por nombre.", inputSchema: obj({ query: str("Palabras a buscar") }) },
+      { slug: "DRIVE_SHARE_FILE", description: "Compartí un archivo con alguien.", inputSchema: obj({ id: str("Id del archivo"), email: str("Con quién compartirlo") }, ["id", "email"]) },
     ],
   },
   {
     slug: "tasks",
-    name: "Task Board",
-    description: "Track work in tasks and boards.",
-    category: "Management",
+    name: "Tablero de tareas",
+    description: "Seguí el trabajo en tareas y tableros.",
+    category: "Gestión",
     logoUrl: null,
     tools: [
-      { slug: "TASKS_LIST_TASKS", description: "List open tasks.", inputSchema: obj({}) },
-      { slug: "TASKS_CREATE_TASK", description: "Create a task.", inputSchema: obj({ title: str("Task title") }, ["title"]) },
+      { slug: "TASKS_LIST_TASKS", description: "Listá las tareas abiertas.", inputSchema: obj({}) },
+      { slug: "TASKS_CREATE_TASK", description: "Creá una tarea.", inputSchema: obj({ title: str("Título de la tarea") }, ["title"]) },
     ],
   },
 ];
@@ -277,17 +277,17 @@ export function activeApps(userId: string): string[] {
 const SLUG = /^[a-z0-9_-]{1,60}$/;
 
 export async function startConnect(userId: string, app: string, origin: string): Promise<{ url: string; connection: Connection }> {
-  if (!SLUG.test(app)) throw badRequest("Unknown app.");
+  if (!SLUG.test(app)) throw badRequest("App desconocida.");
   const client = connectorClient();
   const known = await client.catalog("");
-  if (!known.some((a) => a.slug === app)) throw notFound("That app is not in the catalog.");
+  if (!known.some((a) => a.slug === app)) throw notFound("Esa app no está en el catálogo.");
   // The sign-in window comes back to a page of ours, which then calls the callback route and closes.
   const callback = `${origin}${routes.supercomputer}/connect/${app}`;
   let link;
   try {
     link = await client.connect(userId, app, callback);
   } catch {
-    throw new ApiError(502, "connector_unavailable", "Connecting apps is not working right now. Try again soon.");
+    throw new ApiError(502, "connector_unavailable", "Conectar apps no está funcionando ahora. Probá en un rato.");
   }
   const now = Date.now();
   run(
@@ -309,12 +309,12 @@ export async function startConnect(userId: string, app: string, origin: string):
  */
 export async function finishConnect(userId: string, app: string, returnedId: string | null): Promise<Connection> {
   const row = get<ConnectionRow>("SELECT * FROM super_connections WHERE user_id = ? AND app = ?", userId, app);
-  if (!row || !row.external_id) throw notFound("There is no connection waiting for that app.");
-  if (returnedId && returnedId !== row.external_id) throw badRequest("That sign-in does not match. Start connecting again.");
+  if (!row || !row.external_id) throw notFound("No hay ninguna conexión esperando para esa app.");
+  if (returnedId && returnedId !== row.external_id) throw badRequest("Ese inicio de sesión no coincide. Empezá la conexión de nuevo.");
   const status = await connectorClient().status(row.external_id).catch(() => "pending" as const);
   if (status === "failed") {
     run("DELETE FROM super_connections WHERE user_id = ? AND app = ?", userId, app);
-    throw new ApiError(409, "connect_failed", "Connecting that app did not finish. Try again.");
+    throw new ApiError(409, "connect_failed", "La conexión de esa app no terminó. Probá de nuevo.");
   }
   run("UPDATE super_connections SET status = ?, updated_at = ? WHERE user_id = ? AND app = ?", status, Date.now(), userId, app);
   return toConnection(get<ConnectionRow>("SELECT * FROM super_connections WHERE user_id = ? AND app = ?", userId, app)!);
@@ -322,7 +322,7 @@ export async function finishConnect(userId: string, app: string, returnedId: str
 
 export async function disconnect(userId: string, app: string) {
   const row = get<ConnectionRow>("SELECT * FROM super_connections WHERE user_id = ? AND app = ?", userId, app);
-  if (!row) throw notFound("That app is not connected.");
+  if (!row) throw notFound("Esa app no está conectada.");
   if (row.external_id) await connectorClient().disconnect(row.external_id).catch(() => {});
   run("DELETE FROM super_connections WHERE user_id = ? AND app = ?", userId, app);
   run("DELETE FROM super_policies WHERE user_id = ? AND tool LIKE ?", userId, `app_${app.toUpperCase()}_%`);
@@ -352,15 +352,15 @@ export function addMcp(userId: string, name: string, url: string): McpServer {
   try {
     parsed = new URL(url);
   } catch {
-    throw badRequest("Enter the server's full address, starting with https://.");
+    throw badRequest("Poné la dirección completa del servidor, empezando con https://.");
   }
-  if (parsed.protocol !== "https:" || parsed.username || parsed.password) throw badRequest("Use an https:// address without a user name or password in it.");
-  if (all("SELECT 1 FROM super_mcp_servers WHERE user_id = ?", userId).length >= 20) throw badRequest("You can add up to 20 custom servers.");
+  if (parsed.protocol !== "https:" || parsed.username || parsed.password) throw badRequest("Usá una dirección https:// sin usuario ni contraseña.");
+  if (all("SELECT 1 FROM super_mcp_servers WHERE user_id = ?", userId).length >= 20) throw badRequest("Podés agregar hasta 20 servidores propios.");
   const id = newId("mcp");
   run("INSERT INTO super_mcp_servers (id, user_id, name, url, created_at) VALUES (?, ?, ?, ?, ?)", id, userId, name, parsed.toString(), Date.now());
   return listMcp(userId).find((m) => m.id === id)!;
 }
 
 export function removeMcp(userId: string, id: string) {
-  if (run("DELETE FROM super_mcp_servers WHERE id = ? AND user_id = ?", id, userId).changes === 0) throw notFound("That server does not exist.");
+  if (run("DELETE FROM super_mcp_servers WHERE id = ? AND user_id = ?", id, userId).changes === 0) throw notFound("Ese servidor no existe.");
 }

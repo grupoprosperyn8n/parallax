@@ -32,13 +32,13 @@ function ffmpeg(args: string[]): Promise<boolean> {
 export async function renderProject(userId: string, projectId: string) {
   const board = storyboard(userId, projectId);
   if (!(await hasFfmpeg())) {
-    throw new ApiError(501, "render_unavailable", "Joining clips is not available on this server. Download the selected takes one by one instead.");
+    throw new ApiError(501, "render_unavailable", "Unir clips no está disponible en este servidor. Descargá las tomas elegidas una por una.");
   }
   const shots = board.scenes.flatMap((s) => s.shots);
   const clips = shots
     .map((s) => (s.selectedTake?.output === "video" && s.selectedTake.asset ? assetById(s.selectedTake.asset.id) : undefined))
     .filter((a): a is NonNullable<typeof a> => !!a && a.user_id === userId);
-  if (clips.length === 0) throw new ApiError(409, "nothing_to_render", "No shot has a finished video take yet. Animate a still first.");
+  if (clips.length === 0) throw new ApiError(409, "nothing_to_render", "Ninguna toma tiene todavía un video terminado. Animá primero una imagen fija.");
 
   const { w, h } = frameSize(board.project.aspect);
   const dir = await fs.promises.mkdtemp(path.join(os.tmpdir(), "parallax-cut-"));
@@ -48,14 +48,14 @@ export async function renderProject(userId: string, projectId: string) {
     const scaled = clips.map((_, i) => `[${i}:v]scale=${w}:${h}:force_original_aspect_ratio=decrease,pad=${w}:${h}:(ow-iw)/2:(oh-ih)/2,setsar=1,fps=24,format=yuv420p[v${i}]`);
     const filter = `${scaled.join(";")};${clips.map((_, i) => `[v${i}]`).join("")}concat=n=${clips.length}:v=1:a=0[out]`;
     const ok = await ffmpeg(["-y", "-v", "error", ...inputs, "-filter_complex", filter, "-map", "[out]", "-c:v", "libx264", "-preset", "veryfast", "-crf", "23", "-movflags", "+faststart", out]);
-    if (!ok || !fs.existsSync(out)) throw new ApiError(500, "render_failed", "The clips could not be joined. Try again, or pick other takes.");
+    if (!ok || !fs.existsSync(out)) throw new ApiError(500, "render_failed", "No se pudieron unir los clips. Probá de nuevo o elegí otras tomas.");
     const bytes = await fs.promises.readFile(out);
     const row = await saveAsset({
       userId,
       bytes,
       source: "generated",
       accept: ["video"],
-      title: `${board.project.title} (cut)`,
+      title: `${board.project.title} (corte)`,
       params: { cinemaProjectId: projectId, shots: clips.length },
     });
     return { asset: toAsset(row), shotsUsed: clips.length, shotsSkipped: shots.length - clips.length };

@@ -24,7 +24,7 @@ function settingsOf(job: Job): { label: string; value: string }[] {
     const control = model?.controls.find((c) => c.id === id);
     let value = String(raw);
     if (control?.type === "select") value = control.options.find((o) => o.value === raw)?.label ?? value;
-    else if (control?.type === "toggle") value = raw ? "On" : "Off";
+    else if (control?.type === "toggle") value = raw ? "Sí" : "No";
     else if (control?.type === "slider" && control.unit) value = `${raw}${control.unit}`;
     return { label: control?.label ?? id, value };
   });
@@ -261,7 +261,7 @@ function ShotView({
       await navigator.clipboard.writeText(job.prompt);
       onCopied();
     } catch {
-      ws.setNotice({ text: "Copying is blocked in this browser.", tone: "error" });
+      ws.setNotice({ text: "Tu navegador bloquea el copiado.", tone: "error" });
     }
   }
 

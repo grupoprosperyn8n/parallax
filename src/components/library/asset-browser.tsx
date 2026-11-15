@@ -177,7 +177,7 @@ export function AssetBrowser({
             />
           </span>
           {q ? (
-            <button type="button" aria-label="Clear search" onClick={() => setQ("")} className="text-text-muted hover:text-text-primary">
+            <button type="button" aria-label="Borrar búsqueda" onClick={() => setQ("")} className="text-text-muted hover:text-text-primary">
               <X className="size-4" strokeWidth={1.5} aria-hidden />
             </button>
           ) : (

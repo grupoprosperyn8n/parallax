@@ -57,7 +57,7 @@ export function PromoBanner() {
   return (
     <aside
       data-closable="promo"
-      aria-label="Offer"
+      aria-label="Oferta"
       className="flex h-10 shrink-0 items-center overflow-clip bg-promo pr-3 pl-4 [box-shadow:#FFFFFF33_0px_-2px_16px_inset,#FFFFFF33_0px_2px_16px_inset]"
       style={{ backgroundImage: STRIP_LIGHT }}
     >
@@ -97,7 +97,7 @@ export function PromoBanner() {
       <ButtonLink href={cta.href} variant="white" size="pill-xs" className="ml-auto">
         {cta.label}
       </ButtonLink>
-      <IconButton size={28} aria-label="Close this offer" className="ml-3 opacity-50 hover:opacity-100" onClick={() => closeForGood("promo")}>
+      <IconButton size={28} aria-label="Cerrar esta oferta" className="ml-3 opacity-50 hover:opacity-100" onClick={() => closeForGood("promo")}>
         <X className="size-5" strokeWidth={1.5} aria-hidden />
       </IconButton>
     </aside>

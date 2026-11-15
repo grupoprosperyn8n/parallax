@@ -56,27 +56,27 @@ export function toKey(r: KeyRow): ApiKey {
 export const hashKey = (key: string) => createHash("sha256").update(key).digest("hex");
 
 export function cleanName(raw: unknown): string {
-  if (raw === undefined || raw === null) return "Untitled key";
-  if (typeof raw !== "string") throw badRequest("The key name must be text.");
+  if (raw === undefined || raw === null) return "Clave sin nombre";
+  if (typeof raw !== "string") throw badRequest("El nombre de la clave tiene que ser texto.");
   const name = raw.replace(/\s+/g, " ").trim();
-  if (name.length > 60) throw badRequest("Keep the key name under 60 characters.");
-  return name || "Untitled key";
+  if (name.length > 60) throw badRequest("Mantené el nombre de la clave por debajo de 60 caracteres.");
+  return name || "Clave sin nombre";
 }
 
 export function cleanScopes(raw: unknown): Scope[] {
   if (raw === undefined || raw === null) return [...SCOPES];
-  if (!Array.isArray(raw) || raw.length === 0) throw badRequest("Pick at least one scope: read or generate.");
+  if (!Array.isArray(raw) || raw.length === 0) throw badRequest("Elegí al menos un permiso: read o generate.");
   const out = new Set<Scope>();
   for (const s of raw) {
     const scope = SCOPES.find((x) => x === s);
-    if (!scope) throw badRequest("Scopes can only be read and generate.");
+    if (!scope) throw badRequest("Los permisos sólo pueden ser read y generate.");
     out.add(scope);
   }
   return SCOPES.filter((s) => out.has(s));
 }
 
 function requireAccount(user: User) {
-  if (user.isGuest) throw new ApiError(403, "account_required", "Create a free account to use API keys.");
+  if (user.isGuest) throw new ApiError(403, "account_required", "Creá una cuenta gratis para usar claves de API.");
 }
 
 export function listKeys(userId: string): ApiKey[] {
@@ -91,7 +91,7 @@ export function createKey(user: User, input: { name?: unknown; scopes?: unknown 
   const id = newId("key");
   tx(() => {
     const n = get<{ n: number }>("SELECT COUNT(*) AS n FROM dev_api_keys WHERE user_id = ? AND revoked_at IS NULL", user.id)!.n;
-    if (n >= MAX_KEYS) throw new ApiError(409, "limit_reached", `You can have ${MAX_KEYS} active keys. Revoke one first.`);
+    if (n >= MAX_KEYS) throw new ApiError(409, "limit_reached", `Podés tener ${MAX_KEYS} claves activas. Revocá una primero.`);
     run(
       "INSERT INTO dev_api_keys (id, user_id, name, prefix, key_hash, scopes, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
       id,
@@ -108,7 +108,7 @@ export function createKey(user: User, input: { name?: unknown; scopes?: unknown 
 
 function ownedKey(userId: string, id: string): KeyRow {
   const row = get<KeyRow>("SELECT * FROM dev_api_keys WHERE id = ? AND user_id = ?", id, userId);
-  if (!row) throw notFound("That key does not exist.");
+  if (!row) throw notFound("Esa clave no existe.");
   return row;
 }
 
@@ -118,7 +118,7 @@ export function getKey(userId: string, id: string): ApiKey {
 
 export function updateKey(userId: string, id: string, input: { name?: unknown; scopes?: unknown }): ApiKey {
   const row = ownedKey(userId, id);
-  if (row.revoked_at) throw new ApiError(409, "invalid_request", "That key was revoked. Create a new one.");
+  if (row.revoked_at) throw new ApiError(409, "invalid_request", "Esa clave fue revocada. Creá una nueva.");
   if (input.name !== undefined) run("UPDATE dev_api_keys SET name = ? WHERE id = ?", cleanName(input.name), id);
   if (input.scopes !== undefined) run("UPDATE dev_api_keys SET scopes = ? WHERE id = ?", JSON.stringify(cleanScopes(input.scopes)), id);
   return getKey(userId, id);

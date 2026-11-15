@@ -110,20 +110,20 @@ export function useGate() {
 
 /** A compact number, for counts. */
 export function count(n: number) {
-  return new Intl.NumberFormat("en", { notation: "compact", maximumFractionDigits: 1 }).format(n);
+  return new Intl.NumberFormat("es-AR", { notation: "compact", maximumFractionDigits: 1 }).format(n);
 }
 
 export function day(ms: number) {
-  return new Intl.DateTimeFormat("en", { day: "numeric", month: "short", year: "numeric" }).format(new Date(ms));
+  return new Intl.DateTimeFormat("es-AR", { day: "numeric", month: "short", year: "numeric" }).format(new Date(ms));
 }
 
-/** "3h", "2d": how long ago, from useNow() seconds. */
+/** "3 h", "2 d": how long ago, from useNow() seconds. */
 export function ago(ms: number, now: number | null) {
   if (now === null) return "";
   const s = Math.max(0, now - Math.floor(ms / 1000));
-  if (s < 60) return "now";
-  if (s < 3600) return `${Math.floor(s / 60)}m`;
-  if (s < 86400) return `${Math.floor(s / 3600)}h`;
-  if (s < 86400 * 30) return `${Math.floor(s / 86400)}d`;
+  if (s < 60) return "ahora";
+  if (s < 3600) return `${Math.floor(s / 60)} min`;
+  if (s < 86400) return `${Math.floor(s / 3600)} h`;
+  if (s < 86400 * 30) return `${Math.floor(s / 86400)} d`;
   return day(ms);
 }

@@ -27,26 +27,26 @@ type Key = keyof Preferences;
 function check(key: string, value: unknown): unknown {
   switch (key as Key) {
     case "defaultPrivacy":
-      if (value !== "private" && value !== "public") throw badRequest("Default privacy is private or public.");
+      if (value !== "private" && value !== "public") throw badRequest("La privacidad por defecto tiene que ser private o public.");
       return value;
     case "language":
-      if (typeof value !== "string" || !(LANGUAGES as readonly string[]).includes(value)) throw badRequest("That language is not available.");
+      if (typeof value !== "string" || !(LANGUAGES as readonly string[]).includes(value)) throw badRequest("Ese idioma no está disponible.");
       return value;
     case "theme":
-      if (value !== "system" && value !== "dark" && value !== "light") throw badRequest("Theme is system, dark or light.");
+      if (value !== "system" && value !== "dark" && value !== "light") throw badRequest("El tema tiene que ser system, dark o light.");
       return value;
     case "notices": {
-      if (!value || typeof value !== "object" || Array.isArray(value)) throw badRequest("Send notices as an object of on/off switches.");
+      if (!value || typeof value !== "object" || Array.isArray(value)) throw badRequest("Mandá los avisos como un objeto de interruptores prendidos/apagados.");
       const out: Record<string, boolean> = {};
       for (const [k, v] of Object.entries(value)) {
-        if (!(NOTICES as readonly string[]).includes(k)) throw badRequest(`There is no notice called "${k.slice(0, 40)}".`);
-        if (typeof v !== "boolean") throw badRequest("Each notice is true or false.");
+        if (!(NOTICES as readonly string[]).includes(k)) throw badRequest(`No existe un aviso llamado "${k.slice(0, 40)}".`);
+        if (typeof v !== "boolean") throw badRequest("Cada aviso es true o false.");
         out[k] = v;
       }
       return out;
     }
     default:
-      throw badRequest(`There is no setting called "${key.slice(0, 40)}".`);
+      throw badRequest(`No existe una opción llamada "${key.slice(0, 40)}".`);
   }
 }
 
@@ -69,7 +69,7 @@ export function getPreferences(userId: string): Preferences {
 /** Applies a partial update. `notices` merges, so one switch can be flipped alone. */
 export function setPreferences(userId: string, patch: Record<string, unknown>): Preferences {
   const keys = Object.keys(patch);
-  if (!keys.length) throw badRequest("Send at least one setting.");
+  if (!keys.length) throw badRequest("Mandá al menos una opción.");
   const clean = keys.map((k) => [k, check(k, patch[k])] as const);
   tx(() => {
     const current = getPreferences(userId);

@@ -52,7 +52,7 @@ export function trashAssets(userId: string, rawIds: unknown): { trashed: number 
 function requireTrashed(userId: string, ids: string[]) {
   const n = get<{ n: number }>(`SELECT COUNT(*) AS n FROM library_trash WHERE user_id = ? AND asset_id IN (${marks(ids.length)})`, userId, ...ids)!.n;
   if (n !== ids.length) {
-    throw notFound(ids.length === 1 ? "That file is not in the trash." : "Some of those files are not in the trash. Nothing was changed.");
+    throw notFound(ids.length === 1 ? "Ese archivo no está en la papelera." : "Alguno de esos archivos no está en la papelera. No se cambió nada.");
   }
 }
 
@@ -95,7 +95,7 @@ export function purgeAssets(userId: string, rawIds: unknown): { deleted: number 
       userId,
     );
     if (rows.length !== ids.length) {
-      throw notFound(ids.length === 1 ? "That file does not exist." : "Some of those files no longer exist. Nothing was changed.");
+      throw notFound(ids.length === 1 ? "Ese archivo no existe." : "Alguno de esos archivos ya no existe. No se cambió nada.");
     }
     return forget(userId, rows);
   });
@@ -204,6 +204,6 @@ export function trashedAsset(userId: string, id: string): AssetRow {
     userId,
     userId,
   );
-  if (!row) throw notFound("That file is not in the trash.");
+  if (!row) throw notFound("Ese archivo no está en la papelera.");
   return row;
 }

@@ -5,7 +5,7 @@ import { limit } from "@/server/community/shared";
 /** GET /api/community/contests/:slug/entries?sort=top|new&limit=&cursor=  `top` is the leaderboard. */
 export const GET = publicRoute<{ slug: string }>(({ req, user, params }) => {
   const sort = req.nextUrl.searchParams.get("sort") ?? "top";
-  if (sort !== "top" && sort !== "new") throw badRequest("Unknown sort.");
+  if (sort !== "top" && sort !== "new") throw badRequest("Orden desconocido.");
   return listEntries(user, params.slug, sort, intParam(req, "limit", 24, 1, 60), req.nextUrl.searchParams.get("cursor"));
 });
 

@@ -72,11 +72,11 @@ export function ModelRow({ studio }: { studio: Studio }) {
   const { model, models } = studio;
   return (
     <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger aria-label={model ? `Model: ${model.name}` : "Pick a model"} className={cn(rowButton, "h-14 shrink-0")}>
+      <PopoverTrigger aria-label={model ? `Modelo: ${model.name}` : "Elegí un modelo"} className={cn(rowButton, "h-14 shrink-0")}>
         <span className="flex min-w-0 flex-col gap-[5px]">
           <span className="text-xs leading-[18px] font-medium text-text-secondary">{audioCopy.model}</span>
           <span className="flex min-w-0 items-center gap-1">
-            <span className="truncate text-sm leading-5 font-medium text-text-primary">{model?.name ?? "Pick a model"}</span>
+            <span className="truncate text-sm leading-5 font-medium text-text-primary">{model?.name ?? "Elegí un modelo"}</span>
             {model ? (
               <span className="flex size-[14px] shrink-0 items-center justify-center text-brand">
                 <VendorGlyph vendor={model.vendor} />
@@ -88,7 +88,7 @@ export function ModelRow({ studio }: { studio: Studio }) {
       </PopoverTrigger>
       <PopoverContent look="panel" side="bottom" align="start" sideOffset={8} className="w-[320px] max-w-[calc(100vw-16px)] p-2">
         <MenuLabel>{audioCopy.model}</MenuLabel>
-        <div role="listbox" aria-label="Models" className="flex flex-col gap-1">
+        <div role="listbox" aria-label="Modelos" className="flex flex-col gap-1">
           {models.map((m) => {
             const selected = m.id === model?.id;
             const usable = m.status === "available";
@@ -120,7 +120,7 @@ export function ModelRow({ studio }: { studio: Studio }) {
                       </Tag>
                     ))}
                   </span>
-                  <span className="truncate text-2xs leading-[14px] text-text-muted">{usable ? m.tagline : (m.statusNote ?? "Not available right now")}</span>
+                  <span className="truncate text-2xs leading-[14px] text-text-muted">{usable ? m.tagline : (m.statusNote ?? "No disponible por ahora")}</span>
                 </span>
               </button>
             );
@@ -141,13 +141,13 @@ export function BatchRow({ studio }: { studio: Studio }) {
     <div className={cn(block, "flex h-12 shrink-0 items-center justify-between px-3")}>
       <span className="text-sm leading-5 font-medium text-text-primary">{audioCopy.batch}</span>
       <div role="group" aria-label={audioCopy.batch} className="flex items-center gap-[2px]">
-        <button type="button" aria-label="One fewer" disabled={count <= 1} onClick={() => studio.setCount(count - 1)} className={step}>
+        <button type="button" aria-label="Uno menos" disabled={count <= 1} onClick={() => studio.setCount(count - 1)} className={step}>
           <Minus className="size-4" strokeWidth={1.5} aria-hidden />
         </button>
-        <span aria-live="polite" aria-label={`${count} of ${maxCount}`} className="flex w-[31px] justify-center text-sm leading-5 font-semibold text-text-primary tabular-nums">
+        <span aria-live="polite" aria-label={`${count} de ${maxCount}`} className="flex w-[31px] justify-center text-sm leading-5 font-semibold text-text-primary tabular-nums">
           {count}/{maxCount}
         </span>
-        <button type="button" aria-label="One more" disabled={count >= maxCount} onClick={() => studio.setCount(count + 1)} className={step}>
+        <button type="button" aria-label="Uno más" disabled={count >= maxCount} onClick={() => studio.setCount(count + 1)} className={step}>
           <Plus className="size-4" strokeWidth={1.5} aria-hidden />
         </button>
       </div>
@@ -162,11 +162,11 @@ function SelectRow({ control, studio }: { control: Select; studio: Studio }) {
   const current = control.options.find((o) => o.value === value);
   return (
     <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger aria-label={`${control.label}: ${current?.label ?? "not set"}`} className={cn(rowButton, "h-14 shrink-0")}>
+      <PopoverTrigger aria-label={`${control.label}: ${current?.label ?? "sin definir"}`} className={cn(rowButton, "h-14 shrink-0")}>
         <span className="flex min-w-0 flex-col gap-[5px]">
           <span className="text-xs leading-[18px] font-medium text-text-secondary">{control.label}</span>
           <span className="flex min-w-0 items-baseline gap-2">
-            <span className="truncate text-sm leading-5 font-medium text-text-primary">{current?.label ?? "Choose"}</span>
+            <span className="truncate text-sm leading-5 font-medium text-text-primary">{current?.label ?? "Elegí"}</span>
             {current?.hint ? <span className="truncate text-xs leading-4 text-text-tertiary">{current.hint}</span> : null}
           </span>
         </span>

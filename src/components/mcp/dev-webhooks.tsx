@@ -46,7 +46,7 @@ export function WebhooksPanel() {
         </Empty>
       ) : null}
       {data?.webhooks.length ? (
-        <ul aria-label="Your webhook endpoints" className="flex flex-col gap-2">
+        <ul aria-label="Tus webhooks" className="flex flex-col gap-2">
           {data.webhooks.map((w) => (
             <HookRow key={w.id} hook={w} onEdit={() => setEditing(w)} onSecret={setSecret} onChanged={() => mutate()} />
           ))}
@@ -97,7 +97,7 @@ function HookRow({ hook, onEdit, onSecret, onChanged }: { hook: Webhook; onEdit:
             <code className="min-w-0 truncate font-mono text-sm leading-5 text-text-primary" title={hook.url}>
               {hook.url}
             </code>
-            {!hook.enabled ? <Pill tone="muted">Off</Pill> : null}
+            {!hook.enabled ? <Pill tone="muted">Inactivo</Pill> : null}
           </div>
           <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-xs leading-4 text-text-secondary">
             {hook.description ? <span className="truncate text-text-nav">{hook.description}</span> : null}
@@ -272,7 +272,7 @@ function HookForm({ existing, events, onClose, onSaved }: { existing: Webhook | 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (!chosen.length) {
-      setProblem("Pick at least one event.");
+      setProblem("Elegí al menos un evento.");
       return;
     }
     setBusy(true);
@@ -296,11 +296,11 @@ function HookForm({ existing, events, onClose, onSaved }: { existing: Webhook | 
     <Dialog open onOpenChange={(o) => (!o ? onClose() : null)}>
       <DialogContent title={existing ? `${t.edit} endpoint` : t.create} className="max-w-[520px]">
         <form onSubmit={submit} className="flex flex-col gap-4 p-6 pt-4">
-          <Field label={t.url} hint="https on the public internet.">
+          <Field label={t.url} hint="https en internet público.">
             <input type="url" required value={url} onChange={(e) => setUrl(e.target.value)} placeholder={t.urlPlaceholder} className={fieldClass} autoFocus />
           </Field>
           <Field label={t.description}>
-            <input value={description} maxLength={200} onChange={(e) => setDescription(e.target.value)} placeholder="Production" className={fieldClass} />
+            <input value={description} maxLength={200} onChange={(e) => setDescription(e.target.value)} placeholder="Producción" className={fieldClass} />
           </Field>
           <fieldset className="flex flex-col gap-2">
             <legend className="mb-[6px] text-xs leading-4 font-medium text-text-nav">{t.events}</legend>

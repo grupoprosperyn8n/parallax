@@ -45,7 +45,7 @@ export function AttachedStrip({ studio }: { studio: Studio }) {
         </li>
       ))}
       {Array.from({ length: studio.uploading }, (_, i) => (
-        <li key={`up-${i}`} aria-label="Uploading" className="shimmer size-10 rounded-md bg-border-subtle" />
+        <li key={`up-${i}`} aria-label="Subiendo" className="shimmer size-10 rounded-md bg-border-subtle" />
       ))}
     </ul>
   );
@@ -71,7 +71,7 @@ function LibraryPanel({ studio }: { studio: Studio }) {
 
   if (key && isLoading) {
     return (
-      <div aria-label="Loading your library" className="grid grid-cols-4 gap-1">
+      <div aria-label="Cargando tu biblioteca" className="grid grid-cols-4 gap-1">
         {Array.from({ length: 8 }, (_, i) => (
           <span key={i} className="shimmer aspect-square rounded-md bg-border-subtle" />
         ))}
@@ -153,11 +153,11 @@ export function ReferenceChip({ studio }: { studio: Studio }) {
       />
       {slots.length > 1 ? (
         <Popover open={slotMenu} onOpenChange={setSlotMenu}>
-          <PopoverTrigger aria-label="Upload a reference" className={half}>
+          <PopoverTrigger aria-label="Subir una referencia" className={half}>
             {plus}
           </PopoverTrigger>
           <PopoverContent side="top" className="w-[220px]">
-            <MenuLabel>Upload to</MenuLabel>
+            <MenuLabel>Subir a</MenuLabel>
             {slots.map((slot) => (
               <MenuItem
                 key={slot.id}
@@ -179,11 +179,11 @@ export function ReferenceChip({ studio }: { studio: Studio }) {
       )}
       <span aria-hidden className="h-4 w-px bg-border-default" />
       <Popover>
-        <PopoverTrigger aria-label="Pick from your library" disabled={none} className={half}>
+        <PopoverTrigger aria-label="Elegí de tu biblioteca" disabled={none} className={half}>
           <AtSign className="size-4" strokeWidth={1.5} aria-hidden />
         </PopoverTrigger>
         <PopoverContent side="top" className="w-[296px] max-w-[calc(100vw-16px)]">
-          <MenuLabel>From your library</MenuLabel>
+          <MenuLabel>Desde tu biblioteca</MenuLabel>
           <LibraryPanel studio={studio} />
         </PopoverContent>
       </Popover>

@@ -84,7 +84,7 @@ export function Examples({
       <div className="flex h-16 items-start">
         <div
           role="tablist"
-          aria-label="Categories"
+          aria-label="Categorías"
           className="scroll-none relative ml-3 flex h-[52px] min-w-0 items-center gap-2 overflow-x-auto"
         >
           {t.categories.map((c) => {

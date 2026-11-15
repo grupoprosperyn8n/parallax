@@ -138,7 +138,7 @@ export function PlanCard({
           <span className="flex items-baseline gap-[6px]">
             {struck ? (
               <s className={cn("bg-clip-text font-medium tracking-[-0.0333em] text-transparent", big)} style={PRICE_STRIKE}>
-                <span className="sr-only">Was </span>
+                <span className="sr-only">Antes </span>
                 {money(plan.priceMonthCents)}
               </s>
             ) : null}

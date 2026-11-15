@@ -10,7 +10,7 @@ export const GET = route(() => {
     modes: MODES,
     defaultMode: "ask",
     // An outside engine picks its own model, so there is one choice: the engine itself.
-    models: engine ? [{ id: "auto", name: engine.name, description: "Runs on a Hermes agent.", tier: "standard" }] : LLM_MODELS,
+    models: engine ? [{ id: "auto", name: engine.name, description: "Corre sobre un agente Hermes.", tier: "standard" }] : LLM_MODELS,
     defaultModel: "auto",
     engine: engine ? { id: "hermes", name: engine.name } : { id: "builtin", name: "Built-in" },
     services: { llm: serviceMode("llm"), computer: serviceMode("computer"), connectors: serviceMode("connectors") },

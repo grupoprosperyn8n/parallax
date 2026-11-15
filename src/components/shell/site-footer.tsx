@@ -17,7 +17,7 @@ export function SiteFooter() {
         <span>{footerWords.legal}</span>
         <span>&nbsp;{footerWords.rights}</span>
       </p>
-      <nav aria-label="Footer" className="flex flex-wrap items-center gap-x-6 gap-y-2">
+      <nav aria-label="Pie de página" className="flex flex-wrap items-center gap-x-6 gap-y-2">
         <Popover>
           <PopoverTrigger
             aria-label={`${navWords.language}: ${navWords.english}`}

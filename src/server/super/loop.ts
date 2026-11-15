@@ -82,7 +82,7 @@ export function ensureSuper() {
   // Anything that was in flight when the process stopped cannot be resumed: say so.
   for (const t of all<TurnRow>("SELECT * FROM super_turns WHERE status IN ('queued', 'running', 'waiting')")) {
     run("UPDATE super_turns SET status = 'interrupted', finished_at = ? WHERE id = ?", Date.now(), t.id);
-    if (chatById(t.chat_id)) addRow(t.chat_id, "notice", { level: "warning", code: "interrupted", text: "This reply was interrupted by a restart. Send your message again to continue." });
+    if (chatById(t.chat_id)) addRow(t.chat_id, "notice", { level: "warning", code: "interrupted", text: "Esta respuesta se cortó por un reinicio. Mandá tu mensaje otra vez para seguir." });
   }
   for (const a of all<{ id: string; chat_id: string; row_seq: number }>("SELECT id, chat_id, row_seq FROM super_approvals WHERE status = 'pending'")) {
     run("UPDATE super_approvals SET status = 'expired', answered_at = ? WHERE id = ?", Date.now(), a.id);
@@ -119,7 +119,7 @@ export function runDueSchedules(now: number) {
     try {
       postMessage(user, chatId, { text: s.prompt, fileIds: [], mode: "ask", model: "auto" }, process.env.PARALLAX_ORIGIN ?? "http://localhost:3000");
     } catch (err) {
-      addRow(chatId, "notice", { level: "error", code: "schedule_failed", text: err instanceof ApiError ? err.message : "The scheduled run could not start." });
+      addRow(chatId, "notice", { level: "error", code: "schedule_failed", text: err instanceof ApiError ? err.message : "La corrida programada no pudo arrancar." });
     }
   }
 }
@@ -139,7 +139,7 @@ export function postMessage(user: User, chatId: string, input: PostInput, origin
   const chat = ownedChat(user.id, chatId);
   const files = input.fileIds.map((id) => toAsset(ownedAsset(user.id, id)));
   const queued = get<{ n: number }>("SELECT COUNT(*) AS n FROM super_turns WHERE chat_id = ? AND status = 'queued'", chatId)!.n;
-  if (queued >= MAX_QUEUED) throw new ApiError(429, "too_many_messages", "Wait for the assistant to catch up before sending more.");
+  if (queued >= MAX_QUEUED) throw new ApiError(429, "too_many_messages", "Esperá a que el asistente termine antes de mandar más.");
 
   // A new message closes any approval still waiting in this chat.
   expireApprovals(chatId);
@@ -289,14 +289,14 @@ async function runTurn(turn: TurnRow, abort: AbortController) {
       error = reason.message;
       if (chatById(chatId)) {
         addRow(chatId, "notice", reason.message === "time"
-          ? { level: "error", code: "time_limit", text: "This reply took too long and was stopped." }
+          ? { level: "error", code: "time_limit", text: "Esta respuesta tardó demasiado y se detuvo." }
           : { level: "info", code: "stopped", text: "Stopped." });
       }
     } else {
       status = "failed";
       error = err instanceof Error ? clip(err.message, 300) : "failed";
       console.error("[super] turn failed:", error);
-      if (chatById(chatId)) addRow(chatId, "notice", { level: "error", code: "turn_failed", text: "Something went wrong with this reply. Try again." });
+      if (chatById(chatId)) addRow(chatId, "notice", { level: "error", code: "turn_failed", text: "Algo salió mal con esta respuesta. Probá de nuevo." });
     }
   } finally {
     clearInterval(timer);
@@ -312,7 +312,7 @@ async function builtInTurn(turn: TurnRow, user: User, ctx: ToolCtx): Promise<voi
   for (;;) {
     if (signal.aborted) throw signal.reason ?? new StopTurn("stop");
     if (steps >= limits.maxSteps()) {
-      addRow(chatId, "notice", { level: "warning", code: "step_limit", text: "I stopped after the most steps one reply may take. Say 'continue' to keep going." });
+      addRow(chatId, "notice", { level: "warning", code: "step_limit", text: "Me detuve al llegar al máximo de pasos de una respuesta. Decí 'continuá' para seguir." });
       break;
     }
     steps++;
@@ -348,12 +348,12 @@ async function builtInTurn(turn: TurnRow, user: User, ctx: ToolCtx): Promise<voi
     pushLlm(chatId, { role: "assistant", content: result.content } satisfies LlmMessage);
 
     if (result.stopReason === "refusal") {
-      addRow(chatId, "notice", { level: "warning", code: "declined", text: "The assistant declined this request." });
+      addRow(chatId, "notice", { level: "warning", code: "declined", text: "El asistente rechazó esta solicitud." });
       break;
     }
     const calls = result.content.filter((b): b is Extract<LlmBlock, { type: "tool_use" }> => b.type === "tool_use");
     if (calls.length === 0) {
-      if (result.stopReason === "max_tokens") addRow(chatId, "notice", { level: "warning", code: "too_long", text: "The reply was cut off because it got too long." });
+      if (result.stopReason === "max_tokens") addRow(chatId, "notice", { level: "warning", code: "too_long", text: "La respuesta se cortó porque quedó demasiado larga." });
       break;
     }
 
@@ -364,8 +364,8 @@ async function builtInTurn(turn: TurnRow, user: User, ctx: ToolCtx): Promise<voi
       const input = call.input && typeof call.input === "object" && !Array.isArray(call.input) ? (call.input as Record<string, unknown>) : {};
       const row = addRow(chatId, "tool-call", { tool: call.name, input: summarizeInput(input), status: "running" });
       let out;
-      if (signal.aborted) out = { content: "Stopped before this ran.", summary: "Stopped", isError: true };
-      else if (!tool) out = { content: `There is no tool named ${call.name}.`, summary: "Unknown tool", isError: true };
+      if (signal.aborted) out = { content: "Stopped before this ran.", summary: "Detenido", isError: true };
+      else if (!tool) out = { content: `There is no tool named ${call.name}.`, summary: "Herramienta desconocida", isError: true };
       else out = await runTool(tool, ctx, input);
       updateRow(chatId, row.seq, { status: out.isError ? "error" : "done", summary: out.summary });
       results.push({ type: "tool_result", tool_use_id: call.id, content: out.content as never, is_error: out.isError || undefined });
@@ -441,8 +441,8 @@ async function ask(turn: TurnRow, kind: "approval" | "question", tool: string, c
  */
 export function answerCard(userId: string, approvalId: string, body: { decision?: unknown; choice?: unknown }) {
   const a = get<ApprovalRow>("SELECT * FROM super_approvals WHERE id = ? AND user_id = ?", approvalId, userId);
-  if (!a) throw new ApiError(404, "not_found", "That card does not exist.");
-  if (a.status !== "pending") throw new ApiError(409, "already_answered", "This card was already answered or has expired.");
+  if (!a) throw new ApiError(404, "not_found", "Esa tarjeta no existe.");
+  if (a.status !== "pending") throw new ApiError(409, "already_answered", "Esta tarjeta ya fue respondida o venció.");
   const waiter = state.waiters.get(approvalId);
   let answer: Answer;
   let patch: Record<string, unknown>;
@@ -461,7 +461,7 @@ export function answerCard(userId: string, approvalId: string, body: { decision?
   if (!waiter) {
     run("UPDATE super_approvals SET status = 'expired', answered_at = ? WHERE id = ?", Date.now(), approvalId);
     updateRow(a.chat_id, a.row_seq, { status: "expired" });
-    throw new ApiError(409, "already_answered", "This card has expired.");
+    throw new ApiError(409, "already_answered", "Esta tarjeta venció.");
   }
   run("UPDATE super_approvals SET status = ?, answer = ?, answered_at = ? WHERE id = ?", String(patch.status), JSON.stringify(answer), Date.now(), approvalId);
   if (answer.status === "always") {

@@ -188,7 +188,7 @@ function CheckoutBody({
       ) : null}
 
       <Button variant="lime" size="md" onClick={confirm} disabled={busy}>
-        {busy ? <Spinner label="Confirming" /> : target.change ? t.checkout.confirmChange : fill(t.checkout.confirm, { plan: plan.name })}
+        {busy ? <Spinner label="Confirmando" /> : target.change ? t.checkout.confirmChange : fill(t.checkout.confirm, { plan: plan.name })}
       </Button>
     </div>
   );

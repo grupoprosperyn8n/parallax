@@ -20,11 +20,11 @@ export type SearchType = (typeof SEARCH_TYPES)[number];
 const MEMBER_ONLY: SearchType[] = ["files", "generations", "folders"];
 
 const LABELS: Record<SearchType, string> = {
-  models: "Models",
-  files: "Your files",
-  generations: "Your generations",
-  folders: "Folders",
-  posts: "Public posts",
+  models: "Modelos",
+  files: "Tus archivos",
+  generations: "Tus generaciones",
+  folders: "Carpetas",
+  posts: "Publicaciones públicas",
 };
 
 export type Match = "prefix" | "word" | "contains" | "detail";
@@ -79,13 +79,16 @@ export const escapeLike = (s: string) => s.replace(/[\\%_]/g, (c) => `\\${c}`);
 
 const STUDIO: Record<string, string> = { image: "/image", video: "/video", audio: "/audio", music: "/audio" };
 
-/** Plain words for what a model does, from its registry entry: "text to video", "image to video"... */
+/** Spanish words for the input/output tags used in capability phrases. */
+const CAP_WORD: Record<string, string> = { text: "texto", image: "imagen", video: "video", audio: "audio", speech: "voz", music: "música" };
+
+/** Plain words for what a model does, from its registry entry: "texto a video", "imagen a video"... */
 export function capabilities(m: ModelDef): string[] {
   const inputs = new Set<string>();
   if (m.prompt) inputs.add("text");
   for (const slot of m.slots) for (const a of slot.accept) inputs.add(a);
   const out = m.surfaces.includes("speech") ? "speech" : m.kind === "music" ? "music" : m.output;
-  const caps = [...inputs].map((i) => `${i} to ${out}`);
+  const caps = [...inputs].map((i) => `${CAP_WORD[i] ?? i} a ${CAP_WORD[out] ?? out}`);
   for (const s of m.surfaces) if (!["image", "video", "speech", "music"].includes(s)) caps.push(s);
   return caps;
 }
@@ -187,7 +190,7 @@ function assetCandidates(q: string, filter: string, params: Param[]): Hit[] {
 
 function assetItem(type: "files" | "posts", r: Hit, match: Match): SearchItem {
   const a = toAsset(r);
-  const title = r.title || r.prompt.slice(0, 80) || "Untitled";
+  const title = r.title || r.prompt.slice(0, 80) || "Sin título";
   return {
     type,
     id: r.id,
@@ -267,7 +270,7 @@ function searchFolders(q: string, userId: string) {
     const match = matchOf(q, r.name);
     if (match) {
       out.push({
-        type: "folders", id: r.id, title: r.name, subtitle: `${r.n} ${r.n === 1 ? "file" : "files"}`,
+        type: "folders", id: r.id, title: r.name, subtitle: `${r.n} ${r.n === 1 ? "archivo" : "archivos"}`,
         href: `/library?folder=${r.id}`, thumbUrl: null, createdAt: r.created_at, match, extra: { fileCount: r.n },
       });
     }

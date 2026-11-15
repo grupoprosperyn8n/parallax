@@ -75,8 +75,8 @@ export interface NavLink {
 
 /** Left of the divider in the top nav. */
 export const navPrimary: NavLink[] = [
-  { id: "explore", href: routes.explore, label: "Explore" },
-  { id: "image", href: routes.image, label: "Image" },
+  { id: "explore", href: routes.explore, label: "Explorar" },
+  { id: "image", href: routes.image, label: "Imagen" },
   { id: "video", href: routes.video, label: "Video" },
   { id: "audio", href: routes.audio, label: "Audio" },
   { id: "mcp", href: routes.mcp, label: "MCP" },
@@ -85,12 +85,12 @@ export const navPrimary: NavLink[] = [
 
 /** Right of the divider: the studios. */
 export const navStudios: NavLink[] = [
-  { id: "cinema", href: routes.cinema, label: "Cinema Studio" },
-  { id: "remix", href: routes.remix, label: "Remix", tag: { label: "Top", tone: "brand" } },
-  { id: "horizon", href: routes.horizon, label: "Horizon", tag: { label: "Soon", tone: "neutral" } },
-  { id: "contests", href: routes.contests, label: "Contests", chrome: true },
-  { id: "shorts", href: routes.shorts, label: "Shorts", tag: { label: "New", tone: "neutral" } },
-  { id: "ads", href: routes.ads, label: "Ads Studio" },
+  { id: "cinema", href: routes.cinema, label: "Estudio de Cine" },
+  { id: "remix", href: routes.remix, label: "Remix", tag: { label: "Destacados", tone: "brand" } },
+  { id: "horizon", href: routes.horizon, label: "Horizon", tag: { label: "Pronto", tone: "neutral" } },
+  { id: "contests", href: routes.contests, label: "Concursos", chrome: true },
+  { id: "shorts", href: routes.shorts, label: "Shorts", tag: { label: "Nuevo", tone: "neutral" } },
+  { id: "ads", href: routes.ads, label: "Estudio de Anuncios" },
 ];
 
 /**
@@ -113,29 +113,29 @@ export const promo = {
   id: "launch-week-2026-11",
   endsAt: "2026-11-20T08:00:00Z",
   code: "LAUNCH-WEEK",
-  countdownLabel: "Offer ends in",
+  countdownLabel: "La oferta termina en",
   /** Reads as: "Launch week: code LAUNCH-WEEK adds 100 free credits on [logo] Parallax". */
-  text: "Launch week: code LAUNCH-WEEK adds 100 free credits on",
-  cta: { label: "Create your free account", href: routes.join },
+  text: "Semana de lanzamiento: el código LAUNCH-WEEK suma 100 créditos gratis en",
+  cta: { label: "Creá tu cuenta gratis", href: routes.join },
   /** For someone who already has an account: straight to the code field in their wallet. */
-  memberCta: { label: "Enter your code", href: `${routes.wallet}#promo` },
+  memberCta: { label: "Ingresá tu código", href: `${routes.wallet}#promo` },
 } as const;
 
 /** The empty state of each create page: four tiles, two lines, one sentence. */
 export const heroes = {
   image: {
     tiles: ["/media/hero/tile-1.jpg", "/media/hero/tile-2.jpg", "/media/hero/tile-3.jpg", "/media/hero/tile-4.jpg"],
-    lineOne: "Make your first image with",
-    lineTwo: `${brand.name} Image`,
-    sub: "Type a subject, a place, a mood or a style, then press Generate to see it",
-    placeholder: "Describe the image you have in mind",
+    lineOne: "Creá tu primera imagen con",
+    lineTwo: `${brand.name} Imagen`,
+    sub: "Escribí un sujeto, un lugar, un ánimo o un estilo, y presioná Generar para verla",
+    placeholder: "Describí la imagen que tenés en mente",
   },
 } as const;
 
 /** The pill at the top of an empty create page. */
 export const guideHint = {
   id: "guide-hint-v1",
-  title: "Not sure where to begin?",
-  sub: "Follow the guide to your first image",
-  cta: { label: "Open guide", href: routes.guide },
+  title: "¿No sabés por dónde empezar?",
+  sub: "Seguí la guía hasta tu primera imagen",
+  cta: { label: "Abrir la guía", href: routes.guide },
 } as const;

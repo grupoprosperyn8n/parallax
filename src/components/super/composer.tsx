@@ -354,7 +354,7 @@ export function SuperComposer({
       {problem ? (
         <p role="alert" className="mt-2 flex items-center justify-between gap-2 px-3 text-xs leading-4 text-danger">
           {problem}
-          <button type="button" aria-label="Dismiss" onClick={() => setProblem(null)} className="rounded-sm p-1 text-text-secondary hover:text-text-primary">
+          <button type="button" aria-label="Cerrar" onClick={() => setProblem(null)} className="rounded-sm p-1 text-text-secondary hover:text-text-primary">
             <X className="size-3" strokeWidth={2} aria-hidden />
           </button>
         </p>

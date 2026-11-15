@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { ExploreFeed } from "@/components/home/explore-feed";
 import { AppShell } from "@/components/shell/app-shell";
 
-export const metadata: Metadata = { title: "Explore" };
+export const metadata: Metadata = { title: "Explorar" };
 
 export default function ExplorePage() {
   return (

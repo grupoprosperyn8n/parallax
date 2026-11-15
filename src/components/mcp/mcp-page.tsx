@@ -18,7 +18,7 @@ export function McpPage() {
     <div className="flex flex-col bg-black">
       {/* The client bar under the nav. */}
       <div className="flex h-[47px] shrink-0 justify-center border-b border-border-subtle bg-black pt-3">
-        <div role="tablist" aria-label="How you connect" className="scroll-none flex h-[34px] max-w-full items-start gap-3 overflow-x-auto px-4">
+        <div role="tablist" aria-label="Cómo te conectás" className="scroll-none flex h-[34px] max-w-full items-start gap-3 overflow-x-auto px-4">
           {clients.map((c) => {
             const Icon = clientIcons[c.id];
             const on = c.id === client;

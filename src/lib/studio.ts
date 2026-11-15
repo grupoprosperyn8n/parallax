@@ -138,12 +138,12 @@ export function findBlocker(
 ): string | null {
   const { model, text } = now;
   if (!model) return "Pick a model first.";
-  if (model.status !== "available") return model.statusNote ?? `${model.name} is not available right now.`;
+  if (model.status !== "available") return model.statusNote ?? `${model.name} no está disponible ahora.`;
   if (needPrompt && model.prompt?.required && !text) return "Write a prompt first.";
   if (model.prompt && text.length > model.prompt.maxLength) {
-    return `Keep the prompt under ${model.prompt.maxLength.toLocaleString("en-US")} characters.`;
+    return `Mantené la instrucción por debajo de ${model.prompt.maxLength.toLocaleString("es-AR")} caracteres.`;
   }
-  if (now.uploading > 0) return "Wait for the upload to finish.";
+  if (now.uploading > 0) return "Esperá a que termine la subida.";
   const short = now.slots.find((s) => (now.attached[s.id]?.length ?? 0) < s.min);
   if (!short) return null;
   return short.min === 1 ? `Add ${short.label.toLowerCase()} first.` : `"${short.label}" needs at least ${short.min} files.`;
@@ -212,7 +212,7 @@ export function useStudio(surface: string): Studio {
 
   function attachAssets(slot: MediaSlot, assets: Asset[]) {
     const fitting = assets.filter((a) => slot.accept.includes(a.kind));
-    if (fitting.length < assets.length) setError(`"${slot.label}" does not take that kind of file.`);
+    if (fitting.length < assets.length) setError(`"${slot.label}" no acepta ese tipo de archivo.`);
     setAttached((prev) => {
       const have = prev[slot.id] ?? [];
       const fresh = fitting.filter((a) => !have.some((h) => h.id === a.id)).slice(0, roomIn(slot, prev));
@@ -223,7 +223,7 @@ export function useStudio(surface: string): Studio {
   async function attach(slot: MediaSlot, files: File[]) {
     const take = files.slice(0, roomIn(slot, attached));
     if (!take.length) {
-      if (files.length) setError(`"${slot.label}" takes at most ${slot.max} ${slot.max === 1 ? "file" : "files"}.`);
+      if (files.length) setError(`"${slot.label}" acepta como máximo ${slot.max} ${slot.max === 1 ? "archivo" : "archivos"}.`);
       return;
     }
     setError(null);
@@ -260,7 +260,7 @@ export function useStudio(surface: string): Studio {
   async function drop(files: File[]) {
     if (!files.length) return;
     if (!model || !slots.length) {
-      setError(model ? `${model.name} does not take reference files.` : "Pick a model first.");
+      setError(model ? `${model.name} no acepta archivos de referencia.` : "Pick a model first.");
       return;
     }
     const plan = new Map<MediaSlot, File[]>();
@@ -272,7 +272,7 @@ export function useStudio(surface: string): Studio {
       spoken[slot.id] = (spoken[slot.id] ?? 0) + 1;
     }
     if (!plan.size) {
-      setError(`${model.name} does not take that kind of file.`);
+      setError(`${model.name} no acepta ese tipo de archivo.`);
       return;
     }
     // One slot at a time, so a first-time visitor is signed in as a guest only once.

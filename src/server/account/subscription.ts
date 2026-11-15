@@ -58,7 +58,7 @@ function endSubscription(userId: string) {
 }
 
 function describe(planId: string, interval: Interval): string {
-  return `${planOf(planId).name} plan, ${interval === "year" ? "yearly" : "monthly"} (demo, no money taken)`;
+  return `Plan ${planOf(planId).name}, ${interval === "year" ? "anual" : "mensual"} (demo, no se cobra dinero)`;
 }
 
 /** The credit month that contains `now`, inside the subscription period. */
@@ -88,7 +88,7 @@ function grantMonthlyCredits(sub: SubRow, now: number) {
     amount,
     now,
   );
-  if (added.changes === 1) grant(sub.user_id, "grant", amount, `${plan.name} plan: monthly credits`);
+  if (added.changes === 1) grant(sub.user_id, "grant", amount, `Plan ${plan.name}: créditos mensuales`);
 }
 
 /** Renews or ends finished periods, then grants this month's credits. Safe to call on every request. */
@@ -107,7 +107,7 @@ export function syncSubscription(userId: string) {
       // A member away for years is not billed for every missed period: restart from today.
       const start = guard >= 24 ? now : sub.period_end;
       const end = addMonths(start, periodMonths(interval));
-      const paid = provider.charge({ userId, planId, interval, amountCents: priceCents(planId, interval), description: `Renewal: ${describe(planId, interval)}`, periodStart: start, periodEnd: end });
+      const paid = provider.charge({ userId, planId, interval, amountCents: priceCents(planId, interval), description: `Renovación: ${describe(planId, interval)}`, periodStart: start, periodEnd: end });
       if (!paid.ok) return endSubscription(userId);
       run(
         "UPDATE account_subscriptions SET plan_id = ?, interval = ?, period_start = ?, period_end = ?, pending_plan_id = NULL, pending_interval = NULL, updated_at = ? WHERE user_id = ?",
@@ -185,7 +185,7 @@ export interface ChangeResult {
 
 export function parseInterval(raw: unknown, fallback: Interval): Interval {
   if (raw === undefined || raw === null) return fallback;
-  if (typeof raw !== "string" || !INTERVALS.includes(raw as Interval)) throw badRequest("Billing must be monthly or yearly.");
+  if (typeof raw !== "string" || !INTERVALS.includes(raw as Interval)) throw badRequest("La facturación tiene que ser mensual o anual.");
   return raw as Interval;
 }
 
@@ -198,13 +198,13 @@ export function changePlan(userId: string, planId: string, interval: Interval): 
     const active = sub?.status === "active" ? sub : undefined;
 
     if (planId === "free") {
-      if (!active) throw new ApiError(409, "already_current", "You are already on the Free plan.");
+      if (!active) throw new ApiError(409, "already_current", "Ya estás en el plan Gratis.");
       cancelSubscription(userId);
       return { effective: "period_end", receiptId: null };
     }
 
     if (active && active.plan_id === planId && active.interval === interval) {
-      if (!active.pending_plan_id && !active.cancel_at_period_end) throw new ApiError(409, "already_current", "You are already on this plan.");
+      if (!active.pending_plan_id && !active.cancel_at_period_end) throw new ApiError(409, "already_current", "Ya estás en este plan.");
       // Choosing the current plan again drops a scheduled change or cancellation.
       run("UPDATE account_subscriptions SET pending_plan_id = NULL, pending_interval = NULL, cancel_at_period_end = 0, updated_at = ? WHERE user_id = ?", now, userId);
       return { effective: "now", receiptId: null };
@@ -249,16 +249,16 @@ export function changePlan(userId: string, planId: string, interval: Interval): 
 export function cancelSubscription(userId: string) {
   syncSubscription(userId);
   const sub = subRow(userId);
-  if (!sub || sub.status !== "active") throw new ApiError(409, "no_subscription", "You are on the Free plan, so there is nothing to cancel.");
-  if (sub.cancel_at_period_end) throw new ApiError(409, "already_canceling", "Your plan is already set to end.");
+  if (!sub || sub.status !== "active") throw new ApiError(409, "no_subscription", "Estás en el plan Gratis, así que no hay nada que cancelar.");
+  if (sub.cancel_at_period_end) throw new ApiError(409, "already_canceling", "Tu plan ya está marcado para terminar.");
   run("UPDATE account_subscriptions SET cancel_at_period_end = 1, pending_plan_id = NULL, pending_interval = NULL, updated_at = ? WHERE user_id = ?", Date.now(), userId);
 }
 
 export function resumeSubscription(userId: string) {
   syncSubscription(userId);
   const sub = subRow(userId);
-  if (!sub || sub.status !== "active") throw new ApiError(409, "no_subscription", "Your plan has already ended. Pick a plan to start again.");
-  if (!sub.cancel_at_period_end) throw new ApiError(409, "not_canceling", "Your plan is not set to end, so there is nothing to resume.");
+  if (!sub || sub.status !== "active") throw new ApiError(409, "no_subscription", "Tu plan ya terminó. Elegí un plan para volver a empezar.");
+  if (!sub.cancel_at_period_end) throw new ApiError(409, "not_canceling", "Tu plan no está marcado para terminar, así que no hay nada que reactivar.");
   run("UPDATE account_subscriptions SET cancel_at_period_end = 0, updated_at = ? WHERE user_id = ?", Date.now(), userId);
 }
 
@@ -269,7 +269,7 @@ export function resumeSubscription(userId: string) {
 export function demoEndPeriodNow(userId: string) {
   requireProvider();
   const sub = subRow(userId);
-  if (!sub || sub.status !== "active") throw new ApiError(409, "no_subscription", "You are on the Free plan, so there is no period to end.");
+  if (!sub || sub.status !== "active") throw new ApiError(409, "no_subscription", "Estás en el plan Gratis, así que no hay período que terminar.");
   const now = Date.now();
   // Shift the whole period back so its months stay whole; the next one starts now.
   const shift = sub.period_end - now;

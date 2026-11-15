@@ -35,14 +35,14 @@ export function parseLibraryQuery(sp: URLSearchParams): LibraryQuery {
     const v = sp.get(name);
     if (v === null || v === "" || v === "all") return undefined;
     const hit = allowed.find((a) => a === v);
-    if (!hit) throw badRequest(`Unknown ${name} "${v.slice(0, 40)}".`);
+    if (!hit) throw badRequest(`Valor desconocido para ${name}: "${v.slice(0, 40)}".`);
     return hit;
   };
   const time = (name: string): number | undefined => {
     const v = sp.get(name);
     if (v === null || v === "") return undefined;
     const n = Number(v);
-    if (!Number.isFinite(n) || n < 0) throw badRequest(`"${name}" must be a time in milliseconds.`);
+    if (!Number.isFinite(n) || n < 0) throw badRequest(`"${name}" tiene que ser un tiempo en milisegundos.`);
     return Math.floor(n);
   };
   const folder = sp.get("folder");
@@ -50,9 +50,9 @@ export function parseLibraryQuery(sp: URLSearchParams): LibraryQuery {
     .split(",")
     .map((m) => m.trim())
     .filter(Boolean);
-  if (models.length > 50 || models.some((m) => m.length > 80)) throw badRequest("Too many models in the filter.");
+  if (models.length > 50 || models.some((m) => m.length > 80)) throw badRequest("Hay demasiados modelos en el filtro.");
   const q = (sp.get("q") ?? "").trim();
-  if (q.length > 200) throw badRequest("Keep the search under 200 characters.");
+  if (q.length > 200) throw badRequest("La búsqueda no puede superar los 200 caracteres.");
   const limitRaw = Number(sp.get("limit") ?? 60);
   const fav = sp.get("favorite");
   return {

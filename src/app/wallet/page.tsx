@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { WalletPage } from "@/components/account/wallet-page";
 import { AppShell } from "@/components/shell/app-shell";
 
-export const metadata: Metadata = { title: "Wallet" };
+export const metadata: Metadata = { title: "Billetera" };
 
 export default function Wallet() {
   return (

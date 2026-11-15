@@ -30,7 +30,7 @@ function ViewSwitch({ view, onView }: { view: View; onView: (v: View) => void })
     { id: "how", label: audioCopy.howItWorks, icon: BookOpen },
   ];
   return (
-    <div role="group" aria-label="Right panel" className={cn(frame, "flex h-10 shrink-0 items-center gap-1 px-1")}>
+    <div role="group" aria-label="Panel derecho" className={cn(frame, "flex h-10 shrink-0 items-center gap-1 px-1")}>
       {items.map((item) => {
         const on = item.id === view;
         return (
@@ -114,7 +114,7 @@ export function Explainer({ surface }: { surface: AudioSurface }) {
 
 function Skeleton() {
   return (
-    <ul aria-label="Loading your audio" className="flex flex-col gap-2">
+    <ul aria-label="Cargando tu audio" className="flex flex-col gap-2">
       {[0, 1, 2].map((i) => (
         <li key={i} className="shimmer h-16 rounded-2xl bg-surface-sunken" />
       ))}

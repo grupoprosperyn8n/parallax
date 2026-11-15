@@ -187,7 +187,7 @@ export function FullNav({ active }: { active?: NavId }) {
         <LogoMark size={32} />
       </Link>
 
-      <nav aria-label="Main" className="hidden h-7 min-w-0 flex-1 items-center overflow-x-auto scroll-none min-[900px]:flex">
+      <nav aria-label="Principal" className="hidden h-7 min-w-0 flex-1 items-center overflow-x-auto scroll-none min-[900px]:flex">
         {navPrimary.map(item)}
         <span aria-hidden className="mx-1 h-3 w-px shrink-0 bg-border-default" />
         {navStudios.map(item)}

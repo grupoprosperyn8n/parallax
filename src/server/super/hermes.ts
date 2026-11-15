@@ -93,7 +93,7 @@ async function* sse(body: ReadableStream<Uint8Array>): AsyncGenerator<{ event: s
         chunk = chunk.slice(0, -1);
       }
       buf += chunk.replace(/\r\n?/g, "\n");
-      if (buf.length > MAX_EVENT_CHARS) throw new Error("The engine sent an event that is too large.");
+      if (buf.length > MAX_EVENT_CHARS) throw new Error("El motor mandó un evento demasiado grande.");
       for (let i = buf.indexOf("\n\n"); i >= 0; i = buf.indexOf("\n\n")) {
         const block = buf.slice(0, i);
         buf = buf.slice(i + 2);
@@ -140,12 +140,12 @@ function outputFailed(item: Record<string, unknown>): boolean {
 function failureText(msg: Record<string, unknown>): string {
   const response = isRecord(msg.response) ? msg.response : msg;
   const e = isRecord(response.error) ? response.error : isRecord(msg.error) ? msg.error : null;
-  return clip((e && str(e.message)) || str(msg.message) || "no reason given", 200);
+  return clip((e && str(e.message)) || str(msg.message) || "no informó el motivo", 200);
 }
 
 /** A readable name for one of the agent's own tools. */
 function label(name: string): string {
-  const s = name.replace(/^mcp_+/, "").replace(/_+/g, " ").trim().slice(0, 60) || "tool";
+  const s = name.replace(/^mcp_+/, "").replace(/_+/g, " ").trim().slice(0, 60) || "herramienta";
   return s[0].toUpperCase() + s.slice(1);
 }
 
@@ -280,7 +280,7 @@ export async function runHermesTurn({ engine, ctx, system, input, onStep }: Herm
   let completed = false;
 
   const toolStart = (item: Record<string, unknown>) => {
-    const name = str(item.name) || "tool";
+    const name = str(item.name) || "herramienta";
     const callId = str(item.call_id) || str(item.id);
     if (!callId || started.has(callId)) return;
     started.add(callId);
@@ -319,11 +319,11 @@ export async function runHermesTurn({ engine, ctx, system, input, onStep }: Herm
     });
     if (!res.ok) {
       await res.body?.cancel().catch(() => {});
-      throw new Error(res.status === 401 || res.status === 403 ? "The engine did not accept our key." : `The engine answered ${res.status}.`);
+      throw new Error(res.status === 401 || res.status === 403 ? "El motor no aceptó nuestra clave." : `El motor respondió ${res.status}.`);
     }
     if (!res.body || !(res.headers.get("content-type") ?? "").includes("text/event-stream")) {
       await res.body?.cancel().catch(() => {});
-      throw new Error("The engine did not answer with a stream.");
+      throw new Error("El motor no respondió con un stream.");
     }
 
     for await (const ev of sse(res.body)) {
@@ -359,12 +359,12 @@ export async function runHermesTurn({ engine, ctx, system, input, onStep }: Herm
           if (s) doneText = s;
         }
       } else if (type === "response.completed") completed = true;
-      else if (type === "response.failed") throw new Error(`The engine reported a failure: ${failureText(msg)}`);
-      else if (type === "error") throw new Error(`The engine reported an error: ${failureText(msg)}`);
+      else if (type === "response.failed") throw new Error(`El motor informó una falla: ${failureText(msg)}`);
+      else if (type === "error") throw new Error(`El motor informó un error: ${failureText(msg)}`);
       // Anything else (status notes, reasoning summaries) is not for the chat.
     }
     if (ctx.signal.aborted) return;
-    if (!completed) throw new Error("The engine's answer ended before it was complete.");
+    if (!completed) throw new Error("La respuesta del motor terminó antes de completarse.");
 
     // The agent's own final text wins over what streamed, where the two differ.
     if (doneText && doneText !== all) {
@@ -381,7 +381,7 @@ export async function runHermesTurn({ engine, ctx, system, input, onStep }: Herm
     if (chatById(chatId)) {
       closeText();
       // A step the stream never closed: say how it ended.
-      for (const row of ownRows.values()) updateRow(chatId, row.seq, completed ? { status: "done" } : { status: "error", summary: `${row.label} (stopped)` });
+      for (const row of ownRows.values()) updateRow(chatId, row.seq, completed ? { status: "done" } : { status: "error", summary: `${row.label} (detenido)` });
       // Keep our own record of the reply, so the chat still reads right on the built-in engine.
       if (said.length) pushLlm(chatId, { role: "assistant", content: [{ type: "text", text: said.join("\n\n") }] } satisfies LlmMessage);
     }

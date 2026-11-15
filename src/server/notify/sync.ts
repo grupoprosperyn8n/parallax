@@ -30,7 +30,7 @@ interface DoneJob {
   finished_at: number;
 }
 
-const NOUN: Record<string, string> = { image: "image", video: "video", audio: "audio clip", music: "track" };
+const NOUN: Record<string, string> = { image: "imagen", video: "video", audio: "audio", music: "tema" };
 const STUDIO: Record<string, string> = { image: "/image", video: "/video", audio: "/audio", music: "/audio" };
 
 const snippet = (s: string) => (s.length > 90 ? `${s.slice(0, 87).trimEnd()}...` : s);
@@ -45,21 +45,21 @@ function jobNotices(userId: string, after: number): number {
   let newest = after;
   for (const j of jobs) {
     newest = Math.max(newest, j.finished_at);
-    const noun = NOUN[j.kind] ?? "result";
+    const noun = NOUN[j.kind] ?? "resultado";
     const modelName = getModel(j.model_id)?.name ?? j.model_id;
     const data = { jobId: j.id, batchId: j.batch_id, kind: j.kind, surface: j.surface, modelId: j.model_id, modelName };
     if (j.status === "succeeded") {
       notify(userId, "generation_done", {
-        title: `Your ${noun} is ready`,
-        body: j.prompt ? snippet(j.prompt) : `Made with ${modelName}.`,
+        title: `Ya está tu ${noun}`,
+        body: j.prompt ? snippet(j.prompt) : `Hecho con ${modelName}.`,
         link: `/library?job=${j.id}`,
         data,
         dedupeKey: `job:${j.id}:done`,
       });
     } else {
       notify(userId, "generation_failed", {
-        title: `Your ${noun} did not finish`,
-        body: `${j.error_message ? snippet(j.error_message) + " " : ""}The credits for it were returned.`,
+        title: `No se pudo terminar tu ${noun}`,
+        body: `${j.error_message ? snippet(j.error_message) + " " : ""}Se te devolvieron los créditos.`,
         link: `${STUDIO[j.kind] ?? "/library"}?job=${j.id}`,
         data,
         dedupeKey: `job:${j.id}:failed`,
@@ -76,8 +76,8 @@ function creditNotice(userId: string, state: { credit_level: number; credit_arme
   // Balance went back up: re-arm, so the next drop announces itself again.
   if (level < state.credit_level) return { credit_level: level, credit_armed: level === 0 ? state.credit_armed + 1 : state.credit_armed };
   notify(userId, "credits_low", {
-    title: level >= 2 ? "You are almost out of credits" : "Your credits are running low",
-    body: `You have ${formatCredits(Math.max(0, bal))} credits left. Top up to keep generating.`,
+    title: level >= 2 ? "Te quedan muy pocos créditos" : "Tus créditos están por agotarse",
+    body: `Te quedan ${formatCredits(Math.max(0, bal))} créditos. Recargá para seguir generando.`,
     link: "/wallet",
     data: { balance: bal, threshold: CREDIT_THRESHOLDS[level - 1], level },
     dedupeKey: `credits:${state.credit_armed}:${level}`,

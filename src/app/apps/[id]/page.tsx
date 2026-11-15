@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { AppRunner, AppRunnerSkeleton } from "@/components/apps/app-runner";
 import { AppShell } from "@/components/shell/app-shell";
 
-export const metadata: Metadata = { title: "Apps" };
+export const metadata: Metadata = { title: "Aplicaciones" };
 
 export default function AppPage({ params }: PageProps<"/apps/[id]">) {
   return (

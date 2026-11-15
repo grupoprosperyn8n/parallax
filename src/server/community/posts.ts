@@ -133,13 +133,13 @@ export function decorate(rows: PostRow[], viewer: User | null): Post[] {
 /** A post anyone may see, or a 404. */
 export function livePost(id: string): PostRow {
   const row = get<PostRow>(`${POST_SELECT} WHERE p.id = ?`, id);
-  if (!row) throw notFound("That post does not exist.");
+  if (!row) throw notFound("Esa publicación no existe.");
   return row;
 }
 
 function ownedPost(userId: string, id: string): PostRow {
   const row = livePost(id);
-  if (row.user_id !== userId) throw notFound("That post does not exist.");
+  if (row.user_id !== userId) throw notFound("Esa publicación no existe.");
   return row;
 }
 
@@ -159,18 +159,18 @@ export interface PublishInput {
 }
 
 export function publish(user: User, input: PublishInput): Post {
-  requireAccount(user, "publish");
-  if (typeof input.assetId !== "string" || input.assetId.length > 80) throw badRequest("Pick a file to publish.");
-  const title = optionalText(input.title, "title", TITLE_MAX) ?? "";
-  const description = optionalText(input.description, "description", DESCRIPTION_MAX) ?? "";
+  requireAccount(user, "publicar");
+  if (typeof input.assetId !== "string" || input.assetId.length > 80) throw badRequest("Elegí un archivo para publicar.");
+  const title = optionalText(input.title, "título", TITLE_MAX) ?? "";
+  const description = optionalText(input.description, "descripción", DESCRIPTION_MAX) ?? "";
   const tags = cleanTags(input.tags) ?? [];
-  if (input.allowRecreate !== undefined && typeof input.allowRecreate !== "boolean") throw badRequest("Allow recreate must be true or false.");
+  if (input.allowRecreate !== undefined && typeof input.allowRecreate !== "boolean") throw badRequest("La opción de recrear tiene que ser true o false.");
   const asset = ownedAsset(user.id, input.assetId);
-  if (asset.source !== "generated") throw badRequest("Only files you generated on Parallax can be published.");
+  if (asset.source !== "generated") throw badRequest("Solo podés publicar archivos que hayas generado en Parallax.");
 
   const id = newId("pst");
   tx(() => {
-    if (get("SELECT 1 FROM community_posts WHERE asset_id = ?", asset.id)) throw new ApiError(409, "already_published", "That file is already published.");
+    if (get("SELECT 1 FROM community_posts WHERE asset_id = ?", asset.id)) throw new ApiError(409, "already_published", "Ese archivo ya está publicado.");
     const now = Date.now();
     run(
       `INSERT INTO community_posts (id, asset_id, user_id, kind, model_id, title, description, allow_recreate, published_at, updated_at)
@@ -194,10 +194,10 @@ export function publish(user: User, input: PublishInput): Post {
 
 export function editPost(user: User, id: string, input: PublishInput): Post {
   const row = ownedPost(user.id, id);
-  const title = optionalText(input.title, "title", TITLE_MAX);
-  const description = optionalText(input.description, "description", DESCRIPTION_MAX);
+  const title = optionalText(input.title, "título", TITLE_MAX);
+  const description = optionalText(input.description, "descripción", DESCRIPTION_MAX);
   const tags = cleanTags(input.tags);
-  if (input.allowRecreate !== undefined && typeof input.allowRecreate !== "boolean") throw badRequest("Allow recreate must be true or false.");
+  if (input.allowRecreate !== undefined && typeof input.allowRecreate !== "boolean") throw badRequest("La opción de recrear tiene que ser true o false.");
   tx(() => {
     if (title !== undefined) run("UPDATE community_posts SET title = ? WHERE id = ?", title, row.id);
     if (description !== undefined) run("UPDATE community_posts SET description = ? WHERE id = ?", description, row.id);
@@ -212,7 +212,7 @@ export function editPost(user: User, id: string, input: PublishInput): Post {
 export function unpublish(user: User, id: string) {
   // Look the row up directly: a post whose file was already made private must still be removable.
   const row = get<{ id: string; asset_id: string }>("SELECT id, asset_id FROM community_posts WHERE id = ? AND user_id = ?", id, user.id);
-  if (!row) throw notFound("That post does not exist.");
+  if (!row) throw notFound("Esa publicación no existe.");
   tx(() => {
     run("DELETE FROM community_posts WHERE id = ?", row.id);
     run("UPDATE assets SET is_public = 0, published_at = NULL WHERE id = ? AND user_id = ?", row.asset_id, user.id);
@@ -261,7 +261,7 @@ export function listFeed(viewer: User | null, q: FeedQuery): { posts: Post[]; ne
     params.push(viewer.id, viewer.id);
   }
   if (q.tab === "following") {
-    if (!viewer) throw new ApiError(401, "unauthorized", "Sign in to see posts from people you follow.");
+    if (!viewer) throw new ApiError(401, "unauthorized", "Iniciá sesión para ver publicaciones de la gente que seguís.");
     where.push("p.user_id IN (SELECT followee_id FROM community_follows WHERE follower_id = ?)");
     params.push(viewer.id);
   }
@@ -365,10 +365,10 @@ export interface Recreate {
 export function recreate(viewer: User | null, id: string): Recreate {
   const row = livePost(id);
   const isAuthor = viewer?.id === row.user_id;
-  if (row.allow_recreate !== 1 && !isAuthor) throw new ApiError(403, "recreate_off", "The author keeps the settings of this post private.");
+  if (row.allow_recreate !== 1 && !isAuthor) throw new ApiError(403, "recreate_off", "El autor mantiene privada la configuración de esta publicación.");
   const model = getModel(row.model_id);
-  if (!model) throw new ApiError(409, "model_unavailable", "The model behind this post is no longer offered.");
-  if (model.status !== "available") throw new ApiError(409, "model_unavailable", model.statusNote ?? `${model.name} is not available right now.`);
+  if (!model) throw new ApiError(409, "model_unavailable", "El modelo de esta publicación ya no se ofrece.");
+  if (model.status !== "available") throw new ApiError(409, "model_unavailable", model.statusNote ?? `${model.name} no está disponible ahora.`);
   let droppedInputs = false;
   if (row.job_id) {
     try {

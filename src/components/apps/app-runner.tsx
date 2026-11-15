@@ -63,7 +63,7 @@ function Done({ job, asset }: { job: Job; asset: Asset }) {
         </div>
       ) : (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={asset.posterUrl ?? asset.url} alt={`Made with ${job.modelName}`} loading="lazy" className="size-full object-cover" />
+        <img src={asset.posterUrl ?? asset.url} alt={`Hecho con ${job.modelName}`} loading="lazy" className="size-full object-cover" />
       )}
       <div className="pointer-events-none absolute inset-x-0 top-0 flex justify-end p-2 opacity-0 transition-opacity duration-150 group-focus-within:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100">
         <a href={`${asset.url}?download=1`} download aria-label={appCopy.download} title={appCopy.download} className={cn(overlayButton, "pointer-events-auto")}>
@@ -133,8 +133,8 @@ function When({ at }: { at: number }) {
   const now = useNow();
   if (now === null) return null;
   const mins = Math.round((now * 1000 - at) / 60000);
-  const rtf = new Intl.RelativeTimeFormat(undefined, { numeric: "auto" });
-  const text = mins < 60 ? rtf.format(-mins, "minute") : mins < 60 * 24 ? rtf.format(-Math.round(mins / 60), "hour") : new Intl.DateTimeFormat(undefined, { dateStyle: "medium" }).format(at);
+  const rtf = new Intl.RelativeTimeFormat("es-AR", { numeric: "auto" });
+  const text = mins < 60 ? rtf.format(-mins, "minute") : mins < 60 * 24 ? rtf.format(-Math.round(mins / 60), "hour") : new Intl.DateTimeFormat("es-AR", { dateStyle: "medium" }).format(at);
   return <time dateTime={new Date(at).toISOString()}>{text}</time>;
 }
 
@@ -376,7 +376,7 @@ export function AppRunner({ id }: { id: string }) {
               type={signedOut ? "button" : "submit"}
               onClick={signedOut ? () => setLoginOpen(true) : undefined}
               disabled={!available || busy || (!signedOut && missingInputs.length > 0)}
-              title={missingInputs.length > 0 ? `Add ${missingInputs.map((i) => i.label).join(", ")} first.` : undefined}
+              title={missingInputs.length > 0 ? `Agregá ${missingInputs.map((i) => i.label).join(", ")} primero.` : undefined}
               className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-text-primary text-sm leading-5 font-semibold text-[#131517] shadow-[#E6E6E6_0px_1px_0px_inset,#C1C1C1_0px_-2px_0px_inset,#C1C1C1_0px_-3px_0px] transition-colors duration-150 hover:bg-text-soft disabled:cursor-not-allowed disabled:opacity-40"
             >
               {busy ? <Spinner label={appCopy.running} /> : <Play className="size-3 fill-current" strokeWidth={1.5} aria-hidden />}
@@ -385,7 +385,7 @@ export function AppRunner({ id }: { id: string }) {
             </button>
             {signedOut && available ? <p className="text-xs leading-4 text-text-secondary">{appCopy.signInBody}</p> : null}
             {!signedOut && missingInputs.length > 0 && available ? (
-              <p className="text-xs leading-4 text-text-secondary">Add {missingInputs.map((i) => i.label).join(", ")} to run.</p>
+              <p className="text-xs leading-4 text-text-secondary">Agregá {missingInputs.map((i) => i.label).join(", ")} para ejecutar.</p>
             ) : null}
           </form>
         </div>
@@ -399,7 +399,7 @@ export function AppRunner({ id }: { id: string }) {
               </div>
             ) : latest ? (
               <div className="flex flex-col gap-3">
-                <ul aria-label="Latest results" className="grid grid-cols-2 gap-2 md:grid-cols-3">
+                <ul aria-label="Últimos resultados" className="grid grid-cols-2 gap-2 md:grid-cols-3">
                   <RunTiles run={latest} onRetry={available ? () => void start({ fields: latest.fields, values: latest.values, inputs: latest.inputs, count: Math.max(1, latest.jobs.reduce((n, j) => n + j.count, 0)) }) : undefined} />
                 </ul>
                 <div className="flex items-center gap-3 text-xs leading-4 text-text-tertiary">

@@ -134,7 +134,7 @@ export function AppsCatalog() {
             ) : null}
           </label>
           <div className="relative min-w-0 flex-1">
-            <div role="tablist" aria-label="Categories" className="flex h-11 items-center gap-1 overflow-x-auto scroll-none rounded-xl bg-[#131517] px-1 shadow-[#FFFFFF05_0px_0px_0px_1px] md:w-fit md:max-w-full">
+            <div role="tablist" aria-label="Categorías" className="flex h-11 items-center gap-1 overflow-x-auto scroll-none rounded-xl bg-[#131517] px-1 shadow-[#FFFFFF05_0px_0px_0px_1px] md:w-fit md:max-w-full">
               {pills.map((p) => {
                 const on = category === p.id;
                 return (

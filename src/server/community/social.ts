@@ -33,7 +33,7 @@ export function setReaction(user: User, postId: string, kind: Reaction, on: bool
   // The owner hears about a like, not about a save: saving is private.
   if (fresh && kind === "like") {
     tell(post.user_id, user, "like", `like:${post.id}:${user.id}`, {
-      title: `${nameOf(user)} liked your post`,
+      title: `${nameOf(user)} le gustó tu publicación`,
       body: post.title,
       link: `/community/post/${post.id}`,
       data: { postId: post.id },
@@ -110,11 +110,11 @@ export function listComments(viewer: User | null, postId: string, limit: number,
 }
 
 export function addComment(user: User, postId: string, rawBody: unknown): Comment {
-  requireAccount(user, "comment");
-  if (typeof rawBody !== "string") throw badRequest("Write a comment first.");
+  requireAccount(user, "comentar");
+  if (typeof rawBody !== "string") throw badRequest("Escribí un comentario primero.");
   const body = rawBody.replace(/\r\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
-  if (!body) throw badRequest("Write a comment first.");
-  if (body.length > COMMENT_MAX) throw badRequest(`Keep comments under ${COMMENT_MAX.toLocaleString("en-US")} characters.`);
+  if (!body) throw badRequest("Escribí un comentario primero.");
+  if (body.length > COMMENT_MAX) throw badRequest(`Mantené los comentarios por debajo de ${COMMENT_MAX.toLocaleString("es-AR")} caracteres.`);
   const post = livePost(postId);
   const id = newId("cmt");
   tx(() => {
@@ -122,7 +122,7 @@ export function addComment(user: User, postId: string, rawBody: unknown): Commen
     run("UPDATE community_posts SET comment_count = comment_count + 1 WHERE id = ?", post.id);
   });
   tell(post.user_id, user, "comment", `comment:${id}`, {
-    title: `${nameOf(user)} commented on your post`,
+    title: `${nameOf(user)} comentó tu publicación`,
     body: body.slice(0, 200),
     link: `/community/post/${post.id}`,
     data: { postId: post.id, commentId: id },
@@ -133,9 +133,9 @@ export function addComment(user: User, postId: string, rawBody: unknown): Commen
 /** The comment's author or the post's owner may delete it. */
 export function deleteComment(user: User, id: string) {
   const row = get<CommentRow>(`${COMMENT_SELECT} WHERE c.id = ?`, id);
-  if (!row) throw notFound("That comment does not exist.");
+  if (!row) throw notFound("Ese comentario no existe.");
   if (row.user_id !== user.id && row.post_owner !== user.id) {
-    throw new ApiError(403, "forbidden", "You can delete your own comments, and comments on your own posts.");
+    throw new ApiError(403, "forbidden", "Podés borrar tus propios comentarios y los comentarios de tus publicaciones.");
   }
   tx(() => {
     run("DELETE FROM community_comments WHERE id = ?", row.id);
@@ -153,14 +153,14 @@ export type ReportReason = (typeof REPORT_REASONS)[number];
  * The post also drops out of the reporter's own feeds.
  */
 export function reportPost(user: User, postId: string, reason: unknown, rawNote: unknown) {
-  requireAccount(user, "report posts");
+  requireAccount(user, "denunciar publicaciones");
   const why = REPORT_REASONS.find((r) => r === reason);
-  if (!why) throw badRequest(`Pick a reason: ${REPORT_REASONS.join(", ")}.`);
-  if (rawNote !== undefined && rawNote !== null && typeof rawNote !== "string") throw badRequest("The note must be text.");
+  if (!why) throw badRequest(`Elegí un motivo: ${REPORT_REASONS.join(", ")}.`);
+  if (rawNote !== undefined && rawNote !== null && typeof rawNote !== "string") throw badRequest("La nota tiene que ser texto.");
   const note = (typeof rawNote === "string" ? rawNote : "").trim();
-  if (note.length > 500) throw badRequest("Keep the note under 500 characters.");
+  if (note.length > 500) throw badRequest("Mantené la nota por debajo de 500 caracteres.");
   const post = livePost(postId);
-  if (post.user_id === user.id) throw badRequest("You cannot report your own post.");
+  if (post.user_id === user.id) throw badRequest("No podés denunciar tu propia publicación.");
   run(
     `INSERT INTO community_reports (id, post_id, reporter_id, reason, note, created_at) VALUES (?, ?, ?, ?, ?, ?)
      ON CONFLICT (post_id, reporter_id) DO UPDATE SET reason = excluded.reason, note = excluded.note`,

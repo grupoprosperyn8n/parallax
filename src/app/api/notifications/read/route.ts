@@ -8,6 +8,6 @@ export const POST = route(async ({ req, user }) => {
   if (body.all === true) changed = markRead(user.id, "all");
   else if (Array.isArray(body.ids) && body.ids.length <= 200 && body.ids.every((x) => typeof x === "string" && x.length <= 64)) {
     changed = markRead(user.id, body.ids as string[]);
-  } else throw badRequest('Send { "all": true } or a list of up to 200 notification ids.');
+  } else throw badRequest('Mandá { "all": true } o una lista de hasta 200 ids de notificaciones.');
   return { changed, unread: unreadCount(user.id) };
 });

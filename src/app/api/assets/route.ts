@@ -27,16 +27,16 @@ export const GET = route(({ req, user }) => {
  */
 export const POST = route(async ({ req, user }) => {
   const declared = Number(req.headers.get("content-length"));
-  if (Number.isFinite(declared) && declared > LARGEST + 1_000_000) throw new ApiError(413, "invalid_request", "That file is too large.");
+  if (Number.isFinite(declared) && declared > LARGEST + 1_000_000) throw new ApiError(413, "invalid_request", "Ese archivo es demasiado grande.");
   let form: FormData;
   try {
     form = await req.formData();
   } catch {
-    throw badRequest("Send the file as multipart form data.");
+    throw badRequest("Mandá el archivo como multipart form data.");
   }
   const file = form.get("file");
-  if (!(file instanceof File)) throw badRequest("Attach a file.");
-  if (file.size > LARGEST) throw new ApiError(413, "invalid_request", "That file is too large.");
+  if (!(file instanceof File)) throw badRequest("Adjuntá un archivo.");
+  if (file.size > LARGEST) throw new ApiError(413, "invalid_request", "Ese archivo es demasiado grande.");
   const accept = String(form.get("accept") ?? "")
     .split(",")
     .map((part) => KINDS.find((k) => k === part.trim()))

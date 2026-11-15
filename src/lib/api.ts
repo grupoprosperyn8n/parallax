@@ -41,7 +41,7 @@ export async function api<T>(path: string, { method = "GET", body, signal }: Opt
     });
   } catch (cause) {
     if ((cause as Error)?.name === "AbortError") throw cause;
-    throw new ApiError(0, "network", "Can't reach the server. Check your connection and try again.");
+    throw new ApiError(0, "network", "No se puede llegar al servidor. Revisá tu conexión y probá de nuevo.");
   }
   const data: unknown = await res.json().catch(() => null);
   if (!res.ok) {

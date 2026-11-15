@@ -5,10 +5,10 @@
 import { aspect, audio, compact, duration, opt, resolution, toggle } from "./helpers";
 import type { BuildContext, Control, MediaSlot, ModelDef } from "./types";
 
-const PROMPT = { required: true, maxLength: 2500, placeholder: "Describe the shot: subject, action, camera, light." };
+const PROMPT = { required: true, maxLength: 2500, placeholder: "Describí la toma: sujeto, acción, cámara, luz." };
 
-const START: MediaSlot = { id: "start", label: "Start frame", hint: "The first frame of the shot.", accept: ["image"], min: 0, max: 1 };
-const END: MediaSlot = { id: "end", label: "End frame", hint: "The shot lands on this image.", accept: ["image"], min: 0, max: 1 };
+const START: MediaSlot = { id: "start", label: "Fotograma inicial", hint: "El primer fotograma de la toma.", accept: ["image"], min: 0, max: 1 };
+const END: MediaSlot = { id: "end", label: "Fotograma final", hint: "La toma termina en esta imagen.", accept: ["image"], min: 0, max: 1 };
 
 /* -------------------------------------------------------------------------- */
 /* OpenRouter video: one request shape for many labs                           */
@@ -93,119 +93,119 @@ const FIVE = ["16:9", "9:16", "1:1", "4:3", "3:4"];
 const routerModels: ModelDef[] = [
   routerVideo({
     id: "veo-3.1", slug: "google/veo-3.1", endpoint: "openrouter.x.google-veo-3-1",
-    name: "Veo 3.1", vendor: "Google", tagline: "Flagship realism with native sound, up to 4K.",
-    badges: ["4K", "Sound"], featured: true,
+    name: "Veo 3.1", vendor: "Google", tagline: "Realismo de referencia con sonido nativo, hasta 4K.",
+    badges: ["4K", "Sonido"], featured: true,
     durations: [4, 6, 8], defaultDuration: 8, resolutions: ["720p", "1080p", "4K"], defaultResolution: "1080p",
     aspects: WIDE_TALL, frames: "both", sound: true, eta: 150,
   }),
   routerVideo({
     id: "veo-3.1-fast", slug: "google/veo-3.1-fast", endpoint: "openrouter.x.google-veo-3-1-fast",
-    name: "Veo 3.1 Fast", vendor: "Google", tagline: "Most of Veo's look at a fraction of the price.",
-    badges: ["4K", "Sound"],
+    name: "Veo 3.1 Fast", vendor: "Google", tagline: "Casi todo el look de Veo, a una fracción del precio.",
+    badges: ["4K", "Sonido"],
     durations: [4, 6, 8], defaultDuration: 8, resolutions: ["720p", "1080p", "4K"], defaultResolution: "720p",
     aspects: WIDE_TALL, frames: "both", sound: true, eta: 90,
   }),
   routerVideo({
     id: "veo-3.1-lite", slug: "google/veo-3.1-lite", endpoint: "openrouter.x.google-veo-3-1-lite",
-    name: "Veo 3.1 Lite", vendor: "Google", tagline: "The cheapest way to draft a shot with sound.",
-    badges: ["Budget", "Sound"],
+    name: "Veo 3.1 Lite", vendor: "Google", tagline: "La forma más económica de bocetar una toma con sonido.",
+    badges: ["Económico", "Sonido"],
     durations: [4, 6, 8], defaultDuration: 4, resolutions: ["720p", "1080p"], defaultResolution: "720p",
     aspects: WIDE_TALL, frames: "both", sound: true, eta: 70,
   }),
   routerVideo({
     id: "seedance-2.5", slug: "bytedance/seedance-2.5", endpoint: "openrouter.video-gen.seedance-2-5",
-    name: "Seedance 2.5", vendor: "ByteDance", tagline: "Long, coherent takes up to 30 seconds with sound.",
-    badges: ["30s", "Sound"], featured: true,
+    name: "Seedance 2.5", vendor: "ByteDance", tagline: "Tomas largas y coherentes de hasta 30 segundos con sonido.",
+    badges: ["30s", "Sonido"], featured: true,
     durations: { min: 4, max: 30 }, defaultDuration: 5, resolutions: ["480p", "720p"], defaultResolution: "720p",
     aspects: ["16:9", "9:16", "1:1", "4:3", "3:4", "21:9"], frames: "both", sound: true, eta: 120,
   }),
   routerVideo({
     id: "kling-3-pro", slug: "kwaivgi/kling-v3.0-pro", endpoint: "openrouter.x.kwaivgi-kling-v3-0-pro",
-    name: "Kling 3.0 Pro", vendor: "Kuaishou", tagline: "Strong motion and character acting, with sound.",
+    name: "Kling 3.0 Pro", vendor: "Kuaishou", tagline: "Movimiento e interpretación de personajes sólidos, con sonido.",
     badges: ["Sound"], featured: true,
     durations: { min: 3, max: 15 }, defaultDuration: 5, resolutions: ["720p"], defaultResolution: "720p",
     aspects: WIDE_TALL_SQUARE, frames: "both", sound: true, eta: 150,
   }),
   routerVideo({
     id: "kling-3-std", slug: "kwaivgi/kling-v3.0-std", endpoint: "openrouter.x.kwaivgi-kling-v3-0-std",
-    name: "Kling 3.0 Standard", vendor: "Kuaishou", tagline: "Kling motion at a lower price.",
+    name: "Kling 3.0 Standard", vendor: "Kuaishou", tagline: "El movimiento de Kling a un precio menor.",
     badges: ["Sound"],
     durations: { min: 3, max: 15 }, defaultDuration: 5, resolutions: ["720p"], defaultResolution: "720p",
     aspects: WIDE_TALL_SQUARE, frames: "both", sound: true, eta: 120,
   }),
   routerVideo({
     id: "kling-o1", slug: "kwaivgi/kling-video-o1", endpoint: "openrouter.x.kwaivgi-kling-video-o1",
-    name: "Kling O1", vendor: "Kuaishou", tagline: "Reasoning-led shots that follow complex direction.",
+    name: "Kling O1", vendor: "Kuaishou", tagline: "Tomas guiadas por razonamiento que siguen indicaciones complejas.",
     durations: [5, 10], defaultDuration: 5, resolutions: ["720p"], defaultResolution: "720p",
     aspects: WIDE_TALL_SQUARE, frames: "both", sound: true, eta: 150,
   }),
   routerVideo({
     id: "wan-3", slug: "alibaba/wan-3.0",
     endpoint: { text: "openrouter.video-gen.wan-3-0.from_text", image: "openrouter.video-gen.wan-3-0.from_image" },
-    name: "Wan 3.0", vendor: "Alibaba", tagline: "Flexible lengths from 2 to 30 seconds, up to 1080p.",
-    badges: ["30s", "Sound"],
+    name: "Wan 3.0", vendor: "Alibaba", tagline: "Duraciones flexibles de 2 a 30 segundos, hasta 1080p.",
+    badges: ["30s", "Sonido"],
     durations: { min: 2, max: 30 }, defaultDuration: 5, resolutions: ["480p", "720p", "1080p"], defaultResolution: "720p",
     aspects: FIVE, frames: "both", sound: true, eta: 120,
   }),
   routerVideo({
     id: "wan-3-prime", slug: "alibaba/wan-3.0-prime", endpoint: "openrouter.x.alibaba-wan-3-0-prime",
-    name: "Wan 3.0 Prime", vendor: "Alibaba", tagline: "The higher-fidelity Wan 3.0.",
-    badges: ["30s", "Sound"],
+    name: "Wan 3.0 Prime", vendor: "Alibaba", tagline: "El Wan 3.0 de mayor fidelidad.",
+    badges: ["30s", "Sonido"],
     durations: { min: 2, max: 30 }, defaultDuration: 5, resolutions: ["480p", "720p", "1080p"], defaultResolution: "720p",
     aspects: FIVE, frames: "both", sound: true, eta: 150,
   }),
   routerVideo({
     id: "wan-2.7", slug: "alibaba/wan-2.7", endpoint: "openrouter.x.alibaba-wan-2-7",
-    name: "Wan 2.7", vendor: "Alibaba", tagline: "A dependable all-rounder, one price at any size.",
+    name: "Wan 2.7", vendor: "Alibaba", tagline: "Un todoterreno confiable, un solo precio en cualquier tamaño.",
     badges: ["Sound"],
     durations: { min: 2, max: 10 }, defaultDuration: 5, resolutions: ["720p", "1080p"], defaultResolution: "1080p",
     aspects: FIVE, frames: "both", sound: true, eta: 110,
   }),
   routerVideo({
     id: "wan-2.6", slug: "alibaba/wan-2.6", endpoint: "openrouter.x.alibaba-wan-2-6",
-    name: "Wan 2.6", vendor: "Alibaba", tagline: "The earlier Wan, still good for quick drafts.",
+    name: "Wan 2.6", vendor: "Alibaba", tagline: "El Wan anterior, todavía bueno para bocetos rápidos.",
     badges: ["Sound"],
     durations: [5, 10], defaultDuration: 5, resolutions: ["720p", "1080p"], defaultResolution: "720p",
     aspects: WIDE_TALL, frames: "first", sound: true, eta: 110,
   }),
   routerVideo({
     id: "happyhorse-1.1", slug: "alibaba/happyhorse-1.1", endpoint: "openrouter.x.alibaba-happyhorse-1-1",
-    name: "HappyHorse 1.1", vendor: "Alibaba", tagline: "Stylised, lively motion in seven frame shapes.",
+    name: "HappyHorse 1.1", vendor: "Alibaba", tagline: "Movimiento estilizado y vivo en siete formatos de encuadre.",
     durations: { min: 3, max: 15 }, defaultDuration: 5, resolutions: ["720p", "1080p"], defaultResolution: "720p",
     aspects: ["16:9", "9:16", "1:1", "4:3", "3:4", "21:9", "9:21"], frames: "first", sound: false, eta: 110,
   }),
   routerVideo({
     id: "happyhorse-1.0", slug: "alibaba/happyhorse-1.0", endpoint: "openrouter.x.alibaba-happyhorse-1-0",
-    name: "HappyHorse 1.0", vendor: "Alibaba", tagline: "The first HappyHorse.",
+    name: "HappyHorse 1.0", vendor: "Alibaba", tagline: "El primer HappyHorse.",
     durations: { min: 3, max: 15 }, defaultDuration: 5, resolutions: ["720p", "1080p"], defaultResolution: "720p",
     aspects: ["16:9", "9:16", "1:1", "4:3", "3:4", "21:9", "9:21"], frames: "first", sound: false, eta: 110,
   }),
   routerVideo({
     id: "flux-3-video", slug: "black-forest-labs/flux-3-video", endpoint: "openrouter.x.black-forest-labs-flux-3-video",
-    name: "FLUX 3 Video", vendor: "Black Forest Labs", tagline: "Photographic detail from the FLUX image family.",
+    name: "FLUX 3 Video", vendor: "Black Forest Labs", tagline: "Detalle fotográfico de la familia de imágenes FLUX.",
     badges: ["Sound"],
     durations: { min: 5, max: 20 }, defaultDuration: 5, resolutions: ["720p", "1080p"], defaultResolution: "720p",
     aspects: ["16:9", "9:16", "1:1", "4:3", "3:4", "21:9"], frames: "both", sound: true, eta: 180,
   }),
   routerVideo({
     id: "runway-gen-4.5", slug: "runway/gen-4.5", endpoint: "openrouter.x.runway-gen-4-5",
-    name: "Gen-4.5", vendor: "Runway", tagline: "Cinematic, controllable motion from a start frame or text.",
+    name: "Gen-4.5", vendor: "Runway", tagline: "Movimiento cinematográfico y controlable desde un fotograma inicial o texto.",
     durations: { min: 2, max: 10 }, defaultDuration: 5, resolutions: ["720p"], defaultResolution: "720p",
     aspects: WIDE_TALL, frames: "first", sound: false, eta: 120,
   }),
   routerVideo({
     id: "runway-aleph-2", slug: "runway/aleph-2", endpoint: "openrouter.x.runway-aleph-2",
-    name: "Aleph 2", vendor: "Runway", tagline: "Edits existing footage in place.",
+    name: "Aleph 2", vendor: "Runway", tagline: "Edita material ya existente sin salir de él.",
     durations: { min: 2, max: 10 }, defaultDuration: 5, resolutions: ["720p"], defaultResolution: "720p",
     aspects: WIDE_TALL, frames: "none", sound: false, eta: 180,
-    status: "soon", statusNote: "A video editing model. It arrives with the video tools.",
+    status: "soon", statusNote: "Un modelo de edición de video. Llega con las herramientas de video.",
   }),
   routerVideo({
     id: "sora-2-pro", slug: "openai/sora-2-pro", endpoint: "openrouter.x.openai-sora-2-pro",
-    name: "Sora 2 Pro", vendor: "OpenAI", tagline: "Physically grounded scenes with synced sound.",
+    name: "Sora 2 Pro", vendor: "OpenAI", tagline: "Escenas físicamente creíbles con sonido sincronizado.",
     durations: [4, 8, 12], defaultDuration: 8, resolutions: ["720p", "1080p"], defaultResolution: "720p",
     aspects: WIDE_TALL, frames: "first", sound: false, eta: 240,
-    status: "offline", statusNote: "The upstream provider is not serving this model right now.",
+    status: "offline", statusNote: "El proveedor no está sirviendo este modelo en este momento.",
   }),
 ];
 
@@ -218,7 +218,7 @@ const seedance1Lite: ModelDef = {
   kind: "video",
   name: "Seedance 1 Lite",
   vendor: "ByteDance",
-  tagline: "Very cheap silent drafts, up to 1080p.",
+  tagline: "Bocetos mudos muy económicos, hasta 1080p.",
   badges: ["Budget"],
   status: "available",
   surfaces: ["video"],
@@ -262,9 +262,9 @@ interface Hailuo {
 
 function hailuo(m: Hailuo): ModelDef {
   const sizes = [
-    ...(m.draft ? [opt("512P", "512p", { hint: "Needs a start frame.", when: { "slot:start": "filled" } })] : []),
+    ...(m.draft ? [opt("512P", "512p", { hint: "Requiere un fotograma inicial.", when: { "slot:start": "filled" } })] : []),
     opt("768P", "768p"),
-    opt("1080P", "1080p", { hint: "6 seconds only.", when: { duration: "6" } }),
+    opt("1080P", "1080p", { hint: "Solo 6 segundos.", when: { duration: "6" } }),
   ];
   return {
     id: m.id,
@@ -280,7 +280,7 @@ function hailuo(m: Hailuo): ModelDef {
     controls: [
       duration([6, 10], 6),
       resolution(sizes, "768P"),
-      toggle("enhance", "Enhance prompt", true, { hint: "Let the model rewrite the prompt for a better result.", advanced: true }),
+      toggle("enhance", "Mejorar prompt", true, { hint: "Dejá que el modelo reescriba el prompt para un mejor resultado.", advanced: true }),
     ],
     batch: { max: 4, native: false },
     output: "video",
@@ -328,7 +328,7 @@ function h3(m: H3): ModelDef {
     controls: [
       aspect(
         [
-          opt("adaptive", "Match frame", { hint: "Follow the start frame's shape.", when: { "slot:start": "filled" } }),
+          opt("adaptive", "Igualar encuadre", { hint: "Sigue la forma del fotograma inicial.", when: { "slot:start": "filled" } }),
           "16:9", "9:16", "1:1", "4:3", "3:4", "21:9",
         ],
         "16:9",
@@ -353,11 +353,11 @@ function h3(m: H3): ModelDef {
 }
 
 const minimaxModels: ModelDef[] = [
-  h3({ id: "minimax-h3", model: "MiniMax-H3", name: "Hailuo H3", tagline: "MiniMax's newest model, sharp up to 2K.", badges: ["2K"], sizes: ["768P", "2K"], defaultSize: "768P", minSeconds: 4 }),
-  h3({ id: "minimax-h3-max", model: "MiniMax-H3-Max", name: "Hailuo H3 Max", tagline: "The most capable Hailuo, tuned for motion and physics.", sizes: ["480P", "768P"], defaultSize: "768P", minSeconds: 5 }),
-  hailuo({ id: "hailuo-2.3", model: "MiniMax-Hailuo-2.3", name: "Hailuo 2.3", tagline: "Expressive characters and stylised motion.", text: true, draft: false }),
-  hailuo({ id: "hailuo-2.3-fast", model: "MiniMax-Hailuo-2.3-Fast", name: "Hailuo 2.3 Fast", tagline: "Animates a start frame quickly and cheaply.", badges: ["Fast"], text: false, draft: false }),
-  hailuo({ id: "hailuo-02", model: "MiniMax-Hailuo-02", name: "Hailuo 02", tagline: "Solid physics, with a low-cost 512p draft size.", badges: ["Budget"], text: true, draft: true }),
+  h3({ id: "minimax-h3", model: "MiniMax-H3", name: "Hailuo H3", tagline: "El modelo más nuevo de MiniMax, nítido hasta 2K.", badges: ["2K"], sizes: ["768P", "2K"], defaultSize: "768P", minSeconds: 4 }),
+  h3({ id: "minimax-h3-max", model: "MiniMax-H3-Max", name: "Hailuo H3 Max", tagline: "El Hailuo más capaz, ajustado para movimiento y física.", sizes: ["480P", "768P"], defaultSize: "768P", minSeconds: 5 }),
+  hailuo({ id: "hailuo-2.3", model: "MiniMax-Hailuo-2.3", name: "Hailuo 2.3", tagline: "Personajes expresivos y movimiento estilizado.", text: true, draft: false }),
+  hailuo({ id: "hailuo-2.3-fast", model: "MiniMax-Hailuo-2.3-Fast", name: "Hailuo 2.3 Fast", tagline: "Anima un fotograma inicial rápido y económico.", badges: ["Fast"], text: false, draft: false }),
+  hailuo({ id: "hailuo-02", model: "MiniMax-Hailuo-02", name: "Hailuo 02", tagline: "Física sólida, con un tamaño borrador de 512p económico.", badges: ["Budget"], text: true, draft: true }),
 ];
 
 /* -------------------------------------------------------------------------- */
@@ -369,18 +369,18 @@ const avatar: ModelDef = {
   kind: "video",
   name: "Avatar IV",
   vendor: "HeyGen",
-  tagline: "Turns one portrait into a talking presenter.",
+  tagline: "Convierte un retrato en un presentador que habla.",
   badges: ["Lip sync"],
   status: "available",
   surfaces: ["video", "avatar"],
-  prompt: { required: true, maxLength: 1500, label: "Script", placeholder: "What should they say?" },
+  prompt: { required: true, maxLength: 1500, label: "Guion", placeholder: "¿Qué debería decir?" },
   slots: [
-    { id: "portrait", label: "Portrait", hint: "A clear photo of one face.", accept: ["image"], min: 1, max: 1 },
-    { id: "voice", label: "Voice track", hint: "Optional. Lip-sync to your own audio instead of the script.", accept: ["audio"], min: 0, max: 1 },
+    { id: "portrait", label: "Retrato", hint: "Una foto nítida de una sola cara.", accept: ["image"], min: 1, max: 1 },
+    { id: "voice", label: "Pista de voz", hint: "Opcional. Sincronizá los labios con tu propio audio en lugar del guion.", accept: ["audio"], min: 0, max: 1 },
   ],
   controls: [
     aspect(WIDE_TALL_SQUARE, "9:16"),
-    { ...duration({ min: 5, max: 30 }, 10, "Max length"), hint: "You pay for the length you set." },
+    { ...duration({ min: 5, max: 30 }, 10, "Duración máxima"), hint: "Pagás la duración que elijas." },
     resolution(["720p", "1080p"], "720p"),
   ],
   batch: { max: 2, native: false },

@@ -79,7 +79,7 @@ export function Panel({ title, blurb, action, children }: { title: string; blurb
   );
 }
 
-export function ErrorLine({ message, onRetry, retryLabel = "Try again" }: { message: string; onRetry?: () => void; retryLabel?: string }) {
+export function ErrorLine({ message, onRetry, retryLabel = "Probar de nuevo" }: { message: string; onRetry?: () => void; retryLabel?: string }) {
   return (
     <div role="alert" className="flex flex-wrap items-center gap-3 rounded-xl border border-[#FF6B6B33] bg-[#FF6B6B14] px-4 py-3">
       <AlertCircle className="size-4 shrink-0 text-danger" strokeWidth={1.5} aria-hidden />
@@ -95,7 +95,7 @@ export function ErrorLine({ message, onRetry, retryLabel = "Try again" }: { mess
 
 export function Skeleton({ rows = 3, className }: { rows?: number; className?: string }) {
   return (
-    <div aria-busy="true" aria-label="Loading" className={cn("flex flex-col gap-2", className)}>
+    <div aria-busy="true" aria-label="Cargando" className={cn("flex flex-col gap-2", className)}>
       {Array.from({ length: rows }, (_, i) => (
         <div key={i} className="shimmer h-[72px] rounded-2xl bg-surface-secondary" />
       ))}
@@ -220,7 +220,7 @@ export function ConfirmDialog({
           {error ? <ErrorLine message={error} /> : null}
           <div className="flex justify-end gap-2">
             <Button variant="ghost" size="md" onClick={() => onOpenChange(false)}>
-              Cancel
+              Cancelar
             </Button>
             <button
               type="button"

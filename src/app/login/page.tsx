@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { LoginPage } from "@/components/entry/login-page";
 import { AppShell } from "@/components/shell/app-shell";
 
-export const metadata: Metadata = { title: "Log in" };
+export const metadata: Metadata = { title: "Iniciar sesión" };
 
 export default function LoginRoute() {
   return (

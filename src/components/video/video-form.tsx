@@ -406,7 +406,7 @@ function valueText(control: Control, studio: Studio): string {
     return control.options.find((o) => o.value === v)?.label ?? control.label;
   if (control.type === "slider")
     return `${Number(v ?? control.default)}${control.unit ?? ""}`;
-  if (control.type === "toggle") return v === true ? "On" : "Off";
+  if (control.type === "toggle") return v === true ? "Sí" : "No";
   return String(v ?? "").trim() ? String(v) : "—";
 }
 
@@ -455,7 +455,7 @@ function OptionRow({ control, studio }: { control: Control; studio: Studio }) {
             {control.label}
           </span>
           <span className="text-sm leading-5 font-medium text-text-soft">
-            {on ? "On" : "Off"}
+            {on ? "Sí" : "No"}
           </span>
         </span>
         <MiniToggle
@@ -742,10 +742,10 @@ export function VideoForm({
                   <span className="truncate text-text-primary">{m.name}</span>
                   <span className="shrink-0 text-text-tertiary">
                     {m.status === "soon"
-                      ? "Soon"
+                      ? "Pronto"
                       : m.status === "offline"
-                        ? "Offline"
-                        : "Open"}
+                        ? "Sin conexión"
+                        : "Disponible"}
                   </span>
                 </li>
               ))}

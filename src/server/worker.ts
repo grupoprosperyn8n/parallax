@@ -113,10 +113,10 @@ async function step(job: JobRow) {
     else await poll(job);
   } catch (err) {
     if (err instanceof ResultError) fail(job.id, "provider_error", err.message);
-    else if (err instanceof ApiError) fail(job.id, "provider_error", "The model returned a file we could not read.");
+    else if (err instanceof ApiError) fail(job.id, "provider_error", "El modelo devolvió un archivo que no pudimos leer.");
     else {
       console.error(`[worker] ${job.id} ${job.endpoint}: ${describe(err)}`);
-      fail(job.id, "server_error", "Something went wrong on our side. Try again.");
+      fail(job.id, "server_error", "Algo falló de nuestro lado. Probá de nuevo.");
     }
   }
 }
@@ -130,7 +130,7 @@ function sweep(minAgeMs: number) {
   const stuck = all<JobRow>("SELECT * FROM jobs WHERE status = 'running' AND treg_call_id IS NULL AND COALESCE(started_at, created_at) <= ?", cutoff);
   for (const job of stuck) {
     if (state.inflight.has(job.id)) continue;
-    if (!replayable(job.endpoint) || job.attempts >= MAX_ATTEMPTS) fail(job.id, "interrupted", "This one was interrupted. Try again.");
+    if (!replayable(job.endpoint) || job.attempts >= MAX_ATTEMPTS) fail(job.id, "interrupted", "Esta generación se interrumpió. Probá de nuevo.");
     else run("UPDATE jobs SET status = 'queued', next_poll_at = 0 WHERE id = ? AND status = 'running'", job.id);
   }
 }
@@ -157,7 +157,7 @@ async function start(job: JobRow) {
   try {
     body = await fillAssets(job.user_id, stored.body ?? {});
   } catch (err) {
-    if (err instanceof ApiError) return fail(job.id, "invalid_request", "A file this generation uses was removed.");
+    if (err instanceof ApiError) return fail(job.id, "invalid_request", "Se eliminó un archivo que usa esta generación.");
     if (err instanceof TregUnreachable) return retryOrFail(job, attempts); // nothing was sent yet
     throw err;
   }
@@ -179,7 +179,7 @@ async function start(job: JobRow) {
     console.warn(`[worker] ${job.id} ${job.endpoint}: ${err.message}`);
     // No answer. The call may have run, so only send it again where a replay is free.
     if (replayable(job.endpoint)) return retryOrFail(job, attempts);
-    return fail(job.id, "interrupted", "The connection to the model dropped. Try again.");
+    return fail(job.id, "interrupted", "Se cortó la conexión con el modelo. Probá de nuevo.");
   }
 
   if (!reply.ok) {
@@ -190,7 +190,7 @@ async function start(job: JobRow) {
   }
 
   if (reply.isAsync || rule?.async) {
-    if (!reply.callId) return fail(job.id, "provider_error", "The model did not accept this one. Try again.");
+    if (!reply.callId) return fail(job.id, "provider_error", "El modelo no aceptó esta generación. Probá de nuevo.");
     run("UPDATE jobs SET treg_call_id = ?, provider_cost_micro = ?, next_poll_at = ? WHERE id = ?", reply.callId, reply.costMicro, Date.now() + pause(rule?.async?.interval), job.id);
     return;
   }
@@ -203,7 +203,7 @@ async function start(job: JobRow) {
   await finish(job, files, reply.callId, reply.costMicro);
 }
 
-function retryOrFail(job: JobRow, attempts: number, message = "The model is busy or unavailable. Try again shortly.") {
+function retryOrFail(job: JobRow, attempts: number, message = "El modelo está ocupado o no disponible. Probá de nuevo en un rato.") {
   if (attempts >= MAX_ATTEMPTS) return fail(job.id, "model_unavailable", message);
   const wait = Math.min(60_000, 3000 * 2 ** (attempts - 1));
   run("UPDATE jobs SET status = 'queued', next_poll_at = ? WHERE id = ? AND status = 'running'", Date.now() + wait, job.id);
@@ -239,7 +239,7 @@ async function fillAssets(userId: string, body: unknown): Promise<unknown> {
 async function publicUrl(row: AssetRow): Promise<string> {
   const now = Date.now();
   if (row.remote_url && (row.remote_expires_at ?? 0) > now + 3_600_000) return row.remote_url;
-  if (row.bytes > 30 * MB) throw new ResultError("That reference file is too large for this model. Use one under 30 MB.");
+  if (row.bytes > 30 * MB) throw new ResultError("Ese archivo de referencia es demasiado grande para este modelo. Usá uno de menos de 30 MB.");
   const url = await tregUploadMedia(await readAsset(row), row.mime);
   run("UPDATE assets SET remote_url = ?, remote_expires_at = ? WHERE id = ?", url, now + 6 * 86_400_000, row.id);
   return url;
@@ -248,14 +248,14 @@ async function publicUrl(row: AssetRow): Promise<string> {
 /* ---------------------------------- poll ---------------------------------- */
 
 const expired = (job: JobRow, output: MediaType) => Date.now() - (job.started_at ?? job.created_at) > (output === "video" ? 30 : 10) * 60_000;
-const TOO_SLOW = "This took too long and was stopped. Try again.";
+const TOO_SLOW = "Esto tardó demasiado y se detuvo. Probá de nuevo.";
 const sleep = (ms: number) => new Promise((done) => setTimeout(done, ms));
 
 async function poll(job: JobRow) {
   const output = outputOf(job);
 
   if (job.treg_call_id === "mock") {
-    if (mockShouldFail(job.prompt)) return fail(job.id, "provider_error", "The mock model fails on purpose when the prompt contains [fail].");
+    if (mockShouldFail(job.prompt)) return fail(job.id, "provider_error", "El modelo de prueba falla a propósito cuando el prompt contiene [fail].");
     const files = await mockMedia({ output, prompt: job.prompt, params: parseJson(job.params, {}), count: job.expect_count, seed: job.id });
     return finish(job, files);
   }
@@ -267,7 +267,7 @@ async function poll(job: JobRow) {
     task = await tregTask(job.treg_call_id!);
   } catch (err) {
     if (!(err instanceof TregUnreachable)) throw err;
-    if (err.status === 404 || err.status === 410) return fail(job.id, "provider_error", "The model lost track of this one. Try again.");
+    if (err.status === 404 || err.status === 410) return fail(job.id, "provider_error", "El modelo perdió el rastro de esta generación. Probá de nuevo.");
     if (expired(job, output)) return fail(job.id, "timeout", TOO_SLOW);
     return later(5000);
   }
@@ -343,13 +343,13 @@ async function finish(job: JobRow, files: Buffer[], callId: string | null = null
     if (costMicro != null && costMicro > 0 && catalogEndpoint(job.endpoint)?.cost?.settle === "usage") {
       const real = usdToMillicredits(costMicro / 1e6);
       if (real < cost) {
-        grant(job.user_id, "refund", cost - real, "Refund: the model used less than quoted", job.id);
+        grant(job.user_id, "refund", cost - real, "Reembolso: el modelo usó menos de lo presupuestado", job.id);
         run("UPDATE jobs SET cost = ? WHERE id = ?", real, job.id);
         cost = real;
       }
     }
     // Fewer results than paid for: give back the difference.
-    if (saved.length < want) grant(job.user_id, "refund", Math.floor((cost * (want - saved.length)) / want), `Refund: ${saved.length} of ${want} results`, job.id);
+    if (saved.length < want) grant(job.user_id, "refund", Math.floor((cost * (want - saved.length)) / want), `Reembolso: ${saved.length} de ${want} resultados`, job.id);
     return true;
   });
   if (!done) drop(); // the job was ended some other way while we were saving
@@ -366,6 +366,6 @@ function fail(jobId: string, code: string, message: string) {
         message.slice(0, 500),
         jobId,
       ).changes === 1;
-    if (changed) release(jobId, "Returned: generation failed");
+    if (changed) release(jobId, "Devuelto: la generación falló");
   });
 }
