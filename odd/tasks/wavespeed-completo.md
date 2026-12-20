@@ -1,8 +1,8 @@
 # Parallax · WaveSpeed completo y claves propias (continuación de e39623f)
 
-**Estado:** verificado, listo para revisar y publicar (sin publicar) · 2026-12-20
+**Estado:** publicado por push a `main` el 20/12 a las 18:54 (commit `9448188`), desplegado en Coolify y verificado en vivo. Después: corrección de precio de gemelo (abajo), sin publicar.
 **Ramo:** `feat/wavespeed-completo` en `/home/diegol/parallax-worktrees/sin-creditos`
-**Base en vivo:** `3e41f6e` — no publicar sin el OK de Diego
+**Base en vivo:** `9448188` — no publicar la corrección sin el OK de Diego
 
 ## Objetivo
 
@@ -24,7 +24,8 @@ y `b6e2391` (precio en dólares y tope diario de US$ 3), sin gastar créditos re
 - [x] Pantallas revisadas a 320, 390 y 1440 px en modo mock, con capturas.
 - [x] Precios y endpoints de los 15 modelos nuevos contrastados contra wavespeed.ai (20/12/2026).
 - [x] No se generó nada real ni se publicó nada.
-- [ ] Publicar: espera el OK de Diego y la decisión sobre cómo seguir (push a `main` + deploy en Coolify).
+- [x] Publicado: push a `main` el 20/12 a las 18:54 (`9448188`), desplegado en Coolify y verificado en vivo.
+- [x] Precio del gemelo en Anuncios y Apps corregido (ver «Corregido después de publicar»). Sin publicar: espera el OK de Diego.
 
 ## Evidencia (20/12/2026)
 
@@ -89,10 +90,21 @@ y `b6e2391` (precio en dólares y tope diario de US$ 3), sin gastar créditos re
   upscalers en 4K en vez de 1080p, emoción neutra en vez de happy) se envían explícitamente en el cuerpo y
   están cubiertos por las pruebas de estimación.
 
+### Corregido después de publicar: precio del gemelo en Anuncios y Apps
+
+- Causa: `submit` (Anuncios) y `runApp` (Apps) corrían el gemelo WaveSpeed, pero `plan`/`quoteCampaign`,
+  el costo guardado de cada aviso (`ad_items.cost`), `priceForm` y el precio típico del catálogo cotizaban
+  el modelo de gateway (hero-shot 1.400; restyle 2.100) y no mostraban el estimado en US$.
+- Arreglo: una sola función, `ownKeyRun` (`src/registry/own-key.ts`, sobre `ownKeyTwin`/`twinValues`), que
+  usan la cotización, el costo guardado y el envío. La cotización de la campaña y `POST /api/apps/:id/price`
+  agregan `estimatedUsd` (sólo con clave propia; `null` si se desconoce); el catálogo de formatos muestra el
+  precio del gemelo para quien tiene la clave. Sin tabla de precios paralela.
+- Pendiente menor: la lista de apps (`price` por defecto, con caché) sigue mostrando el precio del modelo de
+  créditos hasta que el formulario pide `/price`.
+- Evidencia: prueba escrita primero (4 verificaciones nuevas en `tests/wavespeed_key.py`, 144/148 antes del
+  arreglo); después `wavespeed_key` 148/148, `google_key` 104/104, `ads` 71/72 y `apps` 60/62 (sólo las
+  fallas previas), build, typecheck, lint (0 errores) y `check:registry` OK. Mock, sin gastar nada real.
+
 ### Detectado, fuera de este pase
 
-- En Anuncios y Apps, un miembro con clave WaveSpeed recibe una cotización con el precio del modelo de
-  gateway (p. ej. hero-shot 1.400 milicréditos; restyle 2.100) aunque el trabajo corre en el gemelo WaveSpeed
-  (100 milicréditos). En este sitio los créditos no se cobran, pero conviene alinear la cotización y el costo
-  guardado con el gemelo si se retoma la economía de créditos.
 - `tests/ui/*.mjs` desactualizados respecto de la traducción al español.
