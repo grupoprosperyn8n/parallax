@@ -133,7 +133,7 @@ _, me = call("GET", "/api/auth/me")
 expected = start  # nothing is held or charged, so a crash cannot leave a balance behind
 check("balance: untouched by the crash and the replays", me.get("balance") == expected, f"balance={me.get('balance')} expected={expected} costs={costs}")
 _, j = call("GET", f"/api/jobs/{ids[2]}")
-check("member sees a plain message", j["job"]["error"]["message"] == "This one was interrupted. Try again.", str(j["job"]["error"]))
+check("member sees a plain message", j["job"]["error"]["message"] == "Esta generación se interrumpió. Probá de nuevo.", str(j["job"]["error"]))
 _, lib = call("GET", "/api/assets?kind=video")
 check("two videos in the library", len(lib.get("assets", [])) == 2, f"{len(lib.get('assets', []))}")
 

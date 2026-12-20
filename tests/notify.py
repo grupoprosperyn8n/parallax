@@ -267,8 +267,8 @@ s, out = a.call("GET", "/api/search?q=lig&types=files")
 check("search: short query works", s == 200 and len(out["groups"][0]["items"]) >= 2, f"{s}")
 s, out = a.call("GET", "/api/search?q=flux&types=models")
 items = out["groups"][0]["items"]
-check("search: models with maker and capabilities", items and items[0]["match"] == "prefix" and items[0]["extra"]["maker"] and "text to image" in items[0]["extra"]["capabilities"], str(items[:1])[:200])
-s, out = a.call("GET", "/api/search?q=text%20to%20video&types=models")
+check("search: models with maker and capabilities", items and items[0]["match"] == "prefix" and items[0]["extra"]["maker"] and "texto a imagen" in items[0]["extra"]["capabilities"], str(items[:1])[:200])
+s, out = a.call("GET", "/api/search?q=texto%20a%20video&types=models")
 check("search: models by what they do", s == 200 and len(out["groups"][0]["items"]) >= 1 and all(i["extra"]["kind"] == "video" for i in out["groups"][0]["items"]), f"{s}")
 
 s, out = b.call("GET", "/api/search?q=lighthouse")

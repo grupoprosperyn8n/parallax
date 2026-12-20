@@ -544,7 +544,7 @@ try:
     if q:
         call("POST", f"/api/super/approvals/{q[0]['body']['approvalId']}", {"choice": "Yes"})
     wait_for(lambda: idle(cid), 20)
-    check("ask_user: the answer reaches the agent", "You told me: The member answered" in latest(cid)[-1]["body"].get("text", ""), str(latest(cid)[-1]["body"])[:160])
+    check("ask_user: the answer reaches the agent", "You told me: El miembro respondió" in latest(cid)[-1]["body"].get("text", ""), str(latest(cid)[-1]["body"])[:160])
 
     # --- the agent's own tools ---
     new = turn(cid, "[own-tools] look around")
