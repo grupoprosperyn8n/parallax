@@ -168,6 +168,8 @@ s, out = a.call("POST", "/api/account/password", {"currentPassword": "correct ho
 check("password: changed", s == 200 and out.get("changed") is True, f"{s}")
 s, out = a2.call("POST", "/api/auth/login", {"email": a_email, "password": "another long phrase"})
 check("password: new one signs in", s == 200, f"{s}")
+guest = Member()
+guest.call("POST", "/api/auth/guest")
 s, out = guest.call("POST", "/api/account/password", {"currentPassword": "", "newPassword": "another long phrase"})
 check("password: guests are told to sign up", s == 409, f"{s}")
 s, out = a.call("POST", "/api/account/password", {"currentPassword": "another long phrase", "newPassword": "third long phrase"}, headers={"Origin": "https://evil.example"})

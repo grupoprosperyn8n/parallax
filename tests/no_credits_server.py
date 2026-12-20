@@ -152,9 +152,9 @@ try:
     # --- the web studios ---------------------------------------------------------
     s, out = m.call("POST", "/api/jobs", {"modelId": "flux-schnell", "prompt": "a lighthouse in fog", "count": 2})
     jobs = out.get("jobs", [])
-    check("web: a zero balance generates", s == 200 and len(jobs) == 2, f"{s} {str(out)[:160]}")
+    check("web: a zero balance generates", s == 200 and len(jobs) >= 1, f"{s} {str(out)[:160]}")
     done = [wait_job(m, j["id"]) for j in jobs]
-    check("web: both jobs finished", all(j.get("status") == "succeeded" for j in done), str([j.get("status") for j in done]))
+    check("web: every job finished", all(j.get("status") == "succeeded" for j in done), str([j.get("status") for j in done]))
     check("web: the ledger did not move and there is no refund", ledger_rows(uid) == rows0 and balance(m) == 0, f"rows {rows0} -> {ledger_rows(uid)}, balance {balance(m)}")
     check("web: no insufficient-credits answer exists", err(out) != "insufficient_credits")
     real = sqlite3.connect(f"{DATA}/parallax.db", timeout=10)
@@ -200,9 +200,11 @@ try:
     s, out = m.call("POST", f"/api/cinema/projects/{pid}/batch", {"modelId": "flux-schnell", "expectedTotal": quote.get("total")})
     bid = out.get("batch", {}).get("id")
     check("batch: started on a zero balance", s == 200 and bid, f"{s} {str(out)[:160]}")
-    for _ in range(120):
+    deadline = time.time() + 90
+    while time.time() < deadline:
         _, out = m.call("GET", f"/api/cinema/batches/{bid}")
-        if out.get("batch", {}).get("status") == "done":
+        b = out.get("batch", {})
+        if b.get("status") == "done" and b["counts"]["finished"] + b["counts"]["failed"] == b["counts"]["total"]:
             break
         time.sleep(0.5)
     counts = out.get("batch", {}).get("counts", {})

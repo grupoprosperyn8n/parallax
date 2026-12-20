@@ -130,8 +130,8 @@ check("interrupted job, not safe to replay: failed cleanly", c[0] == "failed" an
 
 check("server answers after restart", wait_port())
 _, me = call("GET", "/api/auth/me")
-expected = start - costs[0] - costs[1]
-check("credits: two charged, one returned", me.get("balance") == expected, f"balance={me.get('balance')} expected={expected} costs={costs}")
+expected = start  # nothing is held or charged, so a crash cannot leave a balance behind
+check("balance: untouched by the crash and the replays", me.get("balance") == expected, f"balance={me.get('balance')} expected={expected} costs={costs}")
 _, j = call("GET", f"/api/jobs/{ids[2]}")
 check("member sees a plain message", j["job"]["error"]["message"] == "This one was interrupted. Try again.", str(j["job"]["error"]))
 _, lib = call("GET", "/api/assets?kind=video")

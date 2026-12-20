@@ -205,7 +205,7 @@ check("deleted notice is gone and not re-created", nid not in [n["id"] for n in 
 # --- preferences ------------------------------------------------------------
 s, out = a.call("GET", "/api/notifications/preferences")
 prefs = {p["kind"]: p for p in out.get("preferences", [])}
-check("prefs: all kinds listed and on", s == 200 and len(prefs) >= 8 and all(p["enabled"] for p in prefs.values()), f"{s} {len(prefs)}")
+check("prefs: all kinds listed and on", s == 200 and len(prefs) >= 6 and "credits_low" not in prefs and "plan" not in prefs and all(p["enabled"] for p in prefs.values()), f"{s} {len(prefs)}")
 s, out = a.call("PUT", "/api/notifications/preferences", {"kinds": {"generation_done": False}})
 check("prefs: mute generation_done", s == 200 and not {p["kind"]: p for p in out["preferences"]}["generation_done"]["enabled"], f"{s}")
 s, out = a.call("POST", "/api/jobs", {"modelId": "flux-schnell", "prompt": "muted result"})
