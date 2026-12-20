@@ -2,6 +2,7 @@ import "server-only";
 
 import { createHash } from "node:crypto";
 import { SITE_ACCESS, concurrencyLimit, formatCredits } from "@/config/economy";
+import { inputSecondsOfIds } from "../own-price";
 import { accessNote, getModel, models, quoteJob, resolveValues, visibleControls, visibleSlots, type Filled, type Kind, type ModelDef } from "@/registry";
 import { listAssets, ownedAsset, saveAsset, UPLOAD_LIMIT, type AssetRow } from "../assets";
 import type { User } from "../auth";
@@ -94,7 +95,7 @@ export function quoteDraft(user: User, body: Record<string, unknown>) {
   }
   const raw = isRecord(body.values) ? body.values : null;
   const values = resolveValues(model, raw, filled);
-  const q = quoteJob(model, { prompt, values, filled, count: Math.floor(Number(body.count)) || 1 });
+  const q = quoteJob(model, { prompt, values, filled, count: Math.floor(Number(body.count)) || 1, inputSeconds: inputSecondsOfIds(user.id, model, isRecord(body.inputs) ? body.inputs : null) });
   const have = balance(user.id);
   const missing = visibleSlots(model, values, filled)
     .filter((s) => (filled[s.id] ?? 0) < s.min)
@@ -108,6 +109,11 @@ export function quoteDraft(user: User, body: Record<string, unknown>) {
     resultsPerGeneration: q.perJobCount,
     exact: q.exact,
     metered: q.metered,
+    // New and optional. Only models that run on the member's own WaveSpeed key carry it: the estimated US$
+    // their WaveSpeed account pays for this draft (null when the price for these options is not known).
+    ...(q.estimatedUsd === undefined
+      ? {}
+      : { estimated_usd: q.estimatedUsd === null ? null : Math.round(q.estimatedUsd * q.jobs * 1e6) / 1e6, estimated_usd_per_generation: q.estimatedUsd }),
     values,
     controls: visibleControls(model, values, filled).map((c) => c.id),
     missingInputs: missing,

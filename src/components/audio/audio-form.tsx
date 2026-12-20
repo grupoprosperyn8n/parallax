@@ -1,5 +1,6 @@
 "use client";
 
+import { EstimateNote } from "@/components/studio/estimate-note";
 import { ChevronRight, CircleAlert, LoaderCircle, SlidersHorizontal, X } from "lucide-react";
 import { useState } from "react";
 import { LoginDialog } from "@/components/entry/login-dialog";
@@ -152,7 +153,10 @@ export function AudioForm({ surface, onSurface, studios }: { surface: AudioSurfa
         </div>
         <div className="min-h-0 flex-1" />
         <div className="sticky bottom-0 z-10 -mt-6 flex shrink-0 justify-center rounded-b-4xl bg-linear-to-b from-[#1C1E2100] to-surface-secondary px-3 pt-6 pb-4 lg:-mt-14 lg:pt-14">
-          <GenerateBar studio={studio} />
+          <div className="flex w-full flex-col gap-2">
+            <EstimateNote studio={studio} />
+            <GenerateBar studio={studio} />
+          </div>
         </div>
       </div>
     </section>

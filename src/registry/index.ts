@@ -33,5 +33,6 @@ export * from "./types";
 export * from "./logic";
 export { quoteUsd, catalogEndpoint } from "./quote";
 export { isWaveSpeedEndpoint } from "./wavespeed";
+export { inputSeconds as inputSecondsOf } from "./wavespeed-prices";
 export { OMNI_MODEL, VEO_RETIRED_NOTE, isOmniEndpoint } from "./google";
 export { accessNote, type KeysHeld } from "./access";

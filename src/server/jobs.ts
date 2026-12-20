@@ -6,10 +6,11 @@ import { assetsOfJobs, ownedAsset, removeAsset, toAsset, type Asset, type AssetR
 import type { User } from "./auth";
 import { requireMember } from "./access";
 import { balance, creditsEnforced, hold, release } from "./credits";
+import { inputSecondsOf } from "./own-price";
 import { all, get, newId, parseJson, run, tx, type Param } from "./db";
 import { ApiError, badRequest, notFound } from "./errors";
 import { ownKeyProvider } from "./google/api";
-import { PROVIDER_NAMES, keysHeld, limitsOf, ownKeyUsage } from "./providers/keys";
+import { PROVIDER_NAMES, keysHeld, limitsOf, ownKeyUsage, usdText } from "./providers/keys";
 import { tregMode } from "./treg";
 import { kick, outputOf } from "./worker";
 
@@ -223,7 +224,7 @@ export function submitJobs(user: User, input: SubmitInput): Job[] {
   for (const [slot, list] of Object.entries(files)) media[slot] = list.map((a) => assetRef(a.id, a.mime));
 
   const asked = Math.floor(Number(input.count)) || 1;
-  const quote = quoteJob(model, { prompt, values, media, filled, count: model.batch.native ? asked : Math.min(asked, MAX_BATCH) });
+  const quote = quoteJob(model, { prompt, values, media, filled, count: model.batch.native ? asked : Math.min(asked, MAX_BATCH), inputSeconds: inputSecondsOf(model, files) });
   if (!catalogEndpoint(quote.request.endpoint)) throw new ApiError(409, "model_unavailable", `${model.name} no está disponible ahora.`);
 
   const have = creditsEnforced() ? balance(user.id) : Infinity;
@@ -237,6 +238,11 @@ export function submitJobs(user: User, input: SubmitInput): Job[] {
   }
 
   const ownProvider = ownKeyProvider(user.id, quote.request.endpoint);
+  // On the member's own WaveSpeed key the estimate is real money. A price we cannot work out is refused, never counted as zero.
+  const dollars = ownProvider === "wavespeed" ? quote.estimatedUsd : undefined;
+  if (ownProvider === "wavespeed" && dollars == null) {
+    throw new ApiError(409, "price_unknown", `No pudimos calcular el gasto de esta generación en WaveSpeed (por ejemplo, falta la duración del archivo). No se envió, para no pasarte del límite diario en dólares.`);
+  }
   if (tregMode() === "live" && !ownProvider) {
     const cap = Number(process.env.TREG_DAILY_BUDGET_USD ?? 10);
     if (Number.isFinite(cap) && spentToday() + quote.usdPerJob * quote.jobs > cap) {
@@ -266,6 +272,19 @@ export function submitJobs(user: User, input: SubmitInput): Job[] {
         );
       }
     }
+    // The dollar cap reserves by estimate, in the same transaction, so parallel requests cannot pass it together.
+    if (ownProvider === "wavespeed" && dollars != null) {
+      const cap = limitsOf(user.id, ownProvider).usd;
+      const spent = ownKeyUsage(user.id, ownProvider).usd;
+      const asking = Math.round(dollars * quote.jobs * 1e6) / 1e6;
+      if (spent + asking > cap + 1e-9) {
+        throw new ApiError(
+          429,
+          "daily_limit",
+          `Llegaste al límite diario de ${usdText(cap)} con tu clave de WaveSpeed: en las últimas 24 horas se estimaron ${usdText(spent)} y esta generación sumaría ${usdText(asking)}. Podés subir el límite en Configuración › Claves de IA, o probar de nuevo más tarde.`,
+        );
+      }
+    }
     for (let i = 0; i < quote.jobs; i++) {
       const id = newId("job");
       ids.push(id);
@@ -285,7 +304,7 @@ export function submitJobs(user: User, input: SubmitInput): Job[] {
         request,
         quote.perJobCount,
         quote.perJob,
-        quote.usdPerJob,
+        dollars ?? quote.usdPerJob,
         batchId,
         metaText.length <= 4000 ? metaText : "{}",
         now + i, // keeps a batch in a stable order

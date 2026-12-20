@@ -4,7 +4,7 @@
  * always agree.
  */
 import { usdToMillicredits } from "../config/economy";
-import { quoteUsd } from "./quote";
+import { catalogEndpoint, quoteUsd } from "./quote";
 import type { BuiltRequest, Condition, Control, MediaRef, MediaSlot, ModelDef, Option, Value, Values } from "./types";
 
 /** How many items sit in each media slot. */
@@ -102,6 +102,12 @@ export interface JobQuote {
   /** Results each job returns. */
   perJobCount: number;
   exact: boolean;
+  /**
+   * Models on the member's own provider key only: the estimated US$ one job costs on that account, from
+   * the provider's published prices. `null` means the price for these options is not known (never zero);
+   * `undefined` means this is not a model on the member's own key. Parallax credits are a separate thing.
+   */
+  estimatedUsd?: number | null;
   /** True when the provider bills by usage: this is the most the job can cost, and less may be charged. */
   metered: boolean;
   request: BuiltRequest;
@@ -115,6 +121,8 @@ export interface JobDraft {
   media?: Record<string, MediaRef[]>;
   filled: Filled;
   count: number;
+  /** Length in seconds of the video or audio file the request takes in, when the price depends on it. */
+  inputSeconds?: number | null;
 }
 
 export function clampCount(model: ModelDef, count: number): number {
@@ -134,7 +142,9 @@ export function quoteJob(model: ModelDef, draft: JobDraft): JobQuote {
   });
   const q = quoteUsd(request.endpoint, request.body);
   const perJob = usdToMillicredits(q.usd);
-  return { millicredits: perJob * jobs, perJob, usdPerJob: q.usd, jobs, perJobCount, exact: q.exact, metered: q.metered, request };
+  const own = catalogEndpoint(request.endpoint)?.usd;
+  const estimatedUsd = own ? own(request.body, { seconds: draft.inputSeconds ?? null }) : undefined;
+  return { millicredits: perJob * jobs, perJob, usdPerJob: q.usd, jobs, perJobCount, exact: q.exact, estimatedUsd, metered: q.metered, request };
 }
 
 /** `16:9` -> 1.777. Falls back to square, or to the given default. */

@@ -26,6 +26,9 @@ export const aiKeysCopy = {
   limitSaving: "Guardando…",
   limitSaved: "Límite guardado.",
   usage: (images: number, videos: number) => `Últimas 24 h: ${images} imágenes · ${videos} videos`,
+  limitUsd: "Dólares por día",
+  limitUsdHelp: "Tope de gasto estimado con esta clave, en dólares, sobre las últimas 24 horas (de 0 a 1.000). Se calcula con la tabla de valores que publica WaveSpeed, antes de enviar cada generación; la que lo pase no se envía.",
+  usageUsd: (usd: string) => `Gasto estimado en las últimas 24 h: ${usd}`,
 } as const;
 
 export interface ProviderCopy {

@@ -1,5 +1,6 @@
 "use client";
 
+import { EstimateNote } from "./estimate-note";
 import { CircleAlert, X } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import type { Studio } from "@/lib/studio";
@@ -111,6 +112,7 @@ export function Composer({ studio, placeholder, extra }: { studio: Studio; place
           </div>
           <GenerateButton studio={studio} />
         </div>
+        <EstimateNote studio={studio} className="px-4 pt-1 pb-2" />
       </div>
     </div>
   );

@@ -6,6 +6,7 @@ import {
   clampCount,
   defaultModel,
   getModel,
+  inputSecondsOf,
   modelsFor,
   quoteJob,
   resolveValues,
@@ -113,6 +114,13 @@ export interface Studio {
 
   /** The live price, or null when it can't be worked out yet. `quote.millicredits` is the total. */
   quote: JobQuote | null;
+  /**
+   * Models on the member's own WaveSpeed key only, else null: the estimated US$ this press of Generate spends
+   * there (`usd` null = not known for these options), from WaveSpeed's published prices.
+   */
+  estimate: { usd: number | null } | null;
+  /** The model runs through the site's own connection, not the member's key, while the member does have a WaveSpeed key. */
+  notOnOwnKey: boolean;
   /** Why Generate would be refused, in words to show. Null when it is good to go. */
   blocker: string | null;
   busy: boolean;
@@ -201,7 +209,8 @@ export function useStudio(surface: string): Studio {
   let quote: JobQuote | null = null;
   if (model && model.status === "available") {
     try {
-      quote = quoteJob(model, { prompt: text, values, filled, count: safeCount });
+      const timed = slots.filter((s) => s.accept.some((a) => a === "video" || a === "audio"));
+      quote = quoteJob(model, { prompt: text, values, filled, count: safeCount, inputSeconds: inputSecondsOf(timed.flatMap((s) => (attached[s.id] ?? []).map((a) => a.duration))) });
     } catch {
       quote = null; // not enough filled in to price yet
     }
@@ -351,6 +360,8 @@ export function useStudio(surface: string): Studio {
     setCount: (next) => setCountRaw(model ? clampCount(model, next) : 1),
     maxCount,
     quote,
+    estimate: quote && quote.estimatedUsd !== undefined ? { usd: quote.estimatedUsd === null ? null : Math.round(quote.estimatedUsd * quote.jobs * 1e6) / 1e6 } : null,
+    notOnOwnKey: Boolean(model && !model.requires && keys?.wavespeed),
     blocker,
     busy,
     error,

@@ -316,7 +316,7 @@ check("both providers listed, none connected", s == 200 and out["providers"]["wa
 s, out, _ = E.call("PUT", "/api/account/ai-keys/nope", {"key": WS_KEY})
 check("unknown provider is refused", s == 404, str(s))
 s, out, raw = E.call("PUT", "/api/account/ai-keys/wavespeed", {"key": WS_KEY})
-E.call("PATCH", "/api/account/ai-keys/wavespeed/limits", {"images": 500, "videos": 500})  # this file makes many jobs; the limit has its own test in google_key.py
+E.call("PATCH", "/api/account/ai-keys/wavespeed/limits", {"images": 500, "videos": 500, "usd": 1000})  # this file makes many jobs; the limit has its own test in google_key.py
 check("save: connected, last 4 only", s == 200 and out.get("last4") == WS_KEY[-4:] and WS_KEY not in raw, raw)
 rows = db_rows("SELECT provider, secret FROM member_provider_keys")
 check("ciphertext at rest, tagged with the provider", len(rows) == 1 and rows[0][0] == "wavespeed" and WS_KEY not in rows[0][1], str(rows)[:80])
@@ -413,7 +413,7 @@ def sequence(model, slot, values, kind, expect_path, expect_in_body, ctype_prefi
         mine = [c for c in WS["calls"][before:] if c["method"] == "POST"]
     sub = [c for c in mine if c["path"] == expect_path]
     check(f"shop sequence ({kind}): models, model, file upload", model in ids and s2 == 200 and s3 == 201 and fid, f"{s} {s2} {s3}")
-    check(f"shop sequence ({kind}): quote answers 200 with the usual shape", q1[0] == 200 and q2[0] == 200 and set(q1[1]) == set(q2[1]), f"{q1[0]} {sorted(set(q2[1]) ^ set(q1[1]))}")
+    check(f"shop sequence ({kind}): quote answers 200 with the usual shape (plus the optional estimated_usd on WaveSpeed models)", q1[0] == 200 and q2[0] == 200 and set(q1[1]) - {"estimated_usd", "estimated_usd_per_generation"} == set(q2[1]) and "estimated_usd" not in q2[1] and isinstance(q1[1].get("estimated_usd"), (int, float)) and q1[1]["estimated_usd"] > 0, f"{q1[0]} {sorted(set(q2[1]) ^ set(q1[1]))}")
     check(f"shop sequence ({kind}): generation accepted", s4 in (200, 201, 202) and gid, f"{s4} {raw4[:150]}")
     check(f"shop sequence ({kind}): succeeded with a file of the right kind", final.get("status") == "succeeded" and files and files[0]["mime"].startswith(ctype_prefix), f"{final.get('status')} {final.get('error')} {files[:1]}")
     magic_ok = content[:8] == b"\x89PNG\r\n\x1a\n" if kind.startswith("image") else content[4:8] == b"ftyp"
@@ -458,6 +458,75 @@ t4b = json.loads(api_calls("/api/v3/minimax/h3/image-to-video")[-1]["body"]) if 
 check("minimax image-to-video: aspect accepted without error and not sent", t4[0] == 200 and t4j.get("status") == "succeeded" and "aspect_ratio" not in t4b and t4b.get("image", "").startswith("http"), json.dumps(t4b)[:200])
 jobs = db_rows("SELECT provider_cost_micro, endpoint, treg_call_id FROM jobs WHERE endpoint LIKE 'wavespeed.%'")
 check("job rows: cost left empty (not documented), prediction id saved", jobs and all(r[0] is None and str(r[2]).startswith("wsp:") for r in jobs), str(jobs[:3]))
+
+# ------------------------------------------------------------------ real money: estimate before generating, daily dollar cap
+def quote_usd(model, values=None, count=1, inputs=None, who=None):
+    s, out, raw = (who or shop).call("POST", "/api/v1/quote", {"modelId": model, "prompt": "p", "values": values or {}, "count": count, **({"inputs": inputs} if inputs else {})}, headers=H)
+    return s, out
+
+
+s, q = quote_usd("wavespeed-minimax-h3", {"duration": 5, "resolution": "768p"})
+check("estimate: MiniMax H3 5 s at 768p is US$ 0.50 (published US$ 0.10 a second)", s == 200 and q.get("estimated_usd") == 0.5 and q.get("estimated_usd_per_generation") == 0.5, str(q)[:200])
+s, q = quote_usd("wavespeed-minimax-h3", {"duration": 5, "resolution": "2k"})
+check("estimate: MiniMax H3 5 s at 2k is US$ 0.70", q.get("estimated_usd") == 0.7, str(q)[:200])
+s, q = quote_usd("wavespeed-minimax-h3", {"duration": 5, "resolution": "768p"}, count=3)
+check("estimate: three results are three times one, and the quote's other fields did not change", q.get("estimated_usd") == 1.5 and q.get("generations") == 3 and "credits" in q and "affordable" in q, str(q)[:200])
+s, q = quote_usd("wavespeed-wan-3.0", {"duration": 10, "resolution": "1080p"})
+check("estimate: Wan 3.0 10 s at 1080p is US$ 1.80", q.get("estimated_usd") == 1.8, str(q)[:160])
+s, q = quote_usd("wavespeed-seedream-5.5", {"resolution": "2k"})
+check("estimate: Seedream 5.5 at 2k is US$ 0.03325", q.get("estimated_usd") == 0.03325, str(q)[:160])
+s, q = quote_usd("nano-banana-2")
+check("estimate: a gateway model has no estimated_usd at all", s == 200 and "estimated_usd" not in q and "estimated_usd_per_generation" not in q, str(q)[:200])
+
+# the dollar cap: stored next to the count limits, 3 by default, editable, enforced where the counts are
+K = member()
+K.call("PUT", "/api/account/ai-keys/wavespeed", {"key": WS_KEY})
+s, st, _ = K.call("GET", "/api/account/ai-keys/wavespeed")
+check("cap: default is US$ 3 a day, next to the image and video counts", st["limits"].get("usd") == 3 and "images" in st["limits"] and st["usage"].get("usd") == 0, str(st)[:200])
+s, bad, _ = K.call("PATCH", "/api/account/ai-keys/wavespeed/limits", {"images": 30, "videos": 6, "usd": -1})
+s2, bad2, _ = K.call("PATCH", "/api/account/ai-keys/wavespeed/limits", {"images": 30, "videos": 6, "usd": 5000})
+s3, bad3, _ = K.call("PATCH", "/api/account/ai-keys/wavespeed/limits", {"images": 30, "videos": 6, "usd": "abc"})
+check("cap: a negative, huge or non-numeric value is refused", s == 400 and s2 == 400 and s3 == 400, f"{s} {s2} {s3}")
+s, ok, _ = K.call("PATCH", "/api/account/ai-keys/wavespeed/limits", {"images": 30, "videos": 6})
+check("cap: an older client that sends only the counts leaves the dollar cap as it was", s == 200 and ok["limits"]["usd"] == 3, str(ok)[:200])
+s, ok, _ = K.call("PATCH", "/api/account/ai-keys/wavespeed/limits", {"images": 30, "videos": 6, "usd": "1,2"})
+check("cap: set to US$ 1.20 (comma accepted)", s == 200 and ok["limits"]["usd"] == 1.2, str(ok)[:200])
+with lock:
+    k_before = len(api_calls("/api/v3/minimax/h3/text-to-video"))
+a = K.call("POST", "/api/jobs", {"modelId": "wavespeed-minimax-h3", "prompt": "cap one", "values": {"duration": 5, "resolution": "768p"}})
+b = K.call("POST", "/api/jobs", {"modelId": "wavespeed-minimax-h3", "prompt": "cap two", "values": {"duration": 5, "resolution": "768p"}})
+c = K.call("POST", "/api/jobs", {"modelId": "wavespeed-minimax-h3", "prompt": "cap three", "values": {"duration": 5, "resolution": "768p"}})
+check("cap: US$ 0.50 + 0.50 fit under 1.20, the third is refused with 429 daily_limit in plain dollars", a[0] == 200 and b[0] == 200 and c[0] == 429 and c[1]["error"]["code"] == "daily_limit" and "US$ 1,20" in c[1]["error"]["message"] and "WaveSpeed" in c[1]["error"]["message"], f"{a[0]} {b[0]} {c[0]} {c[2][:240]}")
+K.wait(a[1]["jobs"][0]["id"])
+K.wait(b[1]["jobs"][0]["id"])
+check("cap: the refused one was never sent (two calls to WaveSpeed, not three)", len(api_calls("/api/v3/minimax/h3/text-to-video")) - k_before == 2)
+s, st, _ = K.call("GET", "/api/account/ai-keys/wavespeed")
+check("cap: usage shows the estimated dollars of the last 24 hours", abs(st["usage"]["usd"] - 1.0) < 1e-9, str(st["usage"]))
+# a job that failed before anything was sent does not count; one WaveSpeed ran and rejected still does
+rows = db_rows("SELECT id FROM jobs WHERE user_id = (SELECT user_id FROM member_provider_keys ORDER BY created_at DESC LIMIT 1) AND endpoint LIKE 'wavespeed.%' ORDER BY seq")
+dbw = sqlite3.connect(f"{DATA}/parallax.db", timeout=5)
+dbw.execute("UPDATE jobs SET status = 'failed', error_code = 'wavespeed_no_key' WHERE id = ?", (rows[0][0],))
+dbw.commit()
+s, st, _ = K.call("GET", "/api/account/ai-keys/wavespeed")
+check("cap: a failed job that was never sent stops counting", abs(st["usage"]["usd"] - 0.5) < 1e-9, str(st["usage"]))
+dbw.execute("UPDATE jobs SET status = 'failed', error_code = 'wavespeed_moderation' WHERE id = ?", (rows[0][0],))
+dbw.commit()
+s, st, _ = K.call("GET", "/api/account/ai-keys/wavespeed")
+check("cap: a failure after WaveSpeed accepted it still counts", abs(st["usage"]["usd"] - 1.0) < 1e-9, str(st["usage"]))
+dbw.execute("UPDATE jobs SET status = 'failed', error_code = 'wavespeed_no_key' WHERE id = ?", (rows[0][0],))
+dbw.commit()
+dbw.close()
+# parallel presses cannot pass the cap together: 0.70 free, each job 0.50, six at once -> exactly one is accepted
+import concurrent.futures as cf
+K.call("PATCH", "/api/account/ai-keys/wavespeed/limits", {"images": 30, "videos": 6, "usd": 1.2})
+def press(n):
+    return K.call("POST", "/api/jobs", {"modelId": "wavespeed-minimax-h3", "prompt": f"race {n}", "values": {"duration": 5, "resolution": "768p"}})
+with cf.ThreadPoolExecutor(6) as pool:
+    races = list(pool.map(press, range(6)))
+accepted = [r for r in races if r[0] == 200]
+check("cap: six presses at once, only the ones that fit are accepted", len(accepted) == 1 and all(r[0] in (200, 429) for r in races), str([r[0] for r in races]))
+for r in accepted:
+    K.wait(r[1]["jobs"][0]["id"])
 
 # ------------------------------------------------------------------ errors name the provider and say why; no switching
 gw0 = len(GATEWAY["calls"])
@@ -531,7 +600,7 @@ for path in ("/api/account", "/api/account/ai-keys"):
 # ------------------------------------------------------------------ account deletion
 D = member()
 D.call("PUT", "/api/account/ai-keys/wavespeed", {"key": WS_KEY})
-D.call("PATCH", "/api/account/ai-keys/wavespeed/limits", {"images": 500, "videos": 500})
+D.call("PATCH", "/api/account/ai-keys/wavespeed/limits", {"images": 500, "videos": 500, "usd": 1000})
 D.call("PUT", "/api/account/ai-keys/google", {"key": GOOGLE_KEY})
 uid = D.call("GET", "/api/auth/me")[1].get("user", {}).get("id")
 before = db_rows("SELECT COUNT(*) FROM member_provider_keys WHERE user_id = ?", uid)[0][0]

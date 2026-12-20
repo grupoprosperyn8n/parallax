@@ -1,5 +1,6 @@
 "use client";
 
+import { EstimateNote } from "@/components/studio/estimate-note";
 import {
   AudioLines,
   Check,
@@ -812,6 +813,7 @@ export function VideoForm({
           </div>
           <div className="flex w-full shrink-0 flex-col items-center gap-2 rounded-b-2xl px-2 pt-0 pb-3">
             <Problem studio={studio} />
+            <EstimateNote studio={studio} className="w-full" />
             <GenerateBar
               studio={studio}
               signedOut={signedOut}

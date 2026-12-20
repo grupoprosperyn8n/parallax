@@ -1,5 +1,6 @@
 import "server-only";
 
+import { usdText } from "@/config/money";
 import { all, get, run } from "../db";
 import { badRequest } from "../errors";
 import { remember } from "../scrub";
@@ -59,8 +60,11 @@ export function allKeyStatus(userId: string): Record<Provider, KeyStatus> {
 
 /* --------------------------------- limits --------------------------------- */
 
-export const DEFAULT_LIMITS = { images: 30, videos: 6 };
+export const DEFAULT_LIMITS = { images: 30, videos: 6, usd: 3 };
 export const MAX_LIMIT = 500;
+export const MAX_USD_LIMIT = 1000;
+export { usdText };
+
 
 /** Provider endpoints, as stored on a job. */
 const ENDPOINTS: Record<Provider, string> = { google: "(endpoint LIKE 'google-ai.%' OR endpoint = 'google.omni-flash.video')", wavespeed: "endpoint LIKE 'wavespeed.%'" };
@@ -69,10 +73,10 @@ const ENDPOINTS: Record<Provider, string> = { google: "(endpoint LIKE 'google-ai
 const NOT_SENT = ["own_key_missing", "wavespeed_key_unreadable", "google_unsupported_control", "google_too_big", "google_model_retired", "google_key_unreadable", "google_refused", "wavespeed_no_key", "wavespeed_refused", "invalid_request"];
 
 /** Jobs this member sent to the provider on their own key in the last 24 hours (failed ones included, refused ones not). */
-export function ownKeyUsage(userId: string, provider: Provider): { images: number; videos: number } {
+export function ownKeyUsage(userId: string, provider: Provider): { images: number; videos: number; usd: number } {
   const marks = NOT_SENT.map(() => "?").join(",");
-  const rows = all<{ kind: string; n: number }>(
-    `SELECT kind, COUNT(*) AS n FROM jobs
+  const rows = all<{ kind: string; n: number; usd: number }>(
+    `SELECT kind, COUNT(*) AS n, COALESCE(SUM(est_usd), 0) AS usd FROM jobs
       WHERE user_id = ? AND own_key = 1 AND ${ENDPOINTS[provider]} AND created_at > ? AND status != 'canceled'
         AND NOT (status = 'failed' AND error_code IN (${marks}))
       GROUP BY kind`,
@@ -81,12 +85,13 @@ export function ownKeyUsage(userId: string, provider: Provider): { images: numbe
     ...NOT_SENT,
   );
   const n = (kind: string) => rows.find((r) => r.kind === kind)?.n ?? 0;
-  return { images: n("image"), videos: n("video") };
+  // Audio and music count toward the dollars only: the cap is on money, and they have no daily count.
+  return { images: n("image"), videos: n("video"), usd: Math.round(rows.reduce((sum, r) => sum + r.usd, 0) * 1e6) / 1e6 };
 }
 
-export function limitsOf(userId: string, provider: Provider): { images: number; videos: number } {
-  const row = get<{ daily_images: number; daily_videos: number }>("SELECT daily_images, daily_videos FROM member_provider_keys WHERE user_id = ? AND provider = ?", userId, provider);
-  return row ? { images: row.daily_images, videos: row.daily_videos } : DEFAULT_LIMITS;
+export function limitsOf(userId: string, provider: Provider): { images: number; videos: number; usd: number } {
+  const row = get<{ daily_images: number; daily_videos: number; daily_usd: number }>("SELECT daily_images, daily_videos, daily_usd FROM member_provider_keys WHERE user_id = ? AND provider = ?", userId, provider);
+  return row ? { images: row.daily_images, videos: row.daily_videos, usd: row.daily_usd } : DEFAULT_LIMITS;
 }
 
 function limitValue(raw: unknown, what: string): number {
@@ -95,18 +100,27 @@ function limitValue(raw: unknown, what: string): number {
   return n;
 }
 
-export function setLimits(userId: string, provider: Provider, raw: { images: unknown; videos: unknown }) {
+/** Dollars: a number (or numeric text) from 0 to 1000, in cents. */
+function usdValue(raw: unknown): number {
+  const n = typeof raw === "number" ? raw : typeof raw === "string" && /^\d{1,4}([.,]\d{1,2})?$/.test(raw.trim()) ? Number(raw.trim().replace(",", ".")) : NaN;
+  if (!Number.isFinite(n) || n < 0 || n > MAX_USD_LIMIT) throw badRequest(`El límite en dólares tiene que ser un número de 0 a ${MAX_USD_LIMIT}.`);
+  return Math.round(n * 100) / 100;
+}
+
+/** `usd` is optional so older clients that send only images and videos keep working: the dollar cap then stays as it was. */
+export function setLimits(userId: string, provider: Provider, raw: { images: unknown; videos: unknown; usd?: unknown }) {
   const images = limitValue(raw.images, "imágenes");
   const videos = limitValue(raw.videos, "videos");
-  const changed = run("UPDATE member_provider_keys SET daily_images = ?, daily_videos = ?, updated_at = ? WHERE user_id = ? AND provider = ?", images, videos, Date.now(), userId, provider).changes;
+  const usd = raw.usd === undefined ? null : usdValue(raw.usd);
+  const changed = run("UPDATE member_provider_keys SET daily_images = ?, daily_videos = ?, daily_usd = COALESCE(?, daily_usd), updated_at = ? WHERE user_id = ? AND provider = ?", images, videos, usd, Date.now(), userId, provider).changes;
   if (changed === 0) throw badRequest("Guardá primero tu clave para poder ajustar el límite.");
 }
 
 export type DetailedStatus = KeyStatus & {
   /** The key is saved but cannot be opened (the server's master secret is gone or changed): paste it again. */
   unreadable: boolean;
-  limits: { images: number; videos: number };
-  usage: { images: number; videos: number };
+  limits: { images: number; videos: number; usd: number };
+  usage: { images: number; videos: number; usd: number };
 };
 
 export function keyStatus(userId: string, provider: Provider): DetailedStatus {
@@ -115,7 +129,7 @@ export function keyStatus(userId: string, provider: Provider): DetailedStatus {
     ...base,
     unreadable: base.connected && keyOf(userId, provider).state === "unreadable",
     limits: limitsOf(userId, provider),
-    usage: base.connected ? ownKeyUsage(userId, provider) : { images: 0, videos: 0 },
+    usage: base.connected ? ownKeyUsage(userId, provider) : { images: 0, videos: 0, usd: 0 },
   };
 }
 

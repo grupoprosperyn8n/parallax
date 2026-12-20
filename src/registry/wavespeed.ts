@@ -15,37 +15,24 @@
  */
 import { aspect, audio, compact, duration, opt, resolution, select } from "./helpers";
 import type { CatalogEndpoint } from "./quote";
-import type { BuildContext, MediaSlot, ModelDef } from "./types";
+import type { BuildContext, ModelDef } from "./types";
+import { FRAMES, NEEDS_KEY, VIDEO_PROMPT, endpoint, withAuto } from "./wavespeed-kit";
 
-const POLL = { interval: 5, statusPath: "data.status", success: ["completed"], failure: ["failed", "cancelled", "timeout", "deleted"] };
-
-function endpoint(id: string, name: string, path: string): [string, CatalogEndpoint] {
-  return [id, { provider: "wavespeed", platform: null, name, method: "POST", path, params: [], cost: null, async: POLL }];
-}
-
-export const wavespeedEndpoints: Record<string, CatalogEndpoint> = Object.fromEntries([
-  endpoint("wavespeed.seedream-5-5.text-to-image", "WaveSpeed: Seedream 5.5", "/api/v3/bytedance/seedream-v5.5"),
-  endpoint("wavespeed.seedream-5-5.edit", "WaveSpeed: Seedream 5.5 Edit", "/api/v3/bytedance/seedream-v5.5/edit"),
-  endpoint("wavespeed.minimax-h3.text-to-video", "WaveSpeed: MiniMax H3 text to video", "/api/v3/minimax/h3/text-to-video"),
-  endpoint("wavespeed.minimax-h3.image-to-video", "WaveSpeed: MiniMax H3 image to video", "/api/v3/minimax/h3/image-to-video"),
-  endpoint("wavespeed.wan-3-0.text-to-video", "WaveSpeed: Wan 3.0 text to video", "/api/v3/alibaba/wan-3.0/text-to-video"),
-  endpoint("wavespeed.wan-3-0.image-to-video", "WaveSpeed: Wan 3.0 image to video", "/api/v3/alibaba/wan-3.0/image-to-video"),
-]);
+export const wavespeedEndpoints: Record<string, CatalogEndpoint> = {
+  ...Object.fromEntries([
+    endpoint("wavespeed.seedream-5-5.text-to-image", "WaveSpeed: Seedream 5.5", "/api/v3/bytedance/seedream-v5.5"),
+    endpoint("wavespeed.seedream-5-5.edit", "WaveSpeed: Seedream 5.5 Edit", "/api/v3/bytedance/seedream-v5.5/edit"),
+    endpoint("wavespeed.minimax-h3.text-to-video", "WaveSpeed: MiniMax H3 text to video", "/api/v3/minimax/h3/text-to-video"),
+    endpoint("wavespeed.minimax-h3.image-to-video", "WaveSpeed: MiniMax H3 image to video", "/api/v3/minimax/h3/image-to-video"),
+    endpoint("wavespeed.wan-3-0.text-to-video", "WaveSpeed: Wan 3.0 text to video", "/api/v3/alibaba/wan-3.0/text-to-video"),
+    endpoint("wavespeed.wan-3-0.image-to-video", "WaveSpeed: Wan 3.0 image to video", "/api/v3/alibaba/wan-3.0/image-to-video"),
+  ]),
+};
 
 /** True for an endpoint we call on a member's WaveSpeed key. */
 export const isWaveSpeedEndpoint = (id: string) => id.startsWith("wavespeed.");
 
-const NEEDS_KEY = "Necesita tu clave de WaveSpeed (Configuración › Claves de IA).";
-
 const IMAGE_RATIOS = ["1:1", "1:2", "2:1", "1:3", "3:1", "2:3", "3:2", "3:4", "4:3", "4:5", "5:4", "9:16", "16:9", "9:21", "21:9"];
-const FRAMES = (id: "start" | "end", label: string, hint: string): MediaSlot =>
-  id === "start"
-    ? { id, label, hint, accept: ["image"], min: 0, max: 1 }
-    : { id, label, hint, accept: ["image"], min: 0, max: 1, when: { "slot:start": "filled" } };
-
-/** "auto" (take the shape from the first picture) is only offered while there is a picture to take it from. */
-const withAuto = (slot: string, values: string[], first: string) => [opt("auto", "Igual a la imagen", { when: { [`slot:${slot}`]: "filled" } }), opt(first), ...values.filter((v) => v !== first).map((v) => opt(v))];
-
 const seedream: ModelDef = {
   id: "wavespeed-seedream-5.5",
   kind: "image",
@@ -77,8 +64,6 @@ const seedream: ModelDef = {
     return { endpoint: "wavespeed.seedream-5-5.text-to-image", body: compact({ prompt, aspect_ratio: ratio, resolution: values.resolution, output_format: "png" }) };
   },
 };
-
-const VIDEO_PROMPT = { required: true, maxLength: 2500, placeholder: "Describí la toma: sujeto, acción, cámara, luz." };
 
 const minimax: ModelDef = {
   id: "wavespeed-minimax-h3",

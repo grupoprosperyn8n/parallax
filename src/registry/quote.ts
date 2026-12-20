@@ -11,6 +11,7 @@
 import catalogJson from "./treg-catalog.json";
 import { googleEndpoints } from "./google";
 import { wavespeedEndpoints } from "./wavespeed";
+import type { Estimate } from "./wavespeed-prices";
 
 type Scalar = string | number | boolean;
 
@@ -41,6 +42,8 @@ export interface CatalogEndpoint {
   /** Provider headers the gateway requires, with the values it accepts ([] means any). */
   headers?: Record<string, string[]>;
   cost: Cost | null;
+  /** Direct providers only: the estimated US$ the member will pay the provider, from its published prices. Null when the options are not in them. */
+  usd?: Estimate;
   /** Null for synchronous endpoints. */
   async: {
     interval: number | null;
