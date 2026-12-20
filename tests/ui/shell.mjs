@@ -139,20 +139,20 @@ try {
       await b.shot("07b-bell-unread");
       return `unread ${shown}`;
     }],
-    ["the avatar opens the account menu with the real balance", async () => {
-      const me = JSON.parse(await b.evaluate(`fetch("/api/auth/me").then((r) => r.text())`));
+    ["the avatar opens the account menu, with no balance and no plan", async () => {
       await b.click('button[aria-label="Your account"]');
-      await b.until(`!!document.querySelector('[data-balance]')`, 4000, "account menu");
-      const shown = await b.evaluate(`Number(document.querySelector('[data-balance]').dataset.balance)`);
-      if (shown !== me.balance) throw new Error(`menu shows ${shown}, API says ${me.balance}`);
-      for (const want of ["/wallet", "/pricing", "/settings", "/library", "/invite", "/whats-new"]) {
+      await b.until(`!!document.querySelector('[role="dialog"] a[href="/settings"]')`, 4000, "account menu");
+      if (await b.evaluate(`!!document.querySelector('[data-balance]')`)) throw new Error("the menu still shows a balance");
+      for (const want of ["/settings", "/library", "/whats-new"]) {
         if (!(await b.evaluate(`!!document.querySelector('[role="dialog"] a[href="${want}"]')`))) throw new Error(`no link to ${want}`);
+      }
+      for (const gone of ["/wallet", "/pricing", "/invite"]) {
+        if (await b.evaluate(`!!document.querySelector('[role="dialog"] a[href="${gone}"]')`)) throw new Error(`the menu still links to ${gone}`);
       }
       await b.sleep(300);
       await b.shot("08-account-menu");
       await b.key("Escape");
-      await b.until(`!document.querySelector('[data-balance]')`, 3000, "menu closed");
-      return `balance ${shown}`;
+      await b.until(`!document.querySelector('[role="dialog"] a[href="/settings"]')`, 3000, "menu closed");
     }],
     ["/image: the compact nav with the bell and the account menu", async () => {
       await b.goto(`${base}/image`);

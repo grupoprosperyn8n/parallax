@@ -86,7 +86,7 @@ def items_of(c):
 
 
 def balance():
-    return call("GET", "/api/wallet")[1].get("balance")
+    return call("GET", "/api/auth/me")[1].get("balance")
 
 
 # --- catalog and signed-out access ------------------------------------------------
@@ -102,8 +102,6 @@ for path in ("/api/ads/brands", "/api/ads/products", "/api/ads/campaigns"):
 
 # --- member A ------------------------------------------------------------------------
 call("POST", "/api/auth/guest")
-s, out = call("POST", "/api/wallet/topup", {"packId": "pack-500"})
-check("setup: demo top-up", s == 200, f"{s}")
 
 s, out = call("POST", "/api/jobs", {"modelId": "flux-schnell", "prompt": "a glass bottle on a table", "count": 1})
 done = wait_jobs([j["id"] for j in out.get("jobs", [])])
@@ -214,7 +212,7 @@ check("spoken: talking video made from the speech", talk and talk[0]["speechJob"
       and talk[0]["assets"][0]["kind"] == "video", str(talk[0])[:300] if talk else "")
 voice = camp["groups"][2]["items"] if len(camp.get("groups", [])) > 2 else []
 check("spoken: audio spot", voice and voice[0]["assets"][0]["kind"] == "audio" and voice[0]["script"], str(voice[0])[:200] if voice else "")
-check("run: charged exactly the quote", balance() == before - quote.get("total", 0), f"before={before} after={balance()} quote={quote.get('total')}")
+check("run: nothing was charged", balance() == before, f"before={before} after={balance()} quote={quote.get('total')}")
 
 # --- winners, re-run, duplicate -----------------------------------------------------------------
 s, out = call("PATCH", f"/api/ads/items/{hero[0]['id']}", {"winner": True})
@@ -241,7 +239,7 @@ s, out = call("POST", f"/api/ads/campaigns/{cid}/duplicate")
 dup = out.get("campaign", {})
 check("duplicate: new draft with same settings", s == 200 and dup.get("id") != cid and dup.get("status") == "draft" and dup.get("formats") == fmts and dup.get("copiedFrom") == cid, f"{s} {str(out)[:200]}")
 
-# --- failure path: the mock fails, credits come back ------------------------------------------------
+# --- failure path: the mock fails, the balance stays ------------------------------------------------
 s, out = call("POST", "/api/ads/products", {"name": "Broken [fail] lamp"})
 bad_product = out.get("product", {}).get("id")
 s, out = call("POST", "/api/ads/campaigns", {"productId": bad_product, "formats": ["hero-shot"], "variations": 1})
@@ -251,7 +249,7 @@ s, out = call("POST", f"/api/ads/campaigns/{fid}/run", {})
 camp = wait_campaign(fid, 60)
 fi = items_of(camp)
 check("failure: ad marked failed with a message", fi and fi[0]["status"] == "failed" and fi[0]["error"]["message"], str(fi)[:200])
-check("failure: credits returned", balance() == before, f"{before} -> {balance()}")
+check("failure: the balance did not move", balance() == before, f"{before} -> {balance()}")
 s, out = call("PATCH", f"/api/ads/items/{fi[0]['id']}", {"winner": True}) if fi else (0, {})
 check("failure: a failed ad cannot win", s == 409, f"{s}")
 

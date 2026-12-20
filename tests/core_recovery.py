@@ -85,8 +85,7 @@ log = open(os.path.join(os.path.dirname(DATA), "logs", "recovery.log"), "w")
 first = boot(log)
 check("server up", wait_port())
 _, g = call("POST", "/api/auth/guest")
-_, t = call("POST", "/api/wallet/topup", {"packId": "pack-500"})
-start = t["balance"]
+start = g["balance"]
 
 ids, costs = [], []
 # The third goes straight to Google, the one provider whose calls cannot be replayed.

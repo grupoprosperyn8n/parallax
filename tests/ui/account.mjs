@@ -1,4 +1,4 @@
-// The member's own pages: settings, notification settings, wallet and invites.
+// The member's own pages: settings and notification settings.
 // Run it with: python3 tests/run.py tests/ui/account.mjs
 // (the runner starts the app in mock mode and calls: node tests/ui/account.mjs <base-url> <out-dir> [width] [height])
 import { launch, scenario } from "./browser.mjs";
@@ -40,13 +40,17 @@ try {
       if (!t.includes("Create account") || !t.includes("Log in")) throw new Error("no way in");
       await noSideways();
     }],
-    ["signed out: wallet, invite and notifications explain themselves", async () => {
-      for (const [path, want] of [["/wallet", "Your credits, in one place"], ["/invite", "Bring a friend"], ["/settings/notifications", "Choose what you hear about"]]) {
+    ["signed out: notifications explain themselves, and the old wallet and invite pages are gone", async () => {
+      for (const [path, want] of [["/settings/notifications", "Choose what you hear about"]]) {
         await b.goto(`${base}${path}`);
         await b.until(has(want), 10000, want);
         await noSideways();
       }
-      await b.shot("02-wallet-signed-out");
+      for (const old of ["/wallet", "/invite", "/pricing"]) {
+        await b.goto(`${base}${old}`);
+        await b.until(`location.pathname === "/explore"`, 10000, `${old} sends the visitor to /explore`);
+      }
+      await b.shot("02-old-pages-redirect");
     }],
     ["Log in opens the shared sign-in window", async () => {
       await b.click("button", "Log in");
@@ -80,7 +84,7 @@ try {
     }],
     ["the side list moves between sections", async () => {
       const links = await b.evaluate(`[...document.querySelectorAll('nav[aria-label="Account"] a')].filter((a) => a.getClientRects().length).map((a) => a.getAttribute("href")).join(" ")`);
-      for (const want of ["/settings#profile", "/settings/notifications", "/wallet", "/invite"]) if (!links.includes(want)) throw new Error(`side list lacks ${want}: ${links}`);
+      for (const want of ["/settings#profile", "/settings/notifications",]) if (!links.includes(want)) throw new Error(`side list lacks ${want}: ${links}`);
       return links;
     }],
     ["the handle check answers while typing", async () => {
@@ -145,67 +149,6 @@ try {
       if (!(await b.evaluate(`[...document.querySelectorAll('button[role="switch"]')].some((s) => s.disabled)`))) throw new Error("no locked switch");
       await noSideways();
       return label;
-    }],
-    ["wallet shows balance, plan, packs, usage, history and receipts", async () => {
-      await b.goto(`${base}/wallet`);
-      await b.until(`!!document.querySelector('[data-testid="wallet-balance"]')`, 10000, "balance");
-      await b.until(has("Renews") + " || " + has("Free plan"), 8000, "plan card");
-      await b.until(`!!document.querySelector("section#usage") && !!document.querySelector("section#receipts")`, 8000, "usage and receipts");
-      await b.sleep(400);
-      await b.shot("12-wallet");
-      const t = await text();
-      for (const want of ["Credits", "Plan", "Top-up credits", "Demo: no payment is taken.", "History", "Receipts", "Usage", "Welcome credits"]) if (!t.includes(want)) throw new Error(`wallet lacks "${want}"`);
-      await noSideways();
-    }],
-    ["buy a demo pack", async () => {
-      const before = await b.evaluate(`document.querySelector('[data-testid="wallet-balance"]').textContent`);
-      await b.click('section#packs button', "Add 100 credits");
-      await b.until(has("100 credits added."), 6000, "added line");
-      await b.until(`document.querySelector('[data-testid="wallet-balance"]').textContent !== ${JSON.stringify(before)}`, 6000, "balance changed");
-      await b.until(`document.querySelector("section#history").innerText.includes("Top-up")`, 6000, "history row");
-      await b.shot("13-topup");
-      return `${before.trim()} -> ${(await b.evaluate(`document.querySelector('[data-testid="wallet-balance"]').textContent`)).trim()}`;
-    }],
-    ["redeem a promo code", async () => {
-      await fill("section#promo input", "hello-parallax");
-      await b.click('section#promo button[type="submit"]');
-      await b.until(`document.querySelector("section#promo").innerText.includes("HELLO-PARALLAX")`, 6000, "promo line");
-    }],
-    ["a paid plan shows its renewal, a receipt, and can be cancelled and kept", async () => {
-      const r = await post("/api/billing/subscription", { planId: "plus", interval: "month" });
-      if (r.status !== 200) throw new Error(`plan change: ${r.status} ${JSON.stringify(r.body)}`);
-      await b.reload();
-      await b.until(has("Renews"), 10000, "renewal line");
-      await b.until(`!!document.querySelector('ul[aria-label="Receipts"] li')`, 8000, "a receipt");
-      await b.evaluate(`document.querySelector("section#receipts").scrollIntoView()`);
-      await b.sleep(300);
-      await b.shot("14a-receipts");
-      await b.evaluate(`window.scrollTo(0, 0)`);
-      await b.click('section[aria-label="Plan"] button', "Cancel plan");
-      await b.until(has("then Free"), 6000, "ends line");
-      await b.click('section[aria-label="Plan"] button', "Keep my plan");
-      await b.until(has("Renews"), 6000, "renews again");
-      await b.shot("14b-plan");
-    }],
-    ["invite page shows the link, the real numbers and the claim box", async () => {
-      await b.goto(`${base}/invite`);
-      await b.until(`document.querySelector('[data-testid="invite-link"]')?.value.includes("/join?ref=")`, 10000, "invite link");
-      const r = JSON.parse(await b.evaluate(`fetch("/api/account/referral").then((r) => r.text())`));
-      const each = String(r.creditsEach / 1000);
-      const t = await text();
-      if (!t.includes(each)) throw new Error(`no ${each} on the page`);
-      for (const want of ["You get", "They get", "Friends joined", "Have an invite code?"]) if (!t.includes(want)) throw new Error(`invite lacks "${want}"`);
-      await b.sleep(300);
-      await b.shot("14-invite");
-      await b.click("button", "Copy");
-      await b.until(has("Copied") + " || " + has("Copy did not work"), 3000, "copy outcome");
-      await noSideways();
-    }],
-    ["claiming a bad code shows why", async () => {
-      await fill("section#claim input", "NOPE0000");
-      await b.click('section#claim button[type="submit"]');
-      await b.until(`!!document.querySelector('section#claim [role="alert"]')`, 6000, "error");
-      await b.shot("15-claim-error");
     }],
     ["keyboard: Tab reaches the side list with a visible ring", async () => {
       await b.evaluate(`document.activeElement?.blur()`);

@@ -215,27 +215,12 @@ s, out = a.call("GET", "/api/notifications")
 check("prefs: muted kind makes no notice", s == 200 and all(n["data"].get("jobId") != muted_id for n in out["notices"]), str([n["body"] for n in out["notices"]]))
 a.call("PUT", "/api/notifications/preferences", {"kinds": {"generation_done": True}})
 
-# --- credits low ------------------------------------------------------------
+# --- credit notices are hidden: nothing is sold -----------------------------
 s, me = a.call("GET", "/api/auth/me")
-bal = me["balance"]
-spent = 0
-for _ in range(40):
-    if bal < 20000:
-        break
-    s, out = a.call("POST", "/api/jobs", {"modelId": "seedance-1-lite", "prompt": "spend", "count": 1})
-    if s != 200:
-        s, out = a.call("POST", "/api/jobs", {"modelId": "flux-schnell", "prompt": "spend", "count": 4})
-    if s != 200:
-        break
-    a.wait_jobs([j["id"] for j in out["jobs"]])
-    bal = out["balance"]
-check("balance brought under 20 credits", bal < 20000, f"balance={bal}")
 s, out = a.call("GET", "/api/notifications?kind=credits_low")
-check("credits low notice", s == 200 and len(out["notices"]) >= 1 and out["notices"][0]["link"] == "/wallet", str([n["title"] for n in out.get("notices", [])]))
-n_low = len(out["notices"])
-a.call("GET", "/api/notifications")
-s, out = a.call("GET", "/api/notifications?kind=credits_low")
-check("credits low is not repeated", len(out["notices"]) == n_low, f"{len(out['notices'])} vs {n_low}")
+check("no credit notice exists", s == 200 and len(out["notices"]) == 0, str([n["title"] for n in out.get("notices", [])]))
+s, out = a.call("GET", "/api/notifications/preferences")
+check("credit kinds are not offered as preferences", s == 200 and not any(p["kind"] in ("credits_low", "plan") for p in out["preferences"]), str(out)[:160])
 
 # --- live stream ------------------------------------------------------------
 st, ctype, lines, closed = a.stream("/api/notifications/stream?heartbeat=1&timeout=3", 8)

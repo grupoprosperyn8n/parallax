@@ -225,7 +225,7 @@ check("generate: same Idempotency-Key replays", s == 200 and h.get("Idempotent-R
 s, out = api(KEY_A, "POST", "/v1/generations", dict(draft, prompt="something else"), headers={"Idempotency-Key": idem})
 check("generate: reused key with another body is 422", s == 422 and err_code(out) == "idempotency_mismatch", f"{s}")
 s, bal2 = api(KEY_A, "GET", "/v1/balance")
-check("generate: credits held once", bal2["balance"] == bal0["balance"] - cost, f"{bal0['balance']} - {cost} -> {bal2['balance']}")
+check("generate: nothing is held, and the generation still reports its cost", bal2["balance"] == bal0["balance"] and cost > 0, f"{bal0['balance']} -> {bal2['balance']} cost={cost}")
 
 g = wait_generation(KEY_A, GEN)
 check("generate: succeeded with files", g.get("status") == "succeeded" and len(g.get("files", [])) >= 1, f"{g.get('status')} {g.get('error')}")

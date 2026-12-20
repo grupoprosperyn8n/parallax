@@ -69,12 +69,12 @@ try {
       await scrollTo("#audio-form [aria-expanded]");
       await b.shot("06-advanced");
     }],
-    ["typing a script counts characters and prices it", async () => {
+    ["typing a script counts characters", async () => {
       await b.click(script);
       await b.type("Welcome back. Tonight we walk the old harbour, one lamp at a time.");
       await b.until(`document.querySelector("#audio-form").innerText.includes("66 / 5,000")`, 3000, "the character count");
       const label = await b.evaluate(`[...document.querySelectorAll("button")].find((x) => (x.getAttribute("aria-label") || "").startsWith("Generate"))?.getAttribute("aria-label")`);
-      if (!/credits/.test(label ?? "")) throw new Error(`Generate says "${label}"`);
+      if (/credit/i.test(label ?? "")) throw new Error(`Generate still names credits: "${label}"`);
       await b.shot("07-typed");
       return label;
     }],

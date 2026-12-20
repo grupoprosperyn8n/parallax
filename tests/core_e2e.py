@@ -95,7 +95,7 @@ s, out = call("POST", "/api/jobs", {"modelId": "flux-schnell", "prompt": "a ligh
 jobs = out.get("jobs", [])
 check("image: queued", s == 200 and len(jobs) >= 1 and all(j["status"] == "queued" for j in jobs), f"{s} jobs={len(jobs)} {str(out)[:160] if s != 200 else ''}")
 held = sum(j["cost"] for j in jobs)
-check("image: credits held", out.get("balance") == start - held and held > 0, f"held={held} balance={out.get('balance')}")
+check("image: the quote still reports a cost, but nothing is held", out.get("balance") == start and held > 0, f"held={held} balance={out.get('balance')}")
 done = wait_jobs([j["id"] for j in jobs])
 assets = [a for j in done for a in j.get("assets", [])]
 check("image: succeeded", all(j["status"] == "succeeded" for j in done), str([(j.get("status"), j.get("error")) for j in done]))
@@ -106,15 +106,15 @@ if assets:
     s, hdrs, payload = call("GET", assets[0]["url"], headers={"Range": "bytes=0-99"}, raw=True)
     check("image: range request", s == 206 and len(payload) == 100, f"{s} {len(payload)}")
 s, me = call("GET", "/api/auth/me")
-check("image: charged exactly the hold", me["balance"] == start - held, f"balance={me['balance']}")
+check("image: nothing was charged", me["balance"] == start, f"balance={me['balance']}")
 after_image = me["balance"]
 
-# --- failure gives credits back ---------------------------------------------
+# --- a failure leaves the balance as it was ---------------------------------------------
 s, out = call("POST", "/api/jobs", {"modelId": "flux-schnell", "prompt": "this should [fail]"})
 done = wait_jobs([j["id"] for j in out.get("jobs", [])])
 check("failure: job failed with a message", bool(done) and all(j["status"] == "failed" and j["error"]["message"] for j in done), str([j.get("error") for j in done])[:160])
 s, me = call("GET", "/api/auth/me")
-check("failure: credits returned", me["balance"] == after_image, f"balance={me['balance']}")
+check("failure: the balance did not move", me["balance"] == after_image, f"balance={me['balance']}")
 
 # --- video ------------------------------------------------------------------
 s, out = call("POST", "/api/jobs", {"modelId": "seedance-1-lite", "prompt": "waves rolling in", "values": {"aspect": "9:16"}})
@@ -167,8 +167,6 @@ s, out = call("POST", "/api/jobs", {"modelId": "sora-2-pro", "prompt": "x"})
 check("validation: offline model", s == 409 and out["error"]["code"] == "model_unavailable", f"{s} {out.get('error', {}).get('message', '')[:80]}")
 s, out = call("POST", "/api/jobs", {"modelId": "hailuo-2.3-fast", "prompt": "x"})
 check("validation: missing required image", s == 400, f"{s} {out.get('error', {}).get('message')}")
-s, out = call("POST", "/api/jobs", {"modelId": "veo-3.1", "prompt": "x", "count": 4, "values": {"duration": 8}})
-check("validation: not enough credits", s == 402 and out["error"]["code"] == "insufficient_credits", f"{s} {out.get('error', {}).get('message')}")
 
 # --- concurrency limit and cancel -----------------------------------------------
 s, out = call("POST", "/api/jobs", {"modelId": "flux-schnell", "prompt": "one", "count": 4})
@@ -187,11 +185,11 @@ s, out = call("POST", "/api/jobs", {"modelId": "seedance-1-lite", "prompt": "to 
 cj = out.get("jobs", [{}])[0]
 s, d = call("DELETE", f"/api/jobs/{cj.get('id')}")
 s2, me = call("GET", "/api/auth/me")
-check("cancel: queued job canceled, credits back", (s == 200 and me["balance"] == before["balance"]) or s == 409, f"delete={s} balance {before['balance']} -> {me['balance']}")
+check("cancel: queued job canceled, balance unchanged", (s == 200 and me["balance"] == before["balance"]) or s == 409, f"delete={s} balance {before['balance']} -> {me['balance']}")
 if s == 409:
     wait_jobs([cj["id"]], 90)
 
-# --- lists, library, wallet -------------------------------------------------------
+# --- lists, library -------------------------------------------------------
 s, out = call("GET", "/api/jobs?limit=5")
 check("list: jobs newest first", s == 200 and len(out["jobs"]) == 5 and out["jobs"][0]["cursor"] > out["jobs"][-1]["cursor"], f"{s}")
 s, page2 = call("GET", f"/api/jobs?limit=5&before={out['jobs'][-1]['cursor']}")
@@ -210,9 +208,7 @@ if assets:
     s2, _, _ = call("GET", assets[0]["url"], raw=True)
     check("library: delete removes the file", s == 200 and s2 == 404, f"delete={s} file={s2}")
 s, w = call("GET", "/api/wallet")
-check("wallet: history", s == 200 and w["balance"] == me["balance"] and len(w["history"]) > 3, f"{s} balance={w.get('balance')} rows={len(w.get('history', []))} kinds={sorted(set(r['kind'] for r in w.get('history', [])))}")
-s, t = call("POST", "/api/wallet/topup", {"packId": "pack-100"})
-check("wallet: demo top-up", s == 200 and t["balance"] == w["balance"] + 100000, f"{s} {t.get('balance')}")
+check("wallet: the old route is gone", s == 404, f"{s}")
 
 # --- another member cannot see this one's things -----------------------------------
 other = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))

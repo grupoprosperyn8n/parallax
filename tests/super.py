@@ -176,11 +176,11 @@ card = wait_for(lambda: cards(A, cid, "approval", "pending"), 20)
 check("generate(ask): approval card shown", bool(card), "")
 if card:
     body = card[0]["body"]
-    check("generate(ask): card has model, prompt and price", body.get("modelId") and "red fox" in body.get("prompt", "") and body.get("price", 0) > 0, str(body)[:200])
+    check("generate(ask): card has model and prompt, and shows no price", body.get("modelId") and "red fox" in body.get("prompt", "") and "price" not in body and "priceLabel" not in body, str(body)[:200])
     _, jobs_mid = call(A, "GET", "/api/jobs")
     check("generate(ask): nothing spent while waiting", balance(A) == start_balance and len(jobs_mid["jobs"]) == len(jobs_before["jobs"]), "")
     s, out = call(A, "POST", f"/api/super/approvals/{body['approvalId']}", {"decision": "always"})
-    check("generate(ask): 'always' is not offered for credits", s == 400, f"{s}")
+    check("generate(ask): 'always' is not offered for generation", s == 400, f"{s}")
     s, out = call(B, "POST", f"/api/super/approvals/{body['approvalId']}", {"decision": "allow"})
     check("privacy: B cannot answer A's card", s == 404, f"{s}")
     s, out = call(A, "POST", f"/api/super/approvals/{body['approvalId']}", {"decision": "deny"})
@@ -193,14 +193,13 @@ if card:
 
 send(A, cid, "generate an image of a blue heron")
 card = wait_for(lambda: cards(A, cid, "approval", "pending"), 20)
-price = card[0]["body"]["price"] if card else 0
 if card:
     s, out = call(A, "POST", f"/api/super/approvals/{card[0]['body']['approvalId']}", {"decision": "allow"})
     check("generate(ask): allow accepted", s == 200, f"{s}")
 res = wait_for(lambda: [c for c in cards(A, cid, "result") if c["body"]["status"] == "succeeded"], 60)
 check("generate(ask): result card with file ids", res and len(res[0]["body"]["assetIds"]) >= 1 and res[0]["body"]["files"][0]["url"].startswith("/api/assets/"), str(res[0]["body"] if res else None)[:200])
 wait_for(lambda: idle(A, cid), 20)
-check("generate(ask): charged exactly the shown price", balance(A) == start_balance - price and price > 0, f"{start_balance} -> {balance(A)} price={price}")
+check("generate(ask): nothing is charged", balance(A) == start_balance, f"{start_balance} -> {balance(A)}")
 if res:
     s, j = call(A, "GET", f"/api/jobs/{res[0]['body']['jobIds'][0]}")
     check("generate: job carries the chat in meta", j.get("job", {}).get("surface") == "super" and j["job"]["meta"].get("superChatId") == cid, str(j.get("job", {}).get("meta")))
@@ -211,7 +210,7 @@ send(A, cid, "generate an image of a paper boat", mode="auto")
 res2 = wait_for(lambda: [c for c in cards(A, cid, "result") if "paper boat" in c["body"].get("prompt", "") and c["body"]["status"] == "succeeded"], 60)
 check("generate(auto): runs with no approval card", res2 and not cards(A, cid, "approval", "pending"), "")
 wait_for(lambda: idle(A, cid), 20)
-check("generate(auto): credits spent", balance(A) < before, f"{before} -> {balance(A)}")
+check("generate(auto): nothing is charged", balance(A) == before, f"{before} -> {balance(A)}")
 
 # --- computer ------------------------------------------------------------------
 s, comp = call(A, "GET", "/api/super/computer")
@@ -417,7 +416,7 @@ sc = wait_for(scheduled_chat, 50, 1)
 check("schedule: due run made its own chat", sc, "")
 if sc:
     pend = wait_for(lambda: cards(A, sc, "approval", "pending"), 20)
-    check("schedule: run asks before spending", pend and balance(A) == bal, f"balance {bal} -> {balance(A)}")
+    check("schedule: run asks before generating", pend and balance(A) == bal, f"balance {bal} -> {balance(A)}")
     call(A, "POST", f"/api/super/chats/{sc}/stop")
 s, out = call(A, "PATCH", f"/api/super/schedules/{sch.get('id')}", {"enabled": False})
 check("schedule: paused", s == 200 and out["schedule"]["enabled"] is False, f"{s}")

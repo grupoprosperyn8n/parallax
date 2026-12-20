@@ -122,8 +122,6 @@ check("price: soon app is 409", s == 409 and out["error"]["code"] == "app_unavai
 # --- a member with credits and a picture ---------------------------------------------------
 s, g = call("POST", "/api/auth/guest")
 check("guest account", s == 200, f"{s}")
-for _ in range(2):
-    call("POST", "/api/wallet/topup", {"packId": "pack-2000"})
 s, out = call("POST", "/api/jobs", {"modelId": "flux-schnell", "prompt": "a red bicycle", "count": 1})
 img = wait_jobs([j["id"] for j in out.get("jobs", [])])
 picture = img[0]["assets"][0]["id"] if img and img[0].get("assets") else None

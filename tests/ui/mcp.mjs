@@ -21,7 +21,7 @@ try {
   ok = await scenario(b, [
     ["open /mcp and see the hero", async () => {
       await open(`${base}/mcp`);
-      await b.until(`!!document.querySelector("h1") && document.querySelectorAll('ul[aria-label="Tools"] > li').length === 8`);
+      await b.until(`!!document.querySelector("h1") && document.querySelectorAll('ul[aria-label="Tools"] > li').length === 7`);
       await b.sleep(600);
       await b.shot("01-mcp");
       await b.shot("01b-mcp-full", { full: true });
@@ -68,7 +68,7 @@ try {
     }],
     ["tool search and filters", async () => {
       await b.click('input[type="search"]');
-      await b.type("get_balance");
+      await b.type("get_generation");
       await b.until(`document.querySelectorAll('ul[aria-label="Tools"] > li').length === 1`, 3000, "one tool");
       await b.click('button[aria-label="Clear search"]');
       await b.click("button[aria-pressed]", "Generate scope");

@@ -107,20 +107,17 @@ try {
       const after = JSON.parse(await b.evaluate(`fetch("/api/account/preferences").then((r) => r.text())`));
       if (after.preferences.notices.productNews !== false) throw new Error("productNews is still on");
     }],
-    ["open /guide and see real credit numbers", async () => {
+    ["open /guide", async () => {
       await b.goto(`${base}/guide`);
-      await b.until(`!!document.querySelector("h1") && !!document.querySelector("#credits")`, 20000, "the guide");
-      const text = await b.evaluate(`document.querySelector("#credits").innerText`);
-      for (const want of ["150", "60", "$0.05", "400", "1,200", "3,600"]) if (!text.includes(want)) throw new Error(`credits section lacks "${want}"`);
+      await b.until(`!!document.querySelector("h1") && !!document.querySelector("#studios")`, 20000, "the guide");
       await b.sleep(500);
       await b.shot("09-guide");
       await b.shot("09-guide-full", { full: true });
     }],
     ["guide: no sideways scroll", noSideways],
-    ["guide: every studio has a link and the balance shows", async () => {
+    ["guide: every studio has a link", async () => {
       const links = await b.evaluate(`[...document.querySelectorAll('#studios a')].map((a) => a.getAttribute("href")).join(",")`);
       for (const want of ["/image", "/video", "/audio", "/cinema", "/library", "/horizon"]) if (!links.split(",").includes(want)) throw new Error(`no link to ${want}: ${links}`);
-      await b.until(`document.querySelector("#credits").innerText.includes("Your balance")`, 5000, "the member's balance");
       return links;
     }],
     ["guide: the example prompt opens the Image studio with it", async () => {

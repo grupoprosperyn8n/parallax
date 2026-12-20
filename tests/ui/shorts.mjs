@@ -127,19 +127,6 @@ try {
       await b.key("Escape");
       await b.until(`!document.querySelector('${dialog}')`, 3000, "form closed");
     }],
-    ["with too few credits the form says so and offers credits", async () => {
-      await b.click("button", "Start generating");
-      await b.until(`!!document.querySelector('${dialog} textarea')`, 5000, "the form");
-      await b.click(`${dialog} button[type="submit"]`, "Generate");
-      await b.until(`document.querySelector('${dialog} [role="alert"]')?.innerText.includes("credits")`, 15000, "the credits message");
-      if (!(await b.evaluate(`!!document.querySelector('${dialog} [role="alert"] a')`))) throw new Error("no way to get credits");
-      await b.sleep(300);
-      await b.shot("11-no-credits");
-      const res = JSON.parse(await b.evaluate(`fetch("/api/wallet/topup", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ packId: "pack-500" }) }).then((r) => r.text())`));
-      await b.key("Escape");
-      await b.until(`!document.querySelector('${dialog}')`, 3000, "form closed");
-      return `demo top-up, balance ${res.balance}`;
-    }],
     ["a failed short shows why, and can be tried again", async () => {
       await b.click("button", "Start generating");
       await b.until(`!!document.querySelector('${dialog} textarea')`, 5000, "the form");

@@ -69,7 +69,6 @@ try {
     ["a signed-out visitor sees the form and Run asks to sign in", async () => {
       await b.goto(`${base}/apps/event-poster`);
       await b.until(`!!document.querySelector("form") && document.body.innerText.includes("Sign in to run")`, 15000, "sign-in run button");
-      await b.until(`/\\d credits/.test(document.querySelector("form > button")?.textContent ?? "")`, 10000, "price on the button");
       await b.shot("07-app-signed-out");
       await noSideways();
       await b.click("form > button", "Sign in to run");
@@ -102,7 +101,6 @@ try {
       await b.click("#field-title");
       await b.type("Night market");
       await b.click('[role="radio"]', "2");
-      await b.until(`/4\\.2|\\d credits/.test(document.querySelector("form > button").textContent)`, 5000, "price");
       const priced = await b.evaluate(`document.querySelector("form > button").textContent`);
       await b.click("form > button", "Run");
       await b.until(`document.querySelectorAll('${resultTiles}').length >= 2`, 15000, "pending tiles");
@@ -110,7 +108,7 @@ try {
       await b.until(`document.querySelectorAll('${resultTiles}[data-state="done"] img').length >= 2`, 60000, "two pictures");
       await b.sleep(600);
       await b.shot("11-done");
-      return priced.trim();
+      return priced.trim().slice(0, 40);
     }],
     ["the balance went down", async () => {
       const me = JSON.parse(await b.evaluate(`fetch("/api/auth/me").then((r) => r.text())`));

@@ -70,9 +70,7 @@ try {
       await b.click('button[aria-label^="Use this style"]', "hero shot");
       await b.until(`!!document.querySelector('button[aria-label="Style: Product hero shot"]')`, 3000, "the chip names the style");
       await b.until(`document.querySelector("textarea").value.length > 10`, 3000, "a starter script");
-      const price = await b.evaluate(`document.querySelector('[data-testid="ads-price"]').innerText`);
-      if (!/credits/.test(price)) throw new Error(`price shows "${price}"`);
-      return `price ${price}`;
+      if (await b.evaluate(`!!document.querySelector('[data-testid="ads-price"]')`)) throw new Error("a price is still shown");
     }],
     ["add a product with a picture", async () => {
       await b.click("button", "Product:");

@@ -489,19 +489,17 @@ try:
     hs = Fake.handshake or {}
     check("handshake: initialize, then the notification gets 202", hs and hs["init"]["json"]["result"]["protocolVersion"] == "2025-06-18" and hs["note"] == 202, str(hs.get("note")))
     names = {t["name"] for t in Fake.tools}
-    check("tools: generation, registry, library, memory and questions are offered", {"generate_media", "list_models", "get_model", "quote", "search_library", "get_asset", "remember", "recall", "ask_user"} <= names, str(sorted(names)))
+    check("tools: generation, registry, library, memory and questions are offered", {"generate_media", "list_models", "get_model", "search_library", "get_asset", "remember", "recall", "ask_user"} <= names, str(sorted(names)))
     check("tools: stand-in services are not offered", not any(n.startswith(("computer_", "app_")) or n in ("connect_app", "list_connectors") for n in names), str(sorted(names)))
     check("tools: every one requires the turn key", Fake.tools and all("turn" in t["inputSchema"].get("required", []) and "turn" in t["inputSchema"]["properties"] for t in Fake.tools), "")
 
     # --- generate, asking first ---
-    call("POST", "/api/wallet/topup", {"packId": "pack-500"})
     start = balance()
     send(cid, "generate an image of a red fox in snow")
     card = wait_for(lambda: cards(cid, "approval", "pending"), 20)
-    check("generate(ask): the member gets an approval card", card and "red fox" in card[0]["body"].get("prompt", "") and card[0]["body"].get("price", 0) > 0, str(card[0]["body"] if card else None)[:200])
+    check("generate(ask): the member gets an approval card", card and "red fox" in card[0]["body"].get("prompt", "") and "price" not in card[0]["body"], str(card[0]["body"] if card else None)[:200])
     check("generate(ask): nothing spent while it waits", balance() == start, "")
     time.sleep(16.5)  # long enough that the open tool call must be kept alive
-    price = card[0]["body"]["price"] if card else 0
     if card:
         s, out = call("POST", f"/api/super/approvals/{card[0]['body']['approvalId']}", {"decision": "allow"})
         check("generate(ask): allow accepted", s == 200, f"{s}")
@@ -509,7 +507,7 @@ try:
     rows = [r for r in latest(cid) if r["seq"] > reply[0]["seq"]]
     got = shape(rows)
     check("generate(ask): text, then the tool, then its cards, then text", got == ["user:generate an image of a red fox in snow", "assistant:Let me set that up.", "tool:generate_media:done", "card:approval:allowed", "card:result:succeeded", "assistant:Here it is."], str(got))
-    check("generate(ask): charged exactly the shown price", price > 0 and balance() == start - price, f"{start} -> {balance()} price={price}")
+    check("generate(ask): nothing is charged", balance() == start, f"{start} -> {balance()}")
     gen = [c for c in Fake.calls if c["tool"] == "generate_media"][-1]
     check("generate(ask): the long call was answered as a stream and kept alive", "text/event-stream" in gen["ctype"] and gen["working"] and gen["pings"] >= 1 and gen["seconds"] > 15, f"pings={gen['pings']} seconds={gen['seconds']:.1f}")
     check("generate(ask): the agent got the file ids back, not an error", gen["isError"] is False and "ast_" in gen["text"], gen["text"][:160])
