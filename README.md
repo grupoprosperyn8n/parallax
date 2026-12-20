@@ -3,7 +3,7 @@
 **An open-source AI image, video and audio studio, with an agent chat you can run on your own Hermes agent.**
 
 One web app: studios for pictures, video, voices and music, tools built on top of them, a
-community feed, a library, credits, an API for developers, and Supercomputer, an agent that
+community feed, a library, an API for developers, and Supercomputer, an agent that
 plans and makes things for you.
 
 ![The Parallax home page](docs/screenshots/home.png)
@@ -27,7 +27,7 @@ npm ci
 PARALLAX_DEMO_SEED=1 npm run dev
 ```
 
-Open http://localhost:3000. You can try it as a guest with a few credits. Signing up keeps
+Open http://localhost:3000. You can try it as a guest. Signing up keeps
 what you made as a guest.
 
 `PARALLAX_DEMO_SEED=1` fills a new install with four house accounts and about sixty published
@@ -39,10 +39,13 @@ out for an empty feed.
 
 Models are reached through one gateway, [treg.to](https://treg.to). Copy `.env.example` to
 `.env.local` and set `TREG_TOKEN`. The app then runs in live mode: 39 image, video, voice and
-music models, each with its own controls and an exact price shown before you press Generate.
+music models, each with its own controls.
 
-`TREG_DAILY_BUDGET_USD` stops paid requests once that much was spent in 24 hours. Keep it low
-while you try things out.
+`TREG_DAILY_BUDGET_USD` stops paid requests once that much was spent in 24 hours (10 when it is
+not set). Keep it low while you try things out. Nothing is sold in the app: there are no plans,
+prices or credits on screen, and a member is never blocked for lack of a balance. The credit
+ledger and the real cost of each job are still recorded; set `PARALLAX_CREDITS_ENFORCED=1` to
+bring the old block-and-hold behaviour back.
 
 ## Supercomputer, on a Hermes agent, on Orgo
 
@@ -55,8 +58,7 @@ Supercomputer is the agent chat at `/supercomputer`. It can run on three things:
 | **Hermes** | Your own [Hermes](https://github.com/NousResearch/hermes-agent) agent runs the conversation | A Hermes agent, for example on an [Orgo](https://www.orgo.ai) computer |
 
 With the Hermes engine, the agent does the thinking and Parallax gives it the studio's tools
-over MCP. When the agent wants a picture, the member gets an approval card with the price and
-pays with their own credits. The generation key never leaves Parallax.
+over MCP. When the agent wants a picture, the member gets an approval card with the request. The generation key never leaves Parallax.
 
 ![A chat running on a Hermes engine](docs/screenshots/supercomputer-hermes.png)
 
@@ -86,17 +88,15 @@ Two things to know before you start:
 | `/ads` | Product ad campaigns with rounds and winners |
 | `/canvas` | An open board for laying out pictures and notes (kept in the browser) |
 | `/horizon` | A preview of what comes next: long-form video from one brief |
-| `/guide` | How Parallax works: credits, studios and writing prompts |
+| `/guide` | How Parallax works: studios and writing prompts |
 | `/supercomputer` | An agent chat that can use a cloud computer and connected apps |
 | `/community`, `/u/<handle>`, `/contests` | Posts, profiles, likes, saves, comments, follows |
 | `/library` | Everything you made or uploaded, with folders and favourites |
-| `/pricing`, `/wallet`, `/settings`, `/notifications` | Plans, credits and your account |
+| `/settings`, `/notifications` | Your account |
 | `/developer`, `/mcp` | API keys, webhooks, usage, and the MCP server for agents |
 
 ## What is not real yet
 
-- **Payments.** There is no payment processor. The top-up button adds credits for free and
-  says so. Close it with `PARALLAX_DEMO_BILLING=off`.
 - **Supercomputer's live mode.** `SUPER_MODE=live` can start cloud computers and connect
   outside apps, and both can cost money. It has had far less testing than the studios.
 - **The Hermes engine against a real agent.** See above.
@@ -142,7 +142,7 @@ internet.
 ```bash
 npm run typecheck
 npm run lint
-npm run check:registry     # every model, every combination of controls, has an exact price
+npm run check:registry     # every model, every combination of controls, has an exact quote
 npm run build
 npm test
 ```
@@ -158,7 +158,7 @@ at phone size. To run a few: `python3 tests/run.py tests/core_e2e.py tests/ui/ho
 | Path | What it is |
 |---|---|
 | `src/app/` | Pages and API routes |
-| `src/server/` | Database, accounts, credits, jobs, the worker, files, the gateway |
+| `src/server/` | Database, accounts, the credit ledger, jobs, the worker, files, the gateway |
 | `src/registry/` | Every model: its controls, inputs, price and request |
 | `src/components/`, `src/ui/`, `src/content/` | Screens, shared controls, and all wording |
 | `migrations/` | The database tables, applied in order on first start |
