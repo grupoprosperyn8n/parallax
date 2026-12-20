@@ -29,16 +29,18 @@ function fromEnv(): Buffer | null {
   return Buffer.from(hkdfSync("sha256", raw, "parallax-secrets-v1", "master", 32));
 }
 
+const filePath = () => path.join(dataDir(), FILE);
+
+function readFile(): Buffer {
+  const bytes = fs.readFileSync(filePath());
+  if (bytes.length !== 32) throw new Error(`${FILE} is damaged (expected 32 bytes).`);
+  return bytes;
+}
+
 /** Creates the file without ever letting a reader see it half written, and without a race between processes. */
-function fromFile(): Buffer {
-  const file = path.join(dataDir(), FILE);
+function createFile(): Buffer {
+  const file = filePath();
   fs.mkdirSync(path.dirname(file), { recursive: true });
-  const read = () => {
-    const bytes = fs.readFileSync(file);
-    if (bytes.length !== 32) throw new Error(`${FILE} is damaged (expected 32 bytes).`);
-    return bytes;
-  };
-  if (fs.existsSync(file)) return read();
   const tmp = `${file}.${process.pid}.${randomBytes(4).toString("hex")}.tmp`;
   fs.writeFileSync(tmp, randomBytes(32), { mode: 0o600, flag: "wx" });
   try {
@@ -54,19 +56,37 @@ function fromFile(): Buffer {
   } finally {
     fs.rmSync(tmp, { force: true });
   }
-  return read();
+  return readFile();
 }
 
-function master(): Buffer {
-  return (holder.__parallaxMaster ??= fromEnv() ?? fromFile());
+/**
+ * Reading never creates the file: if it is missing or damaged while saved keys exist, those keys
+ * cannot be opened and the members paste them again. Only saving a new key (`create`) starts a
+ * fresh file, and a damaged one is moved aside first, never overwritten.
+ */
+function master(create: boolean): Buffer {
+  if (holder.__parallaxMaster) return holder.__parallaxMaster;
+  const fromEnvironment = fromEnv();
+  if (fromEnvironment) return (holder.__parallaxMaster = fromEnvironment);
+  const file = filePath();
+  if (fs.existsSync(file)) {
+    try {
+      return (holder.__parallaxMaster = readFile());
+    } catch (err) {
+      if (!create) throw err;
+      fs.renameSync(file, `${file}.damaged-${Date.now()}`);
+    }
+  } else if (!create) {
+    throw new Error(`${FILE} is missing`);
+  }
+  return (holder.__parallaxMaster = createFile());
 }
 
-/** The member and the provider are both part of what the seal vouches for. */
 const aad = (userId: string, scope: string) => Buffer.from(`parallax:secret:v1:${scope}:${userId}`);
 
 export function seal(userId: string, scope: string, plain: string): string {
   const iv = randomBytes(12);
-  const cipher = createCipheriv("aes-256-gcm", master(), iv);
+  const cipher = createCipheriv("aes-256-gcm", master(true), iv);
   cipher.setAAD(aad(userId, scope));
   const body = Buffer.concat([cipher.update(plain, "utf8"), cipher.final()]);
   return "v1." + Buffer.concat([iv, cipher.getAuthTag(), body]).toString("base64url");
@@ -77,7 +97,7 @@ export function open(userId: string, scope: string, sealed: string): string {
   if (!sealed.startsWith("v1.")) throw new Error("unknown secret format");
   const raw = Buffer.from(sealed.slice(3), "base64url");
   if (raw.length < 29) throw new Error("secret too short");
-  const decipher = createDecipheriv("aes-256-gcm", master(), raw.subarray(0, 12));
+  const decipher = createDecipheriv("aes-256-gcm", master(false), raw.subarray(0, 12));
   decipher.setAAD(aad(userId, scope));
   decipher.setAuthTag(raw.subarray(12, 28));
   return Buffer.concat([decipher.update(raw.subarray(28)), decipher.final()]).toString("utf8");
