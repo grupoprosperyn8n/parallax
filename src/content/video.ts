@@ -67,7 +67,7 @@ export const videoCopy = {
     queued: "En cola",
     running: "Creándolo",
     failed: "Este no salió bien.",
-    refunded: "Los créditos volvieron a tu saldo.",
+    refunded: "Podés probar de nuevo.",
     retry: "Probar de nuevo",
     cancel: "Cancelar",
   },

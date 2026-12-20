@@ -57,7 +57,7 @@ function KeyStep() {
       <p className="text-sm leading-5 text-[#FFFFFF80]">{connect.step1Body}</p>
       <ButtonLink href={href} variant="white" size="sm" className="self-start">
         <KeyRound className="size-4" strokeWidth={1.5} aria-hidden />
-        {member || loading ? connect.step1Cta : "Create a free account"}
+        {member || loading ? connect.step1Cta : "Crear una cuenta"}
       </ButtonLink>
     </div>
   );

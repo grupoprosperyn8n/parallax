@@ -22,7 +22,6 @@ import {
 } from "react";
 import { VendorGlyph } from "@/components/brand/logo";
 import { AssetThumb, ControlField } from "@/components/studio";
-import { formatCredits } from "@/config/economy";
 import { routes } from "@/content/site";
 import { videoCopy as t } from "@/content/video";
 import type { Studio } from "@/lib/studio";
@@ -570,7 +569,6 @@ function GenerateBar({
   onSignIn: () => void;
   onGenerate: () => void;
 }) {
-  const price = studio.quote ? formatCredits(studio.quote.millicredits) : null;
   const label = signedOut ? t.signIn : t.generate;
   return (
     <button
@@ -578,31 +576,14 @@ function GenerateBar({
       disabled={studio.busy}
       data-generate
       aria-disabled={studio.blocker ? true : undefined}
-      aria-label={price && !signedOut ? `${label}, ${price} credits` : label}
+      aria-label={label}
       onClick={() => (signedOut ? onSignIn() : onGenerate())}
       className="flex h-12 w-full shrink-0 items-start justify-center gap-2 overflow-clip rounded-xl bg-brand bg-[radial-gradient(circle_farthest-corner_at_50%_50%,#EFFE17_40%,#D1FE17_100%)] pt-[11px] [box-shadow:#0000006E_0px_-3px_0px_inset] transition-[filter] duration-150 hover:brightness-105 active:brightness-90 disabled:cursor-progress"
     >
       <span className="text-sm leading-5 font-semibold text-ink">{label}</span>
-      {signedOut ? null : (
-        <span className="flex h-5 items-center gap-[2px] text-sm leading-5 font-medium text-ink/70">
-          {studio.busy ? (
-            <LoaderCircle
-              className="size-4 animate-spin"
-              strokeWidth={2}
-              aria-hidden
-            />
-          ) : price ? (
-            <>
-              <Sparkles
-                className="size-3 fill-current"
-                strokeWidth={1.5}
-                aria-hidden
-              />
-              {price}
-            </>
-          ) : null}
-        </span>
-      )}
+      {studio.busy && !signedOut ? (
+        <LoaderCircle className="size-4 animate-spin text-ink/70" strokeWidth={2} aria-hidden />
+      ) : null}
     </button>
   );
 }
@@ -612,7 +593,6 @@ function Problem({ studio }: { studio: Studio }) {
   const needsAccount =
     studio.errorCode === "account_required" ||
     studio.errorCode === "unauthorized";
-  const needsCredits = studio.errorCode === "insufficient_credits";
   return (
     <div
       role="alert"
@@ -626,10 +606,6 @@ function Problem({ studio }: { studio: Studio }) {
           size="xs"
         >
           {t.createAccount}
-        </ButtonLink>
-      ) : needsCredits ? (
-        <ButtonLink href={routes.pricing} variant="lime" size="xs">
-          Get credits
         </ButtonLink>
       ) : null}
       <button

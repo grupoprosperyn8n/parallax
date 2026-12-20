@@ -28,8 +28,8 @@ export const horizonCopy = {
     on: "Te enterás primero",
     onHint: "Las novedades del producto están activadas. Podés desactivarlas cuando quieras en la configuración.",
     turnOff: "Desactivar",
-    guestHint: "Creá una cuenta gratis así sabemos a dónde mandarte las novedades.",
-    signedOutHint: "Iniciá sesión o creá una cuenta gratis para recibir las novedades.",
+    guestHint: "Creá una cuenta así sabemos a dónde mandarte las novedades.",
+    signedOutHint: "Iniciá sesión o creá una cuenta para recibir las novedades.",
     retry: "Intentá de nuevo",
   },
 
@@ -102,7 +102,7 @@ export const horizonCopy = {
       "Voces, música y subtítulos",
       "La película terminada en tu biblioteca",
     ],
-    note: "Los planes pueden cambiar antes del lanzamiento. Todavía no hay fecha.",
+    note: "Todo esto puede cambiar antes del lanzamiento. Todavía no hay fecha.",
     today: { label: "Mientras tanto, hacé planos en Video", href: routes.video },
   },
 } as const;
@@ -110,39 +110,15 @@ export const horizonCopy = {
 export const guideCopy = {
   meta: {
     title: "Guía",
-    description: `Cómo funciona ${brand.name}: créditos, estudios y cómo escribir prompts.`,
+    description: `Cómo funciona ${brand.name}: estudios y cómo escribir prompts.`,
   },
   eyebrow: "Guía",
   title: `Cómo funciona ${brand.name}`,
-  lead: "Créditos, estudios y prompts, en unos dos minutos.",
+  lead: "Estudios y prompts, en unos dos minutos.",
   nav: [
-    { id: "credits", label: "Créditos" },
     { id: "studios", label: "Estudios" },
     { id: "prompts", label: "Prompts" },
   ],
-  credits: {
-    title: "Cómo funcionan los créditos",
-    lead: "Cada generación cuesta créditos. Ves el precio en el botón Generar antes de presionarlo.",
-    facts: {
-      signup: "créditos al crear una cuenta gratis",
-      guest: "créditos para probar sin cuenta",
-      value: "es lo que vale un crédito",
-      batch: "resultados como máximo por cada vez que tocás Generar",
-    },
-    rules: [
-      "Los créditos se retienen cuando arranca un trabajo y se cobran solo cuando sale bien.",
-      "Un trabajo que falla no cuesta nada: la retención se devuelve.",
-      "Si un modelo devuelve menos resultados, o cuesta menos de lo cotizado, la diferencia vuelve.",
-      "Eliminar un trabajo terminado no devuelve sus créditos.",
-    ],
-    plansTitle: "Créditos por mes según el plan",
-    perMonth: "por mes",
-    concurrent: (n: number) => `${n} trabajos a la vez`,
-    pricing: { label: "Ver planes", href: routes.pricing },
-    balanceLabel: "Tu saldo",
-    signedOut: "Creá una cuenta gratis para recibir tus créditos iniciales.",
-    join: "Crear cuenta",
-  },
   studios: {
     title: "Qué hace cada estudio",
     open: "Abrir",

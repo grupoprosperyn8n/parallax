@@ -25,7 +25,7 @@ export const hero = {
   secondary: "¿Cómo conectarlo?",
 };
 
-export type ToolGroup = "models" | "generations" | "files" | "account";
+export type ToolGroup = "models" | "generations" | "files";
 export type Scope = "read" | "generate";
 
 export interface ToolInfo {
@@ -69,7 +69,7 @@ export const tools: ToolInfo[] = [
     group: "generations",
     args: "modelId, prompt?, values?, inputs?, count?",
     returns: "la cotización",
-    description: "El precio exacto antes de que corra nada, y si tu saldo lo cubre. No se encola nada.",
+    description: "La cotización exacta de un borrador antes de que corra nada. No se encola nada.",
     example: { modelId: "flux-schnell", prompt: "un faro con niebla", count: 1 },
   },
   {
@@ -79,7 +79,7 @@ export const tools: ToolInfo[] = [
     group: "generations",
     args: "modelId, prompt?, values?, inputs?, count?",
     returns: "{ generations }",
-    description: "Encola el trabajo por el mismo camino que el estudio. Mismos precios, mismos límites, mismos resultados.",
+    description: "Encola el trabajo por el mismo camino que el estudio. Mismos límites, mismos resultados.",
     example: { modelId: "flux-schnell", prompt: "un faro con niebla" },
   },
   {
@@ -112,16 +112,6 @@ export const tools: ToolInfo[] = [
     description: "Tus archivos generados y subidos, para que el agente pueda reusar uno como referencia.",
     example: { kind: "image", limit: 10 },
   },
-  {
-    name: "get_balance",
-    title: "Consultar el saldo",
-    scope: "read",
-    group: "account",
-    args: "ninguno",
-    returns: "{ balance, credits, plan }",
-    description: "Los créditos que quedan y el plan, para que el agente frene antes de quedarse sin saldo.",
-    example: {},
-  },
 ];
 
 export const toolGroups: { id: ToolGroup | "all"; label: string }[] = [
@@ -129,7 +119,6 @@ export const toolGroups: { id: ToolGroup | "all"; label: string }[] = [
   { id: "models", label: "Modelos" },
   { id: "generations", label: "Generaciones" },
   { id: "files", label: "Archivos" },
-  { id: "account", label: "Cuenta" },
 ];
 
 export const scopeFilters: { id: Scope; label: string }[] = [
@@ -140,7 +129,6 @@ export const scopeFilters: { id: Scope; label: string }[] = [
 export const toolsSection = {
   title: "Las herramientas que recibe tu agente",
   search: "Buscar herramientas",
-  spendsBadge: "Créditos",
   copy: "Copiar llamada",
   copied: "Copiado",
   more: "Referencia",
@@ -150,7 +138,7 @@ export const toolsSection = {
   clear: "Limpiar búsqueda",
 };
 
-export type IdeaKind = "image" | "video" | "audio" | "account";
+export type IdeaKind = "image" | "video" | "audio";
 
 /** Example asks to give an agent. Each card copies its prompt. */
 export const ideas: { id: string; title: string; kind: IdeaKind; tools: [string, string]; prompt: string }[] = [
@@ -160,13 +148,6 @@ export const ideas: { id: string; title: string; kind: IdeaKind; tools: [string,
     kind: "image",
     tools: ["list_models", "generate"],
     prompt: `Usá ${brand.name} para hacer seis cuadros en 16:9 que cuenten una historia corta sobre un farero.`,
-  },
-  {
-    id: "price-first",
-    title: "Cotizar un lote antes de mandarlo",
-    kind: "image",
-    tools: ["quote", "generate"],
-    prompt: `Cotizá cuatro imágenes cuadradas de una taza de cerámica en ${brand.name} y después mandalas solo si cuestan menos de 5 créditos.`,
   },
   {
     id: "teaser",
@@ -189,13 +170,6 @@ export const ideas: { id: string; title: string; kind: IdeaKind; tools: [string,
     tools: ["list_models", "get_generation"],
     prompt: `Hacé un loop de música tranquila de 30 segundos para un nivel de bosque con ${brand.name} y esperá a que termine.`,
   },
-  {
-    id: "budget",
-    title: "Informar cuánto queda para gastar",
-    kind: "account",
-    tools: ["get_balance", "list_generations"],
-    prompt: `Decime mi saldo de ${brand.name} y listá lo que sigue en curso.`,
-  },
 ];
 
 export const ideaTabs: { id: IdeaKind | "all"; label: string }[] = [
@@ -203,7 +177,6 @@ export const ideaTabs: { id: IdeaKind | "all"; label: string }[] = [
   { id: "image", label: "Imagen" },
   { id: "video", label: "Video" },
   { id: "audio", label: "Audio" },
-  { id: "account", label: "Cuenta" },
 ];
 
 export const ideasSection = {
@@ -257,7 +230,7 @@ export function snippetFor(client: ClientId, url: string, key = connect.keyPlace
         '    headers={"Authorization": f"Bearer {os.environ[\'PARALLAX_KEY\']}",',
         '             "MCP-Protocol-Version": "2025-11-25"},',
         '    json={"jsonrpc": "2.0", "id": 1, "method": "tools/call",',
-        '          "params": {"name": "get_balance", "arguments": {}}})',
+        '          "params": {"name": "list_models", "arguments": {}}})',
         'print(r.json()["result"]["structuredContent"])',
       ].join("\n");
     case "other":
@@ -282,12 +255,12 @@ export const dev = {
   ] as const,
   signedOut: {
     title: `Construí con ${brand.name}`,
-    body: "Creá claves de API, seguí cada llamada que hacen tu código y tus agentes, y recibí un webhook cuando termina una generación. Entrá con una cuenta gratis para empezar.",
+    body: "Creá claves de API, seguí cada llamada que hacen tu código y tus agentes, y recibí un webhook cuando termina una generación. Entrá con una cuenta para empezar.",
     cta: "Crear cuenta",
     login: "Entrar",
-    guest: "Estás usando una cuenta de invitado. Creá una cuenta gratis para hacer claves de API y webhooks.",
+    guest: "Estás usando una cuenta de invitado. Creá una cuenta para hacer claves de API y webhooks.",
     points: [
-      "API REST para modelos, precios, generaciones y archivos",
+      "API REST para modelos, generaciones y archivos",
       "Servidor MCP para agentes de IA, con las mismas claves",
       "Webhooks firmados con reintentos y registro de entregas",
     ],
@@ -299,7 +272,7 @@ export const dev = {
     name: "Nombre",
     namePlaceholder: "Clave sin nombre",
     scopes: "Permisos",
-    scopeHelp: { read: "Leer modelos, precios, generaciones, archivos y saldo.", generate: "Iniciar y cancelar generaciones y subir archivos." },
+    scopeHelp: { read: "Leer modelos, generaciones y archivos.", generate: "Iniciar y cancelar generaciones y subir archivos." },
     expiry: "Vencimiento",
     empty: "Todavía no hay claves. Creá una para llamar a la API o conectar un agente.",
     secretTitle: "Copiá tu clave nueva ahora",
@@ -325,10 +298,9 @@ export const dev = {
     last24: "Últimas 24 horas",
     requests: "Pedidos",
     errors: "Errores",
-    credits: "Créditos retenidos",
     empty: "Todavía no hay llamadas. Las llamadas hechas con tus claves aparecen acá.",
     more: "Ver más",
-    cols: ["Hora", "Clave", "Método", "Ruta", "Estado", "Créditos"],
+    cols: ["Hora", "Clave", "Método", "Ruta", "Estado"],
   },
   hooks: {
     title: "Webhooks",

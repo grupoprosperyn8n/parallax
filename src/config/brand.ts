@@ -6,7 +6,7 @@ export const brand = {
   name: "Parallax",
   tagline: "Un estudio para cada modelo generativo.",
   description:
-    "Un estudio creativo de código abierto. Elegí un modelo, armá la toma y mirá el precio antes de apretar Generar.",
+    "Un estudio creativo de código abierto. Elegí un modelo, armá la toma y apretá Generar.",
   /** Shown in the footer and the About dialog. */
   repoUrl: "",
   creditName: "crédito",

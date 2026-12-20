@@ -1,32 +1,14 @@
 "use client";
 
-import {
-  ChevronRight,
-  ImagePlus,
-  Mountain,
-  Sparkles,
-  Shirt,
-  User,
-  X,
-} from "lucide-react";
+import { ChevronRight, ImagePlus, Mountain, Shirt, User, X } from "lucide-react";
 import { useRef, useState, type DragEvent, type ReactNode } from "react";
 import { LoginDialog } from "@/components/entry/login-dialog";
-import { formatCredits } from "@/config/economy";
 import { remixCopy, remixModes, type RemixModeId } from "@/content/remix";
 import { routes } from "@/content/site";
 import type { Asset } from "@/lib/api";
 import type { Studio } from "@/lib/studio";
 import { enabledOptions, type MediaSlot } from "@/registry";
-import {
-  ButtonLink,
-  MenuItem,
-  MenuLabel,
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-  Spinner,
-  cn,
-} from "@/ui";
+import { MenuItem, MenuLabel, Popover, PopoverContent, PopoverTrigger, Spinner, cn } from "@/ui";
 import type { Failure } from "./use-remix";
 
 const copy = remixCopy;
@@ -276,7 +258,6 @@ function Problem({
 }) {
   const [join, setJoin] = useState(false);
   const needsAccount = failure.status === 401 || failure.status === 403;
-  const needsCredits = failure.code === "insufficient_credits";
   return (
     <div
       role="alert"
@@ -299,11 +280,6 @@ function Problem({
             next={routes.remix}
           />
         </>
-      ) : null}
-      {needsCredits ? (
-        <ButtonLink href={routes.pricing} variant="tint" size="xs">
-          Get credits
-        </ButtonLink>
       ) : null}
       <button
         type="button"
@@ -539,11 +515,6 @@ export function RemixForm({
             type="submit"
             disabled={busy}
             aria-disabled={blocked || undefined}
-            aria-label={
-              studio.quote
-                ? `${copy.generate}, ${formatCredits(studio.quote.millicredits)} créditos`
-                : copy.generate
-            }
             className={cn(
               "flex h-12 w-full items-start justify-center rounded-xl bg-brand bg-[radial-gradient(circle_farthest-corner_at_50%_50%,#EFFE17_40%,#D1FE17_100%)] pt-[11px] text-sm leading-5 font-semibold text-ink [box-shadow:#0000006E_0px_-3px_0px_inset] transition-[filter,opacity] duration-150 hover:brightness-105 active:brightness-95",
               busy && "cursor-progress",
@@ -552,19 +523,6 @@ export function RemixForm({
             <span className="flex h-5 items-center gap-2">
               {busy ? <Spinner label="Enviando" /> : null}
               {copy.generate}
-              {studio.quote ? (
-                <span
-                  aria-hidden
-                  className="flex items-center gap-[2px] text-xs font-medium opacity-70"
-                >
-                  <Sparkles
-                    className="size-3 fill-current"
-                    strokeWidth={1.5}
-                    aria-hidden
-                  />
-                  {formatCredits(studio.quote.millicredits)}
-                </span>
-              ) : null}
             </span>
           </button>
         </div>

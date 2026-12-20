@@ -150,7 +150,7 @@ export const library = {
     publishField: "Título",
     publishNote: "Tu archivo se vuelve público y aparece en el feed de la comunidad.",
     publishGo: "Publicar",
-    publishMember: "Para publicar necesitás una cuenta gratis.",
+    publishMember: "Para publicar necesitás una cuenta.",
     prev: "Archivo anterior",
     next: "Archivo siguiente",
     copy: "Copiar la indicación",
@@ -160,7 +160,7 @@ export const library = {
     title: "Tu biblioteca",
     body: "Cada imagen, video y sonido que crees o subas se guarda acá, ordenado por fecha, con carpetas, favoritos y elementos reutilizables.",
     cta: "Iniciar sesión",
-    join: "Crear una cuenta gratis",
+    join: "Crear una cuenta",
   },
   guest: {
     note: "Estás usando una cuenta de invitado. Creá una cuenta para guardar estos archivos.",

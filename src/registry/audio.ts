@@ -102,7 +102,7 @@ function geminiSpeech(id: string, model: string, endpoint: string, name: string,
     name,
     vendor: "Google",
     tagline,
-    badges: ["Precio fijo"],
+    badges: ["Duración fija"],
     status: "available",
     surfaces: ["speech"],
     prompt: { ...SCRIPT, maxLength: 3000 },
@@ -142,7 +142,7 @@ const fishSpeech: ModelDef = {
   kind: "audio",
   name: "Fish S2.1 Pro",
   vendor: "Fish Audio",
-  tagline: "Lecturas naturales y conversacionales, con precio por byte.",
+  tagline: "Lecturas naturales y conversacionales, según el largo del guion.",
   status: "available",
   surfaces: ["speech"],
   prompt: SCRIPT,
@@ -182,7 +182,7 @@ function lyria(id: string, model: string, endpoint: string, name: string, taglin
     vendor: "Google",
     tagline,
     featured,
-    badges: ["Precio fijo"],
+    badges: ["Duración fija"],
     status: "available",
     surfaces: ["music"],
     prompt: { required: true, maxLength: 2000, label: "Describí la pista", placeholder: "Género, clima, instrumentos, tempo." },
@@ -208,7 +208,7 @@ function lyria(id: string, model: string, endpoint: string, name: string, taglin
 
 export const speechModels: ModelDef[] = [
   minimaxSpeech("minimax-speech-2.8-hd", "speech-2.8-hd", "minimax.voice-gen.speech-2-8-hd", "Speech 2.8 HD", "Voces con calidad de estudio y control de emoción.", true),
-  minimaxSpeech("minimax-speech-2.8-turbo", "speech-2.8-turbo", "minimax.voice-gen.speech-2-8-turbo", "Speech 2.8 Turbo", "Las mismas voces, más rápido y más baratas.", false),
+  minimaxSpeech("minimax-speech-2.8-turbo", "speech-2.8-turbo", "minimax.voice-gen.speech-2-8-turbo", "Speech 2.8 Turbo", "Las mismas voces, más rápido y más livianas.", false),
   geminiSpeech("gemini-tts", "gemini-3.8-flash-tts", "google-ai.voice-gen.gemini-3-8-flash-tts", "Gemini 3.8 TTS", "Treinta voces que dirigís con palabras simples."),
   geminiSpeech("gemini-tts-lite", "gemini-3.8-flash-lite-tts", "google-ai.voice-gen.gemini-3-8-flash-lite-tts", "Gemini 3.8 TTS Lite", "El modelo de voz Gemini más liviano."),
   fishSpeech,
@@ -216,5 +216,5 @@ export const speechModels: ModelDef[] = [
 
 export const musicModels: ModelDef[] = [
   lyria("lyria-3.5", "lyria-3.5", "google-ai.music-gen.lyria-3-5", "Lyria 3.5", "Canciones completas, con o sin voces.", true, 45),
-  lyria("lyria-3-clip", "lyria-3-clip-preview", "google-ai.music-gen.lyria-3-clip", "Lyria 3 Clip", "Cortinas y loops cortos a mitad de precio.", false, 25),
+  lyria("lyria-3-clip", "lyria-3-clip-preview", "google-ai.music-gen.lyria-3-clip", "Lyria 3 Clip", "Cortinas y loops cortos, más livianos.", false, 25),
 ];

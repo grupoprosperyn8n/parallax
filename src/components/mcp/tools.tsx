@@ -1,6 +1,6 @@
 "use client";
 
-import { BookOpen, Box, Coins, Copy, Check, Eye, FolderOpen, Layers, Search, Sparkles, Wallet, X, type LucideIcon } from "lucide-react";
+import { BookOpen, Box, Copy, Check, Eye, FolderOpen, Layers, Search, Sparkles, X, type LucideIcon } from "lucide-react";
 import { useState } from "react";
 import { scopeFilters, toolCallBody, toolGroups, tools, toolsSection, type Scope, type ToolGroup, type ToolInfo } from "@/content/mcp";
 import { routes } from "@/content/site";
@@ -8,7 +8,7 @@ import Link from "next/link";
 import { Artwork, cn } from "@/ui";
 import { useCopy } from "./copy";
 
-const groupIcon: Record<ToolGroup | "all", LucideIcon> = { all: Layers, models: Box, generations: Sparkles, files: FolderOpen, account: Wallet };
+const groupIcon: Record<ToolGroup | "all", LucideIcon> = { all: Layers, models: Box, generations: Sparkles, files: FolderOpen };
 const scopeIcon: Record<Scope, LucideIcon> = { read: Eye, generate: Sparkles };
 
 type Filter = ToolGroup | "all" | `scope:${Scope}`;
@@ -133,12 +133,6 @@ function ToolRow({ tool }: { tool: ToolInfo }) {
             <div className="flex flex-col gap-[6px]">
               <h3 className="flex items-center gap-2 text-xl leading-6 font-semibold tracking-[-0.02em] text-text-primary">
                 {tool.title}
-                {tool.scope === "generate" ? (
-                  <span className="inline-flex h-4 items-center gap-[2px] rounded-sm bg-[#364418] px-1 text-2xs leading-4 font-semibold tracking-normal text-brand">
-                    <Coins className="size-2.5" strokeWidth={2} aria-hidden />
-                    {toolsSection.spendsBadge}
-                  </span>
-                ) : null}
               </h3>
               <p className="max-w-[489px] text-sm leading-5 text-[#FFFFFF80]">{tool.description}</p>
             </div>

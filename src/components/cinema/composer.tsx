@@ -1,24 +1,9 @@
 "use client";
 
-import {
-  AtSign,
-  ChevronRight,
-  Clock,
-  Film,
-  Focus,
-  ImageIcon,
-  LoaderCircle,
-  Minus,
-  Plus,
-  RectangleHorizontal,
-  Sparkles,
-  Video,
-  Volume2,
-  VolumeX,
-} from "lucide-react";
+import { AtSign, ChevronRight, Clock, Film, Focus, ImageIcon, LoaderCircle, Minus, Plus, RectangleHorizontal, Video, Volume2, VolumeX } from "lucide-react";
 import { useRef, useState, type ReactNode } from "react";
 import { VendorGlyph } from "@/components/brand/logo";
-import { formatCredits, MAX_BATCH } from "@/config/economy";
+import { MAX_BATCH } from "@/config/economy";
 import { cinema } from "@/content/cinema";
 import { Artwork, MenuItem, MenuLabel, Popover, PopoverContent, PopoverTrigger, cn } from "@/ui";
 import { CastPicker } from "./cast";
@@ -335,31 +320,21 @@ function Toolbar() {
 }
 
 function GenerateButton({ onGenerate }: { onGenerate: () => void }) {
-  const { busy, price: millicredits } = useCinema();
-  const price = millicredits === null ? null : formatCredits(millicredits);
+  const { busy } = useCinema();
   return (
     <button
       type="button"
       disabled={busy}
       onClick={onGenerate}
-      aria-label={price ? `${c.generate}, ${price} ${cinema.account.credits}` : c.generate}
-      className="relative flex h-12 w-full shrink-0 justify-center overflow-clip rounded-xl bg-brand pt-[7px] shadow-lime-deep transition-[filter] duration-150 hover:brightness-105 active:brightness-90 disabled:cursor-progress sm:h-20 sm:w-[128px] sm:pt-[22px]"
+      aria-label={c.generate}
+      className="relative flex h-12 w-full shrink-0 justify-center overflow-clip rounded-xl bg-brand pt-[7px] shadow-lime-deep transition-[filter] duration-150 hover:brightness-105 active:brightness-90 disabled:cursor-progress sm:h-20 sm:w-[128px] sm:items-center sm:pt-0"
     >
       <span aria-hidden className="pointer-events-none absolute inset-0 overflow-clip rounded-[14px] border-b-[3px] border-b-[#D9D9D90A]">
         <span className="absolute top-[36px] left-[37px] h-[136px] w-[78px] rotate-[102.79deg] rounded-[50%] bg-brand-glow mix-blend-plus-lighter blur-[41.5px]" />
       </span>
-      <span className="relative flex flex-col items-center">
+      <span className="relative flex items-center gap-2">
         <span className="font-display text-xs leading-[18px] font-bold text-ink uppercase">{c.generate}</span>
-        <span className="flex h-4 items-center gap-[2px] font-display text-xs leading-4 font-medium text-ink">
-          {busy ? (
-            <LoaderCircle className="size-3 animate-spin" strokeWidth={2} aria-hidden />
-          ) : (
-            <>
-              <Sparkles className="size-4 fill-current" strokeWidth={1.5} aria-hidden />
-              {price ?? "–"}
-            </>
-          )}
-        </span>
+        {busy ? <LoaderCircle className="size-3 animate-spin text-ink" strokeWidth={2} aria-hidden /> : null}
       </span>
     </button>
   );

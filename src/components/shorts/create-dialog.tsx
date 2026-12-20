@@ -1,11 +1,10 @@
 "use client";
 
-import { Clock, Sparkles, X } from "lucide-react";
+import { Clock, X } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { LoginDialog } from "@/components/entry/login-dialog";
 import { AspectGlyph, AttachedStrip, ControlField, CountChip, ModelPicker, PromptField, ReferenceChip } from "@/components/studio";
-import { formatCredits } from "@/config/economy";
 import { SHORT_ASPECT, shortsCopy } from "@/content/shorts";
 import { routes } from "@/content/site";
 import { useSession } from "@/lib/session";
@@ -36,7 +35,6 @@ export function CreateDialog({
   const { user, member } = useSession();
   const [join, setJoin] = useState(false);
   const rest = [...studio.controls.main, ...studio.controls.advanced].filter((c) => c.id !== "aspect" && c.id !== "duration");
-  const price = studio.quote ? formatCredits(studio.quote.millicredits) : null;
   const needsAccount = shorts.errorCode === "unauthorized" || shorts.errorCode === "forbidden";
 
   async function submit() {
@@ -125,11 +123,6 @@ export function CreateDialog({
             {shorts.error ? (
               <div role="alert" className="flex items-start gap-3 rounded-xl bg-[#FF6B6B1A] px-4 py-3 text-sm leading-5 text-danger">
                 <span className="min-w-0 flex-1">{shorts.error}</span>
-                {shorts.errorCode === "insufficient_credits" ? (
-                  <Link href={routes.pricing} className="shrink-0 font-semibold text-brand hover:underline">
-                    {copy.topUp}
-                  </Link>
-                ) : null}
                 {needsAccount ? (
                   <button type="button" onClick={() => setJoin(true)} className="shrink-0 font-semibold text-brand hover:underline">
                     {copy.join}
@@ -155,11 +148,7 @@ export function CreateDialog({
               </p>
             ) : null}
 
-            <div className="flex items-center justify-between gap-4">
-              <span className="flex min-w-0 items-center gap-1 text-sm leading-5 text-text-secondary">
-                <Sparkles className="size-4 shrink-0" strokeWidth={1.5} aria-hidden />
-                <span className="truncate">{price ? copy.cost(price) : copy.noPrice}</span>
-              </span>
+            <div className="flex items-center justify-end gap-4">
               <button type="submit" disabled={shorts.busy} className={cn(LIME_BUTTON, "w-[142px] shrink-0 disabled:cursor-progress")}>
                 {shorts.busy ? <Spinner /> : copy.generate}
               </button>

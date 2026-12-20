@@ -11,7 +11,7 @@ export const REMIX_SURFACE = "remix";
  * picture (it has a `start` slot). Standard is the cheaper one, Pro the higher-fidelity one.
  */
 export const remixModes = [
-  { id: "standard", label: "Estándar", modelId: "wan-3", hint: "Rápido y más económico" },
+  { id: "standard", label: "Estándar", modelId: "wan-3", hint: "Rápido y más liviano" },
   { id: "pro", label: "Pro", modelId: "wan-3-prime", hint: "Más detalle" },
 ] as const;
 
@@ -59,7 +59,7 @@ export const remixCopy = {
     createAccount: "Crear cuenta",
     making: "Creándolo",
     waiting: "En cola",
-    failedNote: "Los créditos volvieron a tu saldo.",
+    failedNote: "Podés probar de nuevo.",
     retry: "Probar de nuevo",
     open: "Abrir",
   },

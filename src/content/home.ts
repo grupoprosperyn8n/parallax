@@ -17,7 +17,7 @@ export interface HomeSlide {
 
 /** The hero carousel. Each slide points at one of Parallax's own studios or pages. */
 export const heroSlides: HomeSlide[] = [
-  { id: "image", title: `${brand.name} Imagen`, sub: "Todos los modelos de imagen en un solo compositor, con el precio a la vista.", href: routes.image, art: "home/slide-image" },
+  { id: "image", title: `${brand.name} Imagen`, sub: "Todos los modelos de imagen en un solo compositor.", href: routes.image, art: "home/slide-image" },
   { id: "video", title: `${brand.name} Video`, sub: "Convertí una línea de texto o una imagen fija en un plano en movimiento.", href: routes.video, art: "home/slide-video" },
   { id: "cinema", title: "Estudio de Cine", sub: "Planeá la escena, armá la cámara y a rodar.", href: routes.cinema, art: "home/slide-cinema" },
   { id: "remix", title: `${brand.name} Remix`, sub: "Subís un archivo y sacás todas las versiones que quieras.", href: routes.remix, art: "home/slide-remix" },
@@ -31,27 +31,15 @@ export const carouselWords = {
   goTo: (n: number, of: number) => `Diapositiva ${n} de ${of}`,
 };
 
-/** The launch offer card. The code, end time and link come from `promo` in site.ts. */
-export const promoCard = {
-  timerLabel: "La oferta termina en",
-  lineOne: "Semana de lanzamiento",
-  lineTwo: "100 créditos gratis",
-  body: (code: string) =>
-    `Creá tu cuenta gratis e ingresá el código ${code} para sumar 100 créditos en cualquier estudio: imágenes, video, voces y música.`,
-  /** The same offer, said to someone who already has an account. */
-  memberBody: (code: string) =>
-    `Ingresá el código ${code} en tu billetera para sumar 100 créditos en cualquier estudio: imágenes, video, voces y música.`,
-  sticker: (code: string) => ["Usá el código", code],
-  /** Shown instead once the offer is over. */
-  after: {
-    lineOne: "Empezá gratis",
-    lineTwo: "Sin tarjeta",
-    body: "Creá una cuenta en segundos y probá todos los estudios. Mirá el precio de cada generación antes de presionar Generar.",
-    cta: "Creá tu cuenta gratis",
-    /** For someone who already has an account. */
-    memberBody: "Todos los estudios están abiertos para vos. Mirá el precio de cada generación antes de presionar Generar.",
-    memberCta: "Empezá a crear",
-  },
+/** The pink card beside the studio tiles: an invitation to start making things. */
+export const startCard = {
+  lineOne: "Empezá a crear",
+  lineTwo: "Imagen, video y audio",
+  body: "Escribí lo que imaginás y elegí un estudio: imágenes, video, voces y música en un solo lugar.",
+  cta: "Creá tu cuenta",
+  /** For someone who already has an account. */
+  memberBody: "Todos los estudios están abiertos para vos: imágenes, video, voces y música.",
+  memberCta: "Empezá a crear",
 };
 
 export interface FeatureTile {
@@ -226,9 +214,6 @@ export const moreFeatures = {
     { label: "API", href: routes.developer },
     { label: "Guía", href: routes.guide },
     { label: "Novedades", href: routes.whatsNew },
-    { label: "Precios", href: routes.pricing },
-    { label: "Empresas", href: routes.enterprise },
-    { label: "Invitá a tus amigos", href: routes.invite },
   ],
 };
 
@@ -281,11 +266,11 @@ export const exploreWords = {
   },
   followingSignedOut: {
     line: "Iniciá sesión para ver los trabajos nuevos de los miembros que seguís.",
-    cta: "Creá tu cuenta gratis",
+    cta: "Creá tu cuenta",
   },
   followingEmpty: {
     line: "Nadie de los que seguís compartió nada todavía. Buscá miembros que te gusten en Tendencias.",
     cta: "Ver las tendencias",
   },
-  signInToLike: "Creá una cuenta gratis para dar me gusta y guardar trabajos.",
+  signInToLike: "Creá una cuenta para dar me gusta y guardar trabajos.",
 };

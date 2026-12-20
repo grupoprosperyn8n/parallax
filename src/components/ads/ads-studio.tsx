@@ -64,10 +64,6 @@ export function AdsStudio() {
 
   const product = products.find((p) => p.id === productId) ?? null;
   const chosen = formats.filter((f) => formatIds.includes(f.id));
-  const price = chosen.length
-    ? { total: chosen.reduce((sum, f) => sum + (f.pricePerAd ?? 0), 0) * variations, approx: chosen.some((f) => f.spoken) }
-    : null;
-
 
   const show = (error: unknown) => {
     const e = error instanceof ApiError ? error : null;
@@ -238,7 +234,6 @@ export function AdsStudio() {
     presenter,
     variations,
     setVariations,
-    price,
     busy,
     drafting,
     onGenerate: () => void generate(),

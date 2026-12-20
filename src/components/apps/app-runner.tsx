@@ -7,7 +7,6 @@ import useSWR from "swr";
 import { LoginDialog } from "@/components/entry/login-dialog";
 import { appCopy, appsCopy } from "@/content/apps";
 import { routes } from "@/content/site";
-import { formatCredits } from "@/config/economy";
 import { api, ApiError, errorMessage, fetcher, type Asset, type Job } from "@/lib/api";
 import { useNow } from "@/lib/browser";
 import { refreshSession, setBalance, useSession } from "@/lib/session";
@@ -149,7 +148,7 @@ export function AppRunner({ id }: { id: string }) {
   const [values, setValues] = useState<Values>({});
   const [files, setFiles] = useState<Record<string, Asset[]>>({});
   const [count, setCount] = useState(1);
-  const [price, setPrice] = useState<Price | null>(null);
+  const [, setPrice] = useState<Price | null>(null);
   const [priceProblem, setPriceProblem] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<{ message: string; member?: boolean } | null>(null);
@@ -171,7 +170,7 @@ export function AppRunner({ id }: { id: string }) {
 
   const available = app?.status === "available";
 
-  // The live price: asked again shortly after each change.
+  // Checks the form as filled, shortly after each change, so a problem shows before Run.
   const priceBody = useMemo(
     () => JSON.stringify({ fields, values, inputs: Object.fromEntries(Object.entries(files).map(([k, v]) => [k, v.length])), count }),
     [fields, values, files, count],
@@ -381,7 +380,6 @@ export function AppRunner({ id }: { id: string }) {
             >
               {busy ? <Spinner label={appCopy.running} /> : <Play className="size-3 fill-current" strokeWidth={1.5} aria-hidden />}
               {runLabel}
-              {available && price ? <span className="font-mono text-xs leading-4 text-[#131517B3]">· {formatCredits(price.millicredits)} {appCopy.credits}</span> : null}
             </button>
             {signedOut && available ? <p className="text-xs leading-4 text-text-secondary">{appCopy.signInBody}</p> : null}
             {!signedOut && missingInputs.length > 0 && available ? (

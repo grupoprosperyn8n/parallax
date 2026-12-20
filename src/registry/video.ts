@@ -100,15 +100,15 @@ const routerModels: ModelDef[] = [
   }),
   routerVideo({
     id: "veo-3.1-fast", slug: "google/veo-3.1-fast", endpoint: "openrouter.x.google-veo-3-1-fast",
-    name: "Veo 3.1 Fast", vendor: "Google", tagline: "Casi todo el look de Veo, a una fracción del precio.",
+    name: "Veo 3.1 Fast", vendor: "Google", tagline: "Casi todo el look de Veo, en versión rápida.",
     badges: ["4K", "Sonido"],
     durations: [4, 6, 8], defaultDuration: 8, resolutions: ["720p", "1080p", "4K"], defaultResolution: "720p",
     aspects: WIDE_TALL, frames: "both", sound: true, eta: 90,
   }),
   routerVideo({
     id: "veo-3.1-lite", slug: "google/veo-3.1-lite", endpoint: "openrouter.x.google-veo-3-1-lite",
-    name: "Veo 3.1 Lite", vendor: "Google", tagline: "La forma más económica de bocetar una toma con sonido.",
-    badges: ["Económico", "Sonido"],
+    name: "Veo 3.1 Lite", vendor: "Google", tagline: "La forma más ligera de bocetar una toma con sonido.",
+    badges: ["Ligero", "Sonido"],
     durations: [4, 6, 8], defaultDuration: 4, resolutions: ["720p", "1080p"], defaultResolution: "720p",
     aspects: WIDE_TALL, frames: "both", sound: true, eta: 70,
   }),
@@ -128,7 +128,7 @@ const routerModels: ModelDef[] = [
   }),
   routerVideo({
     id: "kling-3-std", slug: "kwaivgi/kling-v3.0-std", endpoint: "openrouter.x.kwaivgi-kling-v3-0-std",
-    name: "Kling 3.0 Standard", vendor: "Kuaishou", tagline: "El movimiento de Kling a un precio menor.",
+    name: "Kling 3.0 Standard", vendor: "Kuaishou", tagline: "El movimiento de Kling, en versión estándar.",
     badges: ["Sound"],
     durations: { min: 3, max: 15 }, defaultDuration: 5, resolutions: ["720p"], defaultResolution: "720p",
     aspects: WIDE_TALL_SQUARE, frames: "both", sound: true, eta: 120,
@@ -156,7 +156,7 @@ const routerModels: ModelDef[] = [
   }),
   routerVideo({
     id: "wan-2.7", slug: "alibaba/wan-2.7", endpoint: "openrouter.x.alibaba-wan-2-7",
-    name: "Wan 2.7", vendor: "Alibaba", tagline: "Un todoterreno confiable, un solo precio en cualquier tamaño.",
+    name: "Wan 2.7", vendor: "Alibaba", tagline: "Un todoterreno confiable, en cualquier tamaño.",
     badges: ["Sound"],
     durations: { min: 2, max: 10 }, defaultDuration: 5, resolutions: ["720p", "1080p"], defaultResolution: "1080p",
     aspects: FIVE, frames: "both", sound: true, eta: 110,
@@ -218,8 +218,8 @@ const seedance1Lite: ModelDef = {
   kind: "video",
   name: "Seedance 1 Lite",
   vendor: "ByteDance",
-  tagline: "Bocetos mudos muy económicos, hasta 1080p.",
-  badges: ["Budget"],
+  tagline: "Bocetos mudos muy ligeros, hasta 1080p.",
+  badges: ["Ligero"],
   status: "available",
   surfaces: ["video"],
   prompt: PROMPT,
@@ -356,8 +356,8 @@ const minimaxModels: ModelDef[] = [
   h3({ id: "minimax-h3", model: "MiniMax-H3", name: "Hailuo H3", tagline: "El modelo más nuevo de MiniMax, nítido hasta 2K.", badges: ["2K"], sizes: ["768P", "2K"], defaultSize: "768P", minSeconds: 4 }),
   h3({ id: "minimax-h3-max", model: "MiniMax-H3-Max", name: "Hailuo H3 Max", tagline: "El Hailuo más capaz, ajustado para movimiento y física.", sizes: ["480P", "768P"], defaultSize: "768P", minSeconds: 5 }),
   hailuo({ id: "hailuo-2.3", model: "MiniMax-Hailuo-2.3", name: "Hailuo 2.3", tagline: "Personajes expresivos y movimiento estilizado.", text: true, draft: false }),
-  hailuo({ id: "hailuo-2.3-fast", model: "MiniMax-Hailuo-2.3-Fast", name: "Hailuo 2.3 Fast", tagline: "Anima un fotograma inicial rápido y económico.", badges: ["Fast"], text: false, draft: false }),
-  hailuo({ id: "hailuo-02", model: "MiniMax-Hailuo-02", name: "Hailuo 02", tagline: "Física sólida, con un tamaño borrador de 512p económico.", badges: ["Budget"], text: true, draft: true }),
+  hailuo({ id: "hailuo-2.3-fast", model: "MiniMax-Hailuo-2.3-Fast", name: "Hailuo 2.3 Fast", tagline: "Anima un fotograma inicial rápido y liviano.", badges: ["Fast"], text: false, draft: false }),
+  hailuo({ id: "hailuo-02", model: "MiniMax-Hailuo-02", name: "Hailuo 02", tagline: "Física sólida, con un tamaño borrador de 512p liviano.", badges: ["Ligero"], text: true, draft: true }),
 ];
 
 /* -------------------------------------------------------------------------- */

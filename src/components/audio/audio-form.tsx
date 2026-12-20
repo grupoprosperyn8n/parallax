@@ -1,26 +1,24 @@
 "use client";
 
-import { ChevronRight, CircleAlert, LoaderCircle, SlidersHorizontal, Sparkles, X } from "lucide-react";
+import { ChevronRight, CircleAlert, LoaderCircle, SlidersHorizontal, X } from "lucide-react";
 import { useState } from "react";
 import { LoginDialog } from "@/components/entry/login-dialog";
-import { formatCredits } from "@/config/economy";
 import { audioCopy, audioTabs, type AudioSurface } from "@/content/audio";
 import { routes } from "@/content/site";
 import type { Studio } from "@/lib/studio";
 import { cn } from "@/ui";
 import { BatchRow, ControlRow, ModelRow, ScriptBox } from "./form-parts";
 
-const NEEDS_ACCOUNT = new Set(["insufficient_credits", "unauthorized", "forbidden", "members_only", "guest_limit"]);
+const NEEDS_ACCOUNT = new Set(["unauthorized", "forbidden", "members_only", "guest_limit"]);
 
-/** The 56px lime Generate bar at the foot of the panel, with the live price beside the word. */
+/** The 56px lime Generate bar at the foot of the panel, with a spinner beside the word while it works. */
 function GenerateBar({ studio }: { studio: Studio }) {
-  const price = studio.quote ? formatCredits(studio.quote.millicredits) : null;
   return (
     <button
       type="button"
       disabled={studio.busy}
       aria-disabled={studio.blocker ? true : undefined}
-      aria-label={price ? `${audioCopy.generate}, ${price} créditos` : audioCopy.generate}
+      aria-label={audioCopy.generate}
       onClick={() => void studio.generate()}
       className="relative flex h-14 w-full shrink-0 items-center justify-center gap-2 overflow-clip rounded-xl bg-brand bg-linear-to-b from-[#FFFF1400] to-[#FFFF14] [box-shadow:#00000026_0px_32px_24px,#00000040_0px_6px_4px] transition-[filter] duration-150 hover:brightness-105 active:brightness-90 disabled:cursor-progress"
     >
@@ -28,11 +26,6 @@ function GenerateBar({ studio }: { studio: Studio }) {
       <span className="flex items-center gap-1 text-lg leading-6 font-semibold text-[#1B1B1B] tabular-nums">
         {studio.busy ? (
           <LoaderCircle className="size-4 animate-spin" strokeWidth={2} aria-hidden />
-        ) : price ? (
-          <>
-            <Sparkles className="size-4 fill-current" strokeWidth={1.5} aria-hidden />
-            {price}
-          </>
         ) : null}
       </span>
       <span aria-hidden className="pointer-events-none absolute inset-0 rounded-xl [box-shadow:#829B19_0px_-3px_0px_inset]" />

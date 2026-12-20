@@ -61,7 +61,6 @@ export const ads = {
     upload: "Subir una foto",
     uploading: "Subiendo…",
     none: "Ninguno",
-    perAd: "por aviso",
     loading: "Cargando…",
   },
 
@@ -111,7 +110,7 @@ export const ads = {
     inLine: "En cola",
     making: "Haciendo tu aviso",
     failed: "Este no salió bien.",
-    refunded: "Los créditos volvieron a tu saldo.",
+    refunded: "Podés probar de nuevo.",
     of: (i: number, n: number) => `${i} de ${n}`,
     badge: "Estudio de avisos",
     win: "Marcar como ganador",
@@ -129,7 +128,7 @@ export const ads = {
     title: "Cómo funciona",
     steps: [
       { title: "Agregá un producto", body: "Ponele un nombre, una línea sobre qué es y unas fotos. Las imágenes guían cada aviso." },
-      { title: "Elegí un estilo", body: "Cada estilo es una receta fija: una toma principal, un clip corto, un presentador que habla o un spot de voz. El precio se sabe antes de empezar." },
+      { title: "Elegí un estilo", body: "Cada estilo es una receta fija: una toma principal, un clip corto, un presentador que habla o un spot de voz." },
       { title: "Escribí el guion", body: "Poné tus propias palabras, o dejá que escribamos un guion inicial con los datos de tu producto. Los estilos con voz lo leen en voz alta." },
       { title: "Hacelo", body: "Presioná el botón lima. Tus avisos aparecen en pantalla a medida que terminan. Hacé una variante de los que te gusten." },
     ],

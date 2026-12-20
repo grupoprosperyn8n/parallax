@@ -32,8 +32,6 @@ export const loginCopy = {
   /** Shown to a guest who has already made something. */
   guestKeep: "Si creás una cuenta, conservás todo lo que hiciste como invitado.",
   guestLose: "Si iniciás sesión en otra cuenta, tu trabajo de invitado queda atrás.",
-  /** Shown to everyone else on the join side. */
-  joinPerk: "Las cuentas nuevas arrancan con créditos gratis",
   smallPrint: `Al continuar, aceptás los términos de ${brand.name} y confirmás que tenés al menos 18 años.`,
   signedInAs: (name: string) => `Tenés la sesión iniciada como ${name}.`,
   pageDone: "Continuar",
@@ -88,7 +86,7 @@ export const notifyCopy = {
     { id: "all", label: "Todo", kinds: null, unread: false },
     { id: "unread", label: "Sin leer", kinds: null, unread: true },
     { id: "activity", label: "Generaciones", kinds: "generation_done,generation_failed", unread: false },
-    { id: "account", label: "Cuenta", kinds: "credits_low,plan,system", unread: false },
+    { id: "account", label: "Cuenta", kinds: "system", unread: false },
     { id: "social", label: "Social", kinds: "like,comment,follow", unread: false },
     { id: "news", label: "Novedades", kinds: "announcement", unread: false },
   ],
@@ -110,7 +108,7 @@ export const notifyCopy = {
   locked: "Siempre activo",
   groups: { activity: "Generaciones", account: "Cuenta", social: "Social", news: "Novedades" } as Record<string, string>,
   signedOutTitle: "Iniciá sesión para ver tus notificaciones",
-  signedOutBody: "Cuando termina una generación o te quedan pocos créditos, te vas a enterar acá.",
+  signedOutBody: "Cuando termina una generación, te vas a enterar acá.",
   signIn: "Iniciar sesión",
   join: "Crear cuenta",
   whatsNew: "Novedades",

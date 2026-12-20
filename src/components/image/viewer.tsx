@@ -4,7 +4,6 @@ import { Check, ChevronLeft, ChevronRight, Copy, Download, Heart, ImagePlus, Sen
 import { useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 import { VendorGlyph } from "@/components/brand/logo";
 import { LoginDialog } from "@/components/entry/login-dialog";
-import { formatCredits } from "@/config/economy";
 import { imageCopy } from "@/content/image";
 import { routes } from "@/content/site";
 import { api, errorMessage, type Asset, type Job } from "@/lib/api";
@@ -328,10 +327,6 @@ function ShotView({
               <dd className="text-text-primary tabular-nums">{`${asset.width} × ${asset.height}`}</dd>
             </div>
           ) : null}
-          <div className={row}>
-            <dt className="text-text-secondary">{v.cost}</dt>
-            <dd className="text-text-primary">{v.costFor(formatCredits(job.cost), job.assets.length)}</dd>
-          </div>
           <div className={row}>
             <dt className="text-text-secondary">{v.made}</dt>
             <dd className="text-text-primary">{dateFormat.format(job.finishedAt ?? job.createdAt)}</dd>

@@ -2,7 +2,6 @@
 
 import { ArrowUp, Boxes, Layers, Package, Palette, Plus, Shapes, UserRound, WandSparkles } from "lucide-react";
 import { useState, type ComponentProps, type RefObject } from "react";
-import { formatCredits } from "@/config/economy";
 import { ads } from "@/content/ads";
 import { MenuItem, MenuLabel, Popover, PopoverContent, PopoverTrigger, Spinner, cn } from "@/ui";
 import type { AdFormat, ImageRef, Product } from "./data";
@@ -35,8 +34,6 @@ export interface ComposerState {
   presenter: ImageRef | null;
   variations: number;
   setVariations: (n: number) => void;
-  /** Live price in millicredits, or null when nothing is chosen. `approx` when a talking style's price depends on the script. */
-  price: { total: number; approx: boolean } | null;
   busy: boolean;
   drafting: boolean;
   onGenerate: () => void;
@@ -67,7 +64,7 @@ function StylePicker({ s }: { s: ComposerState }) {
             disabled={!f.available}
             onClick={() => s.toggleFormat(f.id)}
             icon={<Layers className="size-4 text-text-secondary" strokeWidth={1.5} aria-hidden />}
-            hint={f.available ? (f.pricePerAd !== null ? `${formatCredits(f.pricePerAd)} ${ads.pickers.perAd}` : null) : ads.pickers.offline}
+            hint={f.available ? null : ads.pickers.offline}
           >
             {f.name}
           </MenuItem>
@@ -192,7 +189,7 @@ function AddMenu({ s }: { s: ComposerState }) {
 }
 
 /**
- * The script box with its chips: Style, Product and Avatar on the left; versions, the price,
+ * The script box with its chips: Style, Product and Avatar on the left; versions,
  * the script writer and the lime send button on the right.
  */
 export function AdsComposer({ s, textRef }: { s: ComposerState; textRef: RefObject<HTMLTextAreaElement | null> }) {
@@ -245,9 +242,6 @@ export function AdsComposer({ s, textRef }: { s: ComposerState; textRef: RefObje
           </div>
           <div className="ml-auto flex items-center gap-1">
             <VariationsPicker s={s} />
-            <span className="flex h-6 items-center px-[6px] text-xs leading-4 font-medium text-text-secondary" aria-live="polite" data-testid="ads-price">
-              {s.price ? `${s.price.approx ? "≈" : ""}${formatCredits(s.price.total)} créditos` : "—"}
-            </span>
             <button
               type="button"
               onClick={s.onDraftScript}

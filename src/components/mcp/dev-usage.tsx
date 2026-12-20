@@ -3,7 +3,6 @@
 import { useState } from "react";
 import useSWR from "swr";
 import useSWRInfinite from "swr/infinite";
-import { formatCredits } from "@/config/economy";
 import { dev } from "@/content/mcp";
 import { errorMessage, fetcher } from "@/lib/api";
 import { Button, cn } from "@/ui";
@@ -37,7 +36,7 @@ export function UsagePanel() {
 
   const rows = data?.flatMap((p) => p.requests) ?? [];
   const totals = data?.[0]?.last24h ?? [];
-  const sum = totals.reduce((a, r) => ({ requests: a.requests + r.requests, errors: a.errors + r.errors, credits: a.credits + r.credits }), { requests: 0, errors: 0, credits: 0 });
+  const sum = totals.reduce((a, r) => ({ requests: a.requests + r.requests, errors: a.errors + r.errors }), { requests: 0, errors: 0 });
   const more = !!data && (data.at(-1)?.requests.length ?? 0) >= PAGE;
   const loadingMore = isValidating && size > (data?.length ?? 0);
 
@@ -67,11 +66,10 @@ export function UsagePanel() {
         </label>
       }
     >
-      <div className="grid grid-cols-3 gap-2">
+      <div className="grid grid-cols-2 gap-2">
         {[
           [t.requests, data ? String(sum.requests) : "–"],
           [t.errors, data ? String(sum.errors) : "–"],
-          [t.credits, data ? formatCredits(sum.credits) : "–"],
         ].map(([label, value]) => (
           <div key={label} className="flex min-w-0 flex-col gap-1 rounded-2xl border border-border-subtle bg-surface-primary p-4">
             <span className="truncate text-xs leading-4 text-text-secondary">
@@ -108,7 +106,6 @@ export function UsagePanel() {
                   <td className="px-4 py-2 font-mono text-xs text-text-nav">{r.method}</td>
                   <td className="max-w-[280px] truncate px-4 py-2 font-mono text-xs text-text-primary">{r.route}</td>
                   <td className={cn("px-4 py-2 font-mono text-xs", r.status >= 400 ? "text-danger" : "text-brand")}>{r.status}</td>
-                  <td className="px-4 py-2 font-mono text-xs text-text-nav">{r.credits ? formatCredits(r.credits) : "–"}</td>
                 </tr>
               ))}
             </tbody>

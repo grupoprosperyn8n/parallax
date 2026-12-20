@@ -48,10 +48,8 @@ export const cinema = {
     close: "Ocultar esta tarjeta",
   },
   account: {
-    pricing: "Precios",
     login: "Iniciar sesión",
     join: "Crear cuenta",
-    credits: "créditos",
     guestNote: "Invitado",
   },
   posters: {
@@ -152,7 +150,6 @@ export const cinema = {
     batchTitle: "Crear todas las imágenes fijas faltantes",
     batchBody: (count: number) => `${count} ${count === 1 ? "toma no tiene" : "tomas no tienen"} imagen fija todavía.`,
     batchNothing: "Todas las tomas ya tienen imagen fija.",
-    batchCost: "Total",
     batchStart: "Empezar",
     batchStop: "Detener",
     batchProgress: (done: number, total: number) => `Imágenes fijas ${done} de ${total}`,

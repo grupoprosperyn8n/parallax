@@ -1,14 +1,14 @@
 "use client";
 
-import { Check, Clapperboard, Image as ImageIcon, Music, Wallet, Wrench, type LucideIcon } from "lucide-react";
+import { Check, Clapperboard, Image as ImageIcon, Music, Wrench, type LucideIcon } from "lucide-react";
 import { useState } from "react";
 import { LogoMark } from "@/components/brand/logo";
 import { ideaTabs, ideas, ideasSection, type IdeaKind } from "@/content/mcp";
 import { Artwork, cn } from "@/ui";
 import { useCopy } from "./copy";
 
-const kindIcon: Record<IdeaKind, LucideIcon> = { image: ImageIcon, video: Clapperboard, audio: Music, account: Wallet };
-const kindLabel: Record<IdeaKind, string> = { image: "Image", video: "Video", audio: "Audio", account: "Account" };
+const kindIcon: Record<IdeaKind, LucideIcon> = { image: ImageIcon, video: Clapperboard, audio: Music };
+const kindLabel: Record<IdeaKind, string> = { image: "Image", video: "Video", audio: "Audio" };
 
 /** "Things to ask with Parallax": the 3 × 2 grid of example asks. A card copies its prompt. */
 export function Ideas() {

@@ -2,7 +2,6 @@
 
 import { Download, Heart, RotateCcw, Trash2 } from "lucide-react";
 import { useState } from "react";
-import { formatCredits } from "@/config/economy";
 import { shortsCopy } from "@/content/shorts";
 import type { Asset, Job } from "@/lib/api";
 import { Dialog, DialogContent, cn } from "@/ui";
@@ -77,10 +76,6 @@ export function Viewer({
                   <div className="flex flex-col gap-1">
                     <dt className="text-xs leading-4 text-text-tab">{copy.made}</dt>
                     <dd className="text-text-primary">{MADE.format(job.finishedAt ?? job.createdAt)}</dd>
-                  </div>
-                  <div className="flex flex-col gap-1">
-                    <dt className="text-xs leading-4 text-text-tab">{copy.cost}</dt>
-                    <dd className="text-text-primary">{copy.credits(formatCredits(job.cost))}</dd>
                   </div>
                 </div>
               </dl>

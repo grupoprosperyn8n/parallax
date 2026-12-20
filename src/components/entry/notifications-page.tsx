@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertTriangle, Bell, CheckCheck, CheckCircle2, Coins, Heart, Lock, Megaphone, MessageCircle, ShieldCheck, Sparkles, Trash2, UserPlus, Crown, Circle, type LucideIcon } from "lucide-react";
+import { AlertTriangle, Bell, CheckCheck, CheckCircle2, Heart, Lock, Megaphone, MessageCircle, ShieldCheck, Sparkles, Trash2, UserPlus, Circle, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
@@ -45,8 +45,6 @@ interface Preference {
 const kindIcon: Record<string, LucideIcon> = {
   generation_done: CheckCircle2,
   generation_failed: AlertTriangle,
-  credits_low: Coins,
-  plan: Crown,
   like: Heart,
   comment: MessageCircle,
   follow: UserPlus,
