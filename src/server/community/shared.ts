@@ -15,7 +15,7 @@ export const DAY = 86_400_000;
 
 /** Guest accounts may like, save and hide, but anything others read under their name needs a full account. */
 export function requireAccount(user: User, doing: string) {
-  if (user.isGuest) throw new ApiError(403, "account_required", `Creá una cuenta gratis para ${doing}.`);
+  if (user.isGuest) throw new ApiError(403, "account_required", `Creá una cuenta para ${doing}.`);
 }
 
 /**
@@ -117,6 +117,6 @@ export function decodeCursor(raw: string | null): Cursor {
     const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) && v >= 0 ? Math.floor(v) : undefined);
     return { s: num(c.s), o: num(c.o), t: num(c.t) };
   } catch {
-    throw badRequest("Ese enlace de página no es válido. Recargá la lista.");
+    throw badRequest("Ese enlace de página no es válido. Volvé a cargar la lista.");
   }
 }

@@ -27,18 +27,10 @@ export const ANNOUNCEMENTS: Announcement[] = [
   {
     id: "2026-11-notices",
     title: "Enterate cuando tu trabajo esté listo",
-    body: "Recibís un aviso cuando una generación termina o falla, y un aviso previo cuando estás por quedarte sin créditos. Elegí cuáles querés en los ajustes de notificaciones.",
+    body: "Recibís un aviso cuando una generación termina o falla. Elegí cuáles querés en los ajustes de notificaciones.",
     link: "/settings/notifications",
     tag: "new",
     publishedAt: Date.UTC(2026, 10, 10),
-  },
-  {
-    id: "2026-11-prices",
-    title: "Mirá el precio antes de apretar Generar",
-    body: "Cada estudio muestra el costo exacto en créditos según tus ajustes mientras los cambiás. Las generaciones fallidas siempre devuelven los créditos.",
-    link: "/image",
-    tag: "improved",
-    publishedAt: Date.UTC(2026, 10, 3),
   },
 ];
 

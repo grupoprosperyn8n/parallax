@@ -1,19 +1,14 @@
 import "server-only";
 
-import { MILLI, formatCredits } from "@/config/economy";
 import { getModel } from "@/registry";
-import { balance } from "@/server/credits";
 import { all, get, run, tx } from "@/server/db";
 import { notify } from "./notices";
 
 /**
- * The foundation has no hooks yet, so notices about jobs and credits are made lazily:
+ * The foundation has no hooks yet, so notices about jobs are made lazily:
  * every time a member's notices are read (list, count, stream), we look at what changed.
  * Dedupe keys make each notice appear exactly once, however often this runs.
  */
-
-/** Below these balances (millicredits) a "credits low" notice goes out. Index + 1 is the level. */
-export const CREDIT_THRESHOLDS = [20 * MILLI, 5 * MILLI];
 
 /** Do not rescan more often than this per member. */
 const MIN_GAP_MS = 1500;
@@ -59,7 +54,7 @@ function jobNotices(userId: string, after: number): number {
     } else {
       notify(userId, "generation_failed", {
         title: `No se pudo terminar tu ${noun}`,
-        body: `${j.error_message ? snippet(j.error_message) + " " : ""}Se te devolvieron los créditos.`,
+        body: j.error_message ? snippet(j.error_message) : "Probá de nuevo.",
         link: `${STUDIO[j.kind] ?? "/library"}?job=${j.id}`,
         data,
         dedupeKey: `job:${j.id}:failed`,
@@ -67,22 +62,6 @@ function jobNotices(userId: string, after: number): number {
     }
   }
   return newest;
-}
-
-function creditNotice(userId: string, state: { credit_level: number; credit_armed: number }) {
-  const bal = balance(userId);
-  const level = CREDIT_THRESHOLDS.filter((t) => bal < t).length;
-  if (level === state.credit_level) return state;
-  // Balance went back up: re-arm, so the next drop announces itself again.
-  if (level < state.credit_level) return { credit_level: level, credit_armed: level === 0 ? state.credit_armed + 1 : state.credit_armed };
-  notify(userId, "credits_low", {
-    title: level >= 2 ? "Te quedan muy pocos créditos" : "Tus créditos están por agotarse",
-    body: `Te quedan ${formatCredits(Math.max(0, bal))} créditos. Recargá para seguir generando.`,
-    link: "/wallet",
-    data: { balance: bal, threshold: CREDIT_THRESHOLDS[level - 1], level },
-    dedupeKey: `credits:${state.credit_armed}:${level}`,
-  });
-  return { credit_level: level, credit_armed: state.credit_armed };
 }
 
 /** Brings a member's notices up to date with their jobs and balance. Cheap to call often. */
@@ -96,7 +75,7 @@ export function syncNotices(userId: string, force = false) {
   tx(() => {
     const s = state ?? { jobs_after: 0, credit_level: 0, credit_armed: 0, synced_at: 0 };
     const jobsAfter = jobNotices(userId, s.jobs_after);
-    const credit = creditNotice(userId, s);
+    const credit = s; // the credit economy is off: nothing to warn about
     run(
       `INSERT INTO notify_state (user_id, jobs_after, credit_level, credit_armed, synced_at) VALUES (?, ?, ?, ?, ?)
        ON CONFLICT (user_id) DO UPDATE SET jobs_after = excluded.jobs_after, credit_level = excluded.credit_level,

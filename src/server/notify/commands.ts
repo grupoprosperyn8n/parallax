@@ -34,14 +34,13 @@ const OWN: Command[] = [
   c({ id: "library-images", type: "go", group: "Biblioteca", label: "Mis imágenes", hint: "Todas las imágenes que hiciste", href: "/library?kind=image", keywords: ["pictures", "photos"], audience: "member" }),
   c({ id: "notifications", type: "go", group: "Cuenta", label: "Notificaciones", hint: "Lo que pasó mientras no estabas", href: "/notifications", keywords: ["alerts", "inbox", "bell"], audience: "member" }),
   c({ id: "notification-settings", type: "go", group: "Cuenta", label: "Ajustes de notificaciones", hint: "Elegí sobre qué querés que te avisemos", href: "/settings/notifications", keywords: ["preferences", "mute"], audience: "member" }),
-  c({ id: "wallet", type: "go", group: "Cuenta", label: "Créditos", hint: "Saldo, historial y recargas", href: "/wallet", keywords: ["wallet", "balance", "top up", "buy"], audience: "member" }),
   c({ id: "whats-new", type: "go", group: "Cuenta", label: "Novedades", hint: "Los últimos cambios de Parallax", href: "/whats-new", keywords: ["changelog", "updates", "news"] }),
   c({ id: "upload", type: "action", group: "Acciones", label: "Subir un archivo", hint: "Agregá una imagen, un video o un audio", href: "/library?upload=1", keywords: ["import", "add"], shortcut: "U", audience: "member" }),
   c({ id: "mark-all-read", type: "action", group: "Acciones", label: "Marcar todas las notificaciones como leídas", hint: "Limpiá el contador de no leídas", api: { method: "POST", path: "/api/notifications/read", body: { all: true } }, keywords: ["clear", "dismiss"], audience: "member" }),
   c({ id: "clear-searches", type: "action", group: "Acciones", label: "Borrar búsquedas recientes", hint: "Olvidá lo que buscaste", api: { method: "DELETE", path: "/api/search/recent", body: null }, keywords: ["history", "forget"], audience: "member" }),
   c({ id: "sign-out", type: "action", group: "Acciones", label: "Cerrar sesión", hint: "Terminá esta sesión", href: "/", api: { method: "POST", path: "/api/auth/logout", body: null }, keywords: ["log out", "logout"], audience: "member" }),
   c({ id: "sign-in", type: "go", group: "Acciones", label: "Iniciar sesión", hint: "Usá tu cuenta de Parallax", href: "/login", keywords: ["log in", "login", "account"], audience: "visitor" }),
-  c({ id: "try-as-guest", type: "action", group: "Acciones", label: "Probar sin cuenta", hint: "Empezá como invitado con créditos gratis", api: { method: "POST", path: "/api/auth/guest", body: null }, keywords: ["guest", "demo"], audience: "visitor" }),
+  c({ id: "try-as-guest", type: "action", group: "Acciones", label: "Probar sin cuenta", hint: "Empezá como invitado, sin crear una cuenta", api: { method: "POST", path: "/api/auth/guest", body: null }, keywords: ["guest", "demo"], audience: "visitor" }),
 ];
 
 export function commands(signedIn: boolean, rawQuery = ""): Command[] {

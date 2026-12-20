@@ -130,7 +130,7 @@ export const listWebhooks = (userId: string) => (ensureDispatcher(), all<Webhook
 export const getWebhook = (userId: string, id: string) => toWebhook(ownedWebhook(userId, id));
 
 export async function createWebhook(user: User, body: Record<string, unknown>): Promise<{ webhook: Webhook; secret: string }> {
-  if (user.isGuest) throw new ApiError(403, "account_required", "Creá una cuenta gratis para usar webhooks.");
+  if (user.isGuest) throw new ApiError(403, "account_required", "Creá una cuenta para usar webhooks.");
   const events = cleanEvents(body.events);
   const description = cleanDescription(body.description);
   const url = await checkedUrl(body.url);

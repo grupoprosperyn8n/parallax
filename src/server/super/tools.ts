@@ -1,6 +1,5 @@
 import "server-only";
 
-import { formatCredits } from "@/config/economy";
 import { listAssets, ownedAsset, toAsset } from "@/server/assets";
 import type { User } from "@/server/auth";
 import { ApiError } from "@/server/errors";
@@ -92,7 +91,7 @@ async function waitJobs(ctx: ToolCtx, ids: string[]): Promise<Job[]> {
 const generateMedia: ToolDef = {
   name: "generate_media",
   description:
-    "Generá imágenes, video, voz o música con un modelo del registro. Gasta créditos. Según la configuración del miembro, primero le muestra el modelo, la instrucción y el precio, y espera la aprobación. Usá list_models/get_model para elegir un modelo y valores válidos.",
+    "Generá imágenes, video, voz o música con un modelo del registro. Según la configuración del miembro, primero le muestra el modelo y la instrucción, y espera la aprobación. Usá list_models/get_model para elegir un modelo y valores válidos.",
   input_schema: {
     type: "object",
     properties: {
@@ -116,10 +115,9 @@ const generateMedia: ToolDef = {
     const filled: Record<string, number> = {};
     for (const [slot, ids] of Object.entries(inputs)) filled[slot] = Array.isArray(ids) ? ids.length : 0;
 
-    // Price shown on the card. submitJobs prices again and is the one that charges.
-    let price: number;
+    // Check the request is valid before the card is shown. submitJobs checks it again.
     try {
-      price = quoteJob(model, { prompt, values: resolveValues(model, values, filled), filled, count }).millicredits;
+      quoteJob(model, { prompt, values: resolveValues(model, values, filled), filled, count });
     } catch {
       return fail("No se pudo cotizar ese pedido. Revisá los valores con get_model.", "No se pudo cotizar");
     }
@@ -132,8 +130,6 @@ const generateMedia: ToolDef = {
         kind: model.kind,
         prompt,
         count,
-        price,
-        priceLabel: `${formatCredits(price)} créditos`,
         choices: ["allow", "deny"],
       });
       if (answer.status !== "allowed" && answer.status !== "always") {
@@ -197,21 +193,6 @@ const registryTools: ToolDef[] = [
       const m = getModel(S(input.modelId, "modelId", 100));
       if (!m) return fail("Id de modelo desconocido.");
       return ok(json({ id: m.id, name: m.name, kind: m.kind, status: m.status, prompt: m.prompt, slots: m.slots, controls: m.controls, batch: m.batch, eta: m.eta }), `Leí ${m.name}`);
-    },
-  },
-  {
-    name: "quote",
-    description: "Calculá el precio de una generación en créditos sin arrancarla.",
-    input_schema: {
-      type: "object",
-      properties: { modelId: { type: "string" }, prompt: { type: "string" }, values: { type: "object" }, count: { type: "integer" } },
-      required: ["modelId"],
-    },
-    async run(_ctx, input) {
-      const m = getModel(S(input.modelId, "modelId", 100));
-      if (!m) return fail("Id de modelo desconocido.");
-      const q = quoteJob(m, { prompt: S(input.prompt, "prompt", 4000, false), values: resolveValues(m, isRecord(input.values) ? input.values : {}, {}), filled: {}, count: N(input.count, "count", 1, 4, 1) });
-      return ok(json({ modelId: m.id, millicredits: q.millicredits, credits: formatCredits(q.millicredits) }), `${formatCredits(q.millicredits)} créditos`);
     },
   },
 ];

@@ -71,7 +71,7 @@ export const ROUTES = {
     path: "/v1/quote",
     scope: "read",
     summary: "Cotizá un borrador sin ejecutarlo",
-    description: "Mismo cuerpo que POST /v1/generations. No se encola nada ni se mueven créditos. Los ids de archivo en `inputs` sólo se cuentan.",
+    description: "Mismo cuerpo que POST /v1/generations. No se encola nada. Los ids de archivo en `inputs` sólo se cuentan.",
     body: { json: draft },
     response: ref("Quote"),
   },
@@ -80,10 +80,10 @@ export const ROUTES = {
     path: "/v1/generations",
     scope: "generate",
     summary: "Arrancá una generación",
-    description: "Valida, cotiza y encola el borrador, reteniendo sus créditos. Devuelve una generación por resultado, salvo que el modelo devuelva varios resultados por llamada.",
+    description: "Valida, cotiza y encola el borrador. Devuelve una generación por resultado, salvo que el modelo devuelva varios resultados por llamada.",
     body: { json: draft },
     headers: [{ name: "Idempotency-Key", description: "Hasta 200 caracteres. Si repetís un pedido con la misma clave dentro de 24 horas, devuelve la primera respuesta en vez de arrancar de nuevo." }],
-    response: list("generations", "Generation", { balance: int("Balance después de la retención, en milicréditos.") }),
+    response: list("generations", "Generation", { balance: int("Balance después de arrancar, en milésimas de unidad.") }),
   },
   listGenerations: {
     method: "GET",
@@ -108,8 +108,8 @@ export const ROUTES = {
     method: "POST",
     path: "/v1/generations/{id}/cancel",
     scope: "generate",
-    summary: "Cancelá una generación en cola y devolvé sus créditos",
-    response: obj({ generation: ref("Generation"), balance: int("Balance después de la devolución, en milicréditos.") }, ["generation", "balance"]),
+    summary: "Cancelá una generación en cola",
+    response: obj({ generation: ref("Generation"), balance: int("Balance después de cancelar, en milésimas de unidad.") }, ["generation", "balance"]),
   },
   uploadFile: {
     method: "POST",
@@ -150,8 +150,8 @@ export const ROUTES = {
     method: "GET",
     path: "/v1/balance",
     scope: "read",
-    summary: "Balance de créditos y plan",
-    response: obj({ balance: int("Milicréditos."), credits: str("El balance formateado en créditos enteros."), plan: obj({ id: str("Id del plan"), name: str("Nombre del plan"), concurrency: int("Generaciones que pueden correr a la vez.") }) }),
+    summary: "Balance y límites de la cuenta",
+    response: obj({ balance: int("Milésimas de unidad."), credits: str("El balance formateado en unidades enteras."), plan: obj({ id: str("Id del plan"), name: str("Nombre del plan"), concurrency: int("Generaciones que pueden correr a la vez.") }) }),
   },
 } satisfies Record<string, RouteSpec>;
 

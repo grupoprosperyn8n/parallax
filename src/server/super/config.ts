@@ -116,7 +116,7 @@ export function resolveLlmModel(setting: string): string {
 }
 
 export const MODES = [
-  { id: "ask", name: "Preguntar antes de generar", description: "Muestra el modelo, la instrucción y el precio, y espera tu ok antes de gastar créditos." },
-  { id: "auto", name: "Generar sin preguntar", description: "Arranca las generaciones al toque y va gastando créditos." },
+  { id: "ask", name: "Preguntar antes de generar", description: "Muestra el modelo y la instrucción, y espera tu ok antes de generar." },
+  { id: "auto", name: "Generar sin preguntar", description: "Arranca las generaciones al toque." },
 ] as const;
 export type Mode = "ask" | "auto";

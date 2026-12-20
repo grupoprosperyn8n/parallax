@@ -124,7 +124,7 @@ export function createGuest(): User {
     const id = newId("usr");
     const tag = randomBytes(3).toString("hex");
     run("INSERT INTO users (id, handle, name, is_guest, created_at) VALUES (?, ?, ?, 1, ?)", id, `guest-${tag}`, "Invitado", Date.now());
-    grant(id, "grant", GUEST_CREDITS * MILLI, "Créditos de bienvenida de invitado");
+    grant(id, "grant", GUEST_CREDITS * MILLI, "Alta de invitado");
     return userById(id)!;
   });
 }
@@ -142,12 +142,12 @@ export function signUp(input: { email: unknown; password: unknown; name?: unknow
     const hash = hashPassword(password);
     if (guest?.isGuest) {
       run("UPDATE users SET email = ?, name = ?, handle = ?, password_hash = ?, is_guest = 0 WHERE id = ?", email, name, freeHandle(name), hash, guest.id);
-      grant(guest.id, "grant", (SIGNUP_CREDITS - GUEST_CREDITS) * MILLI, "Créditos de bienvenida");
+      grant(guest.id, "grant", (SIGNUP_CREDITS - GUEST_CREDITS) * MILLI, "Alta de cuenta");
       return userById(guest.id)!;
     }
     const id = newId("usr");
     run("INSERT INTO users (id, email, handle, name, password_hash, created_at) VALUES (?, ?, ?, ?, ?, ?)", id, email, freeHandle(name), name, hash, Date.now());
-    grant(id, "grant", SIGNUP_CREDITS * MILLI, "Créditos de bienvenida");
+    grant(id, "grant", SIGNUP_CREDITS * MILLI, "Alta de cuenta");
     return userById(id)!;
   });
 }

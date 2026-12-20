@@ -4,7 +4,7 @@ import { accountOverview } from "@/server/account";
 import { deleteAccount } from "@/server/account/profile";
 import { clientKey, rateLimit, readJson, route } from "@/server/http";
 
-/** GET /api/account   Profile, balance, subscription and preferences in one read. */
+/** GET /api/account   Profile, balance and preferences in one read. */
 export const GET = route(({ user }) => accountOverview(user));
 
 /** DELETE /api/account  { confirm: "DELETE", password }   password is not needed for guests. */

@@ -3,7 +3,9 @@ import "server-only";
 import { all, get, newId, parseJson, run, type Param } from "@/server/db";
 import { badRequest, notFound } from "@/server/errors";
 import { publish } from "./bus";
-import { KIND_INFO, NOTICE_KINDS, isKind, type NoticeKind } from "./kinds";
+import { KIND_INFO, NOTICE_KINDS, hiddenKinds, isKind, type NoticeKind } from "./kinds";
+
+const notIn = (kinds: NoticeKind[]) => (kinds.length ? ` AND kind NOT IN (${kinds.map((k) => `'${k}'`).join(",")})` : "");
 
 /** Notices kept per member. Older ones are pruned when new ones arrive. */
 const KEEP = 500;
@@ -102,7 +104,7 @@ export function notify(userId: string, kind: NoticeKind, input: NotifyInput): No
 }
 
 export function unreadCount(userId: string): number {
-  return get<{ n: number }>("SELECT COUNT(*) AS n FROM notify_notices WHERE user_id = ? AND read_at IS NULL AND deleted_at IS NULL", userId)!.n;
+  return get<{ n: number }>(`SELECT COUNT(*) AS n FROM notify_notices WHERE user_id = ? AND read_at IS NULL AND deleted_at IS NULL${notIn(hiddenKinds())}`, userId)!.n;
 }
 
 export interface NoticeFilter {
@@ -114,6 +116,8 @@ export interface NoticeFilter {
 
 export function listNotices(userId: string, f: NoticeFilter): Notice[] {
   const where = ["user_id = ?", "deleted_at IS NULL"];
+  const hidden = hiddenKinds();
+  if (hidden.length) where.push(`kind NOT IN (${hidden.map((k) => `'${k}'`).join(",")})`);
   const params: Param[] = [userId];
   if (f.unread) where.push("read_at IS NULL");
   if (f.kinds?.length) {
@@ -166,7 +170,7 @@ export function removeNotice(userId: string, id: string) {
 export function preferences(userId: string) {
   const rows = all<{ kind: string; enabled: number }>("SELECT kind, enabled FROM notify_prefs WHERE user_id = ?", userId);
   const set = new Map(rows.map((r) => [r.kind, r.enabled === 1]));
-  return NOTICE_KINDS.map((kind) => ({
+  return NOTICE_KINDS.filter((kind) => !hiddenKinds().includes(kind)).map((kind) => ({
     kind,
     label: KIND_INFO[kind].label,
     group: KIND_INFO[kind].group,

@@ -56,6 +56,14 @@ export function phaseOf(r: ContestRow, now = Date.now()): Phase {
   return "ended";
 }
 
+/**
+ * Old prizes were paid in credits. Nothing is sold now, so a prize that names them is shown as a
+ * feature slot instead. The stored text is left as it was.
+ */
+function prizeText(prize: string): string {
+  return /cr[eé]dit/i.test(prize) ? "Tu trabajo destacado en la portada" : prize;
+}
+
 function toContest(r: ContestRow, viewer: User | null): Contest {
   const phase = phaseOf(r);
   const entries = get<{ n: number }>("SELECT COUNT(*) AS n FROM community_contest_entries WHERE contest_id = ?", r.id)!.n;
@@ -67,7 +75,7 @@ function toContest(r: ContestRow, viewer: User | null): Contest {
     brief: r.brief,
     rules: parseJson<string[]>(r.rules, []),
     kind: r.kind,
-    prize: r.prize,
+    prize: prizeText(r.prize),
     phase,
     canEnter: phase === "open",
     canVote: phase === "open" || phase === "voting",

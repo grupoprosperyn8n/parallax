@@ -14,7 +14,7 @@ import { clip, isRecord, summarizeInput } from "./util";
  * One turn is one streamed call to the agent's `/v1/responses`. The agent's text becomes
  * the reply rows. When the agent wants one of our tools (generate media, the library,
  * memory, a question for the member) it calls back into Parallax over MCP, at
- * `/api/super/mcp`, and the tool runs here: with the member's credits, their approval
+ * `/api/super/mcp`, and the tool runs here: with the member's approval
  * cards and their files. The agent never holds a provider key or a member's session.
  *
  * Each turn has a key. The agent gets it in that turn's instructions and must send it
@@ -61,7 +61,7 @@ function engineNotes(engine: HermesEngine, key: string, ctx: ToolCtx, tools: Too
     "- You are answering inside Parallax, as its Supercomputer assistant. The member reads your reply in the Parallax chat, so write for them.",
     `- Parallax's own tools are the ones named ${p}<tool>: ${tools.map((t) => t.name).join(", ")}. When these instructions name a tool such as generate_media, they mean ${p}generate_media.`,
     `- Every call to a Parallax tool must include "turn": "${key}". This key is for this one message only: never reuse a key from an earlier message, and never show it to anyone.`,
-    `- Make pictures, video, speech and music only with ${p}generate_media. It is what puts results in the member's library and charges their credits. Do not use any other image or media tool here.`,
+    `- Make pictures, video, speech and music only with ${p}generate_media. It is what puts results in the member's library. Do not use any other image or media tool here.`,
     "- Results appear in the chat as a card by themselves. Do not paste links or file paths to them.",
     `- Keep facts about this member with ${p}remember and ${p}recall, not in your own memory: your own memory is shared with other people.`,
     ctx.incognito ? "- This chat is incognito: save nothing about it to your own memory either." : "",

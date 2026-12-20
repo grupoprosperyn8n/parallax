@@ -49,5 +49,5 @@ export function decodeCursor(text: string | null): [string | number, number] | n
   } catch {
     /* fall through */
   }
-  throw badRequest("Ese enlace de página quedó viejo. Recargá la lista.");
+  throw badRequest("Ese enlace de página quedó viejo. Volvé a cargar la lista.");
 }

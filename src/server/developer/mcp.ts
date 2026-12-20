@@ -23,8 +23,8 @@ const SUPPORTED = [...MODERN_VERSIONS, ...LEGACY_VERSIONS];
 const SERVER_INFO = { name: "parallax", title: "Parallax", version: "1.0.0" };
 const INSTRUCTIONS =
   "Parallax hace imágenes, video y audio. Llamá a list_models para encontrar un modelo, get_model para ver sus controles y ranuras de medios, " +
-  "quote para consultar el precio y después generate. Las generaciones corren en segundo plano: consultá get_generation hasta que el estado sea " +
-  "succeeded o failed. Los precios van en milicréditos (1000 = 1 crédito).";
+  "quote para cotizar y después generate. Las generaciones corren en segundo plano: consultá get_generation hasta que el estado sea " +
+  "succeeded o failed. Los importes van en milésimas de unidad (1000 = 1 unidad).";
 
 type Json = Record<string, unknown>;
 type Id = string | number | null;
@@ -88,7 +88,7 @@ const TOOLS: Tool[] = [
   {
     name: "quote",
     title: "Cotizá una generación",
-    description: "Cotiza una generación sin correrla y dice si el saldo alcanza.",
+    description: "Cotiza una generación sin correrla.",
     scope: "read",
     readOnly: true,
     inputSchema: draftSchema,
@@ -97,7 +97,7 @@ const TOOLS: Tool[] = [
   {
     name: "generate",
     title: "Generá",
-    description: "Arranca una generación y gasta créditos. Devuelve al toque con estado queued; consultá get_generation para el resultado.",
+    description: "Arranca una generación. Devuelve al toque con estado queued; consultá get_generation para el resultado.",
     scope: "generate",
     readOnly: false,
     inputSchema: draftSchema,
@@ -140,7 +140,7 @@ const TOOLS: Tool[] = [
   {
     name: "get_balance",
     title: "Consultá el balance",
-    description: "El saldo de créditos (en milicréditos y formateado) y el plan.",
+    description: "El balance (en milésimas de unidad y formateado) y los límites de la cuenta.",
     scope: "read",
     readOnly: true,
     inputSchema: { type: "object", properties: {} },
