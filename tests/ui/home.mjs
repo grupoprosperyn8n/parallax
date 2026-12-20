@@ -82,9 +82,9 @@ try {
       if (width >= 640) {
         await b.hover('[aria-roledescription="carousel"] li');
         await b.sleep(200);
-        await b.click('[aria-roledescription="carousel"] button', "Next slide");
+        await b.click('[aria-roledescription="carousel"] button', "Diapositiva siguiente");
       } else {
-        await b.click('[aria-roledescription="carousel"] button', "Slide 2 of");
+        await b.click('[aria-roledescription="carousel"] button', "Diapositiva 2 de");
       }
       await b.sleep(700);
       const after = await b.evaluate(`[...document.querySelectorAll('[aria-roledescription="carousel"] button[aria-current]')].map((x) => x.getAttribute("aria-label")).join()`);
@@ -131,31 +131,31 @@ try {
     }],
     ["no sideways scroll on /explore", noSideways],
     ["tabs and filters change the feed", async () => {
-      await b.click("button", "Top");
+      await b.click("button", "Destacados");
       await b.until(`!!document.querySelector('[aria-label="Period"]')`, 5000, "period row");
-      await b.click('[aria-label="Period"] button', "All time");
+      await b.click('[aria-label="Period"] button', "Todo el tiempo");
       await b.until(`location.search.includes("period=all")`, 3000, "period in the address");
-      await b.click('[role="toolbar"] button', "Images");
+      await b.click('[role="toolbar"] button', "Imágenes");
       await b.until(`location.search.includes("kind=image")`, 3000, "kind in the address");
       await b.until(`document.querySelectorAll('ul[aria-label="Community work"] article').length >= 2`, 10000, "image tiles");
-      await b.click('[aria-label="Popular tags"] button', "fog");
+      await b.click('[aria-label="Etiquetas populares"] button', "fog");
       await b.until(`document.querySelectorAll('ul[aria-label="Community work"] article').length === 1`, 10000, "one tile tagged fog");
       await b.sleep(500);
       await b.shot("11-filtered");
-      await b.click('[aria-label="Popular tags"] button', "Clear tag");
+      await b.click('[aria-label="Etiquetas populares"] button', "Quitar etiqueta");
       await b.click('[role="toolbar"] button', "Audio");
-      await b.until(`document.body.innerText.includes("Nothing here yet")`, 10000, "empty audio feed");
+      await b.until(`document.body.innerText.includes("Acá todavía no hay nada")`, 10000, "empty audio feed");
       await b.shot("12-empty-filter");
-      await b.click('[role="toolbar"] button', "All");
+      await b.click('[role="toolbar"] button', "Todo");
     }],
     ["a member likes and saves a post", async () => {
-      await b.click('[role="toolbar"] button', "Trending");
+      await b.click('[role="toolbar"] button', "Tendencias");
       await b.until(`document.querySelectorAll('ul[aria-label="Community work"] article').length >= 2`, 10000, "tiles");
       await b.hover('ul[aria-label="Community work"] article');
       await b.sleep(200);
-      await b.click('ul[aria-label="Community work"] article button', "Like");
+      await b.click('ul[aria-label="Community work"] article button', "Me gusta");
       await b.until(`document.querySelector('ul[aria-label="Community work"] article button[aria-pressed="true"]')?.textContent.trim() === "1"`, 5000, "liked, count 1");
-      await b.click('ul[aria-label="Community work"] article button', "Save");
+      await b.click('ul[aria-label="Community work"] article button', "Guardar");
       await b.until(`document.querySelectorAll('ul[aria-label="Community work"] article:first-child button[aria-pressed="true"], ul[aria-label="Community work"] li:first-child button[aria-pressed="true"]').length === 2`, 5000, "saved");
       await b.shot("13-liked");
       const post = await b.evaluate(`fetch("/api/explore?tab=new&limit=60").then((r) => r.json()).then((d) => JSON.stringify(d.posts.map((p) => [p.counts.likes, p.counts.saves])))`);
@@ -166,7 +166,7 @@ try {
       await b.goto(`${base}/explore`);
       await b.until(`document.querySelectorAll('ul[aria-label="Community work"] article').length >= 2`, 15000, "tiles");
       await b.hover('ul[aria-label="Community work"] article');
-      await b.click('ul[aria-label="Community work"] article button', "Like");
+      await b.click('ul[aria-label="Community work"] article button', "Me gusta");
       await b.until(`!!document.querySelector('[role="dialog"]')`, 5000, "sign-in dialog");
       await b.sleep(300);
       await b.shot("14-signin");
@@ -174,8 +174,8 @@ try {
       await b.until(`!document.querySelector('[role="dialog"]')`, 3000, "dialog closed");
     }],
     ["signed out: Following asks to sign in", async () => {
-      await b.click('[role="toolbar"] button', "Following");
-      await b.until(`document.body.innerText.includes("Sign in to see new work")`, 5000, "following prompt");
+      await b.click('[role="toolbar"] button', "Siguiendo");
+      await b.until(`document.body.innerText.includes("Iniciá sesión para ver los trabajos nuevos")`, 5000, "following prompt");
       await b.shot("15-following-signed-out");
     }],
     ["a guest may like", async () => {
@@ -184,7 +184,7 @@ try {
       await b.until(`document.querySelectorAll('ul[aria-label="Community work"] article').length >= 2`, 15000, "tiles");
       await b.sleep(400);
       await b.hover('ul[aria-label="Community work"] li:nth-child(2) article');
-      await b.click('ul[aria-label="Community work"] li:nth-child(2) article button', "Like");
+      await b.click('ul[aria-label="Community work"] li:nth-child(2) article button', "Me gusta");
       await b.until(`document.querySelector('ul[aria-label="Community work"] li:nth-child(2) button[aria-pressed="true"]') !== null`, 5000, "guest like");
       if (await b.evaluate(`!!document.querySelector('[role="dialog"]')`)) throw new Error("guest was asked to sign in");
     }],

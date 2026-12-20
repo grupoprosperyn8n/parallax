@@ -39,21 +39,21 @@ try {
       await b.sleep(800);
     }],
     ["Get started opens the sign-in window on the join side", async () => {
-      await openBy("button", phone ? "Login" : "Get started", `!!document.querySelector('${dialog} input[type="email"]')`);
+      await openBy("button", phone ? "Iniciar sesión" : "Empezar", `!!document.querySelector('${dialog} input[type="email"]')`);
       await b.sleep(500);
       await b.shot("01-login-window");
       await noSideways("the sign-in window");
     }],
     ["the switch flips between log in and create account", async () => {
       const before = await b.evaluate(`document.querySelector('${dialog} button[type="submit"]').textContent`);
-      await b.click(`${dialog} button`, phone ? "Create an account" : "Log in instead");
+      await b.click(`${dialog} button`, phone ? "Creá una cuenta" : "Mejor iniciá sesión");
       await b.until(`document.querySelector('${dialog} button[type="submit"]').textContent !== ${JSON.stringify(before)}`, 3000, "the other side");
       const after = await b.evaluate(`document.querySelector('${dialog} button[type="submit"]').textContent`);
       await b.shot("02-login-other-side");
       return `${before.trim()} -> ${after.trim()}`;
     }],
     ["a wrong password shows the server's message in place", async () => {
-      if (!(await b.evaluate(`document.querySelector('${dialog} button[type="submit"]').textContent.includes("Log in")`))) await b.click(`${dialog} button`, "Log in instead");
+      if (!(await b.evaluate(`document.querySelector('${dialog} button[type="submit"]').textContent.includes("Iniciar sesión")`))) await b.click(`${dialog} button`, "Mejor iniciá sesión");
       await fill(`${dialog} input[type="email"]`, "nobody@example.com");
       await fill(`${dialog} input[name="password"]`, "wrong-password");
       await b.click(`${dialog} button[type="submit"]`);
@@ -70,9 +70,9 @@ try {
       await json("/api/auth/guest", { method: "POST" });
       await b.reload();
       await b.sleep(800);
-      await openBy("button", phone ? "Login" : "Get started", `!!document.querySelector('${dialog} [data-guest-note]')`);
-      if (phone) await b.click(`${dialog} button`, "Create an account");
-      await b.until(`document.querySelector('${dialog} [data-guest-note]').textContent.includes("keeps")`, 3000, "keeps your work");
+      await openBy("button", phone ? "Iniciar sesión" : "Empezar", `!!document.querySelector('${dialog} [data-guest-note]')`);
+      if (phone) await b.click(`${dialog} button`, "Creá una cuenta");
+      await b.until(`document.querySelector('${dialog} [data-guest-note]').textContent.includes("conservás todo")`, 3000, "keeps your work");
       await b.shot("04-guest-join");
     }],
     ["creating an account upgrades the guest and closes the window", async () => {
@@ -89,7 +89,7 @@ try {
     ["the search button opens the search window with suggestions", async () => {
       await b.goto(`${base}/`);
       await b.sleep(800);
-      await openBy('button[aria-label="Search"]', null, `!!document.querySelector('${dialog} input[role="combobox"]')`);
+      await openBy('button[aria-label="Buscar"]', null, `!!document.querySelector('${dialog} input[role="combobox"]')`);
       await b.until(`document.querySelectorAll('${dialog} [role="option"]').length >= 3`, 8000, "suggestion rows");
       await b.sleep(400);
       await b.shot("05-search-empty");
@@ -98,7 +98,7 @@ try {
     }],
     ["typing shows grouped results; arrows move; Escape closes", async () => {
       await b.type("flux");
-      await b.until(`[...document.querySelectorAll('${dialog} [role="group"]')].some((g) => g.getAttribute("aria-label") === "Models")`, 8000, "a Models group");
+      await b.until(`[...document.querySelectorAll('${dialog} [role="group"]')].some((g) => g.getAttribute("aria-label") === "Modelos")`, 8000, "a Models group");
       await b.sleep(300);
       await b.shot("06-search-results");
       await b.key("ArrowDown");
@@ -108,9 +108,9 @@ try {
       await b.until(`!document.querySelector('${dialog}')`, 3000, "window closed");
     }],
     ["Enter opens a result and saves the search", async () => {
-      await openBy('button[aria-label="Search"]', null, `!!document.querySelector('${dialog} input[role="combobox"]')`);
+      await openBy('button[aria-label="Buscar"]', null, `!!document.querySelector('${dialog} input[role="combobox"]')`);
       await b.type("flux");
-      await b.until(`[...document.querySelectorAll('${dialog} [role="group"]')].some((g) => g.getAttribute("aria-label") === "Models")`, 8000, "results");
+      await b.until(`[...document.querySelectorAll('${dialog} [role="group"]')].some((g) => g.getAttribute("aria-label") === "Modelos")`, 8000, "results");
       await b.key("Enter");
       await b.until(`!document.querySelector('${dialog}') && location.pathname !== "/"`, 8000, "navigated");
       const recent = await json("/api/search/recent");
@@ -120,7 +120,7 @@ try {
     ["recent searches show in the empty window", async () => {
       await b.goto(`${base}/`);
       await b.sleep(800);
-      await openBy('button[aria-label="Search"]', null, `!!document.querySelector('${dialog} [role="group"][aria-label="Recent searches"]')`);
+      await openBy('button[aria-label="Buscar"]', null, `!!document.querySelector('${dialog} [role="group"][aria-label="Búsquedas recientes"]')`);
       await b.sleep(300);
       await b.shot("07-search-recents");
       await b.key("Escape");
@@ -131,12 +131,12 @@ try {
       await b.sleep(400);
       await b.shot("08-search-page");
       await noSideways("/search");
-      await b.click('[role="tab"]', "Models");
+      await b.click('[role="tab"]', "Modelos");
       await b.until(`location.search.includes("type=models")`, 3000, "the tab in the address");
     }],
     ["/search with nothing found says so", async () => {
       await b.goto(`${base}/search?q=zzqqxxnothing`);
-      await b.until(`document.body.innerText.includes("Nothing matches")`, 15000, "the empty state");
+      await b.until(`document.body.innerText.includes("No hay nada que coincida")`, 15000, "the empty state");
     }],
     ["a finished generation makes a notice", async () => {
       await json("/api/jobs", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ modelId: "flux-schnell", prompt: "a paper lantern over a river" }) });
@@ -150,23 +150,23 @@ try {
     ["/notifications lists it, marks read and deletes", async () => {
       await b.goto(`${base}/notifications`);
       await b.until(`document.querySelectorAll("[data-notice]").length > 0`, 15000, "notices");
-      await b.until(`document.body.innerText.includes("Live")`, 8000, "the live stream");
+      await b.until(`document.body.innerText.includes("En vivo")`, 8000, "the live stream");
       await b.sleep(400);
       await b.shot("09-notifications");
       await noSideways("/notifications");
-      await b.click("button", "Mark all read");
+      await b.click("button", "Marcar todo como leído");
       await b.until(`[...document.querySelectorAll("[data-notice]")].every((e) => e.dataset.read === "true")`, 5000, "all read");
-      await b.click('[data-notice] button[aria-label="Mark unread"]');
+      await b.click('[data-notice] button[aria-label="Marcar como no leído"]');
       await b.until(`document.querySelector("[data-notice]").dataset.read === "false"`, 5000, "unread again");
       const before = await b.evaluate(`document.querySelectorAll("[data-notice]").length`);
-      await b.click('[data-notice] button[aria-label="Delete"]');
+      await b.click('[data-notice] button[aria-label="Eliminar"]');
       await b.until(`document.querySelectorAll("[data-notice]").length === ${before - 1}`, 5000, "one fewer");
       await b.shot("10-notifications-after");
     }],
     ["notification preferences switch on and off", async () => {
-      await b.click('button[role="switch"]', "liked your post");
+      await b.click('button[role="switch"]', "A alguien le gustó tu publicación");
       await b.until(`fetch("/api/notifications/preferences").then((r) => r.json()).then((d) => d.preferences.find((p) => p.kind === "like").enabled === false)`, 5000, "like muted");
-      await b.click('button[role="switch"]', "liked your post");
+      await b.click('button[role="switch"]', "A alguien le gustó tu publicación");
     }],
     ["/whats-new lists release notes and marks them seen", async () => {
       await b.goto(`${base}/whats-new`);
@@ -175,7 +175,7 @@ try {
       await b.shot("11-whats-new");
       await noSideways("/whats-new");
       if (await b.evaluate(`!!document.querySelector('[data-news][data-seen="false"]')`)) {
-        await b.click("button", "Mark all seen");
+        await b.click("button", "Marcar todo como visto");
         await b.until(`!!document.querySelector("[data-all-seen]")`, 5000, "all seen");
       }
     }],
@@ -203,7 +203,7 @@ try {
     ["signed out, /notifications asks to sign in", async () => {
       await json("/api/auth/logout", { method: "POST" });
       await b.goto(`${base}/notifications`);
-      await b.until(`document.body.innerText.includes("Sign in to see your notifications")`, 15000, "the invitation");
+      await b.until(`document.body.innerText.includes("Iniciá sesión para ver tus notificaciones")`, 15000, "the invitation");
       await b.sleep(300);
       await b.shot("13-notifications-signed-out");
     }],

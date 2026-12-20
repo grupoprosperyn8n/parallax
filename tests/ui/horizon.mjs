@@ -34,26 +34,26 @@ try {
       return `Horizon links: ${await b.evaluate(`document.querySelectorAll('a[href="/horizon"]').length`)}`;
     }],
     ["the step tabs change the slide and the caption", async () => {
-      await scrollTo('[aria-label="From brief to film"]');
+      await scrollTo('[aria-label="De la consigna a la película"]');
       await b.sleep(300);
-      const start = await selected("From brief to film");
-      await b.click('[role="tab"]', "Script");
-      await b.until(`document.querySelector('#step-panel').innerText.includes("Script next.")`, 3000, "script caption");
+      const start = await selected("De la consigna a la película");
+      await b.click('[role="tab"]', "Guion");
+      await b.until(`document.querySelector('#step-panel').innerText.includes("Después el guion.")`, 3000, "script caption");
       await b.key("ArrowRight");
-      await b.until(`document.querySelector('#step-panel').innerText.includes("Scenes in order.")`, 3000, "arrow key moves on");
+      await b.until(`document.querySelector('#step-panel').innerText.includes("Escenas en orden.")`, 3000, "arrow key moves on");
       const live = await b.evaluate(`document.querySelector('#step-panel [aria-live]').textContent`);
-      if (live !== "Slide 3 of 5") throw new Error(`live region says "${live}"`);
+      if (live !== "Diapositiva 3 de 5") throw new Error(`live region says "${live}"`);
       await b.sleep(600);
       await b.shot("02-steps");
       return `started on ${start}`;
     }],
     ["a side slide can be picked with the mouse", async () => {
       await b.evaluate(`document.querySelectorAll('#step-panel li button')[3].click()`);
-      await b.until(`document.querySelector('#step-panel').innerText.includes("Sound to match.")`, 3000, "sound caption");
+      await b.until(`document.querySelector('#step-panel').innerText.includes("Sonido a la altura.")`, 3000, "sound caption");
     }],
     ["the look chips swap the picture", async () => {
-      await scrollTo('[aria-label="Film look"]');
-      await b.click('[aria-label="Film look"] [role="tab"]', "Dusk");
+      await scrollTo('[aria-label="Estética de la película"]');
+      await b.click('[aria-label="Estética de la película"] [role="tab"]', "Atardecer");
       await b.until(`!!document.querySelector('[data-artwork="horizon/look-dusk"]')`, 3000, "dusk picture");
       await b.sleep(500);
       await b.shot("03-look");
@@ -62,7 +62,7 @@ try {
       await scrollTo("#closer-title");
       await b.sleep(300);
       await b.shot("04-closer");
-      await b.click('[role="tab"]', "Shots");
+      await b.click('[role="tab"]', "Planos");
       await b.until(`!!document.querySelector('[data-artwork="horizon/plan-3"]')`, 3000, "stage 3 picture");
       await b.evaluate(`document.querySelector('input[type="range"]').focus()`);
       await b.key("ArrowLeft");
@@ -102,7 +102,7 @@ try {
       if (prefs.preferences.notices.productNews !== true) throw new Error("productNews is not on in the server");
       await b.sleep(300);
       await b.shot("08-news-on");
-      await b.click('[role="status"] button', "Turn off");
+      await b.click('[role="status"] button', "Desactivar");
       await b.until(`document.querySelector('button[data-news]').dataset.news === "off"`, 5000, "news off");
       const after = JSON.parse(await b.evaluate(`fetch("/api/account/preferences").then((r) => r.text())`));
       if (after.preferences.notices.productNews !== false) throw new Error("productNews is still on");
