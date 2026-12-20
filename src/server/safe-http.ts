@@ -2,7 +2,8 @@ import "server-only";
 
 import http from "node:http";
 import https from "node:https";
-import { guardedLookup } from "./developer/netguard";
+import net from "node:net";
+import { guardedLookup, isPrivateAddress } from "./developer/netguard";
 
 /**
  * One HTTP request to an address we do not control (a provider's result file or upload host).
@@ -33,6 +34,9 @@ export function safeRequest(
   return new Promise((resolve, reject) => {
     const secure = url.protocol === "https:";
     if (!secure && !opts.loopback && url.protocol !== "http:") return reject(new SafeRequestError("refused address"));
+    // Node never calls `lookup` for an address written as numbers, so those are checked here.
+    const host = url.hostname.replace(/^\[|\]$/g, "");
+    if (!opts.loopback && net.isIP(host) && isPrivateAddress(host)) return reject(new SafeRequestError("refused address"));
     const lib = secure ? https : http;
     const headers = { ...(opts.headers ?? {}) };
     if (opts.body) headers["Content-Length"] = String(opts.body.length);

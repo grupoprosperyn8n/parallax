@@ -15,6 +15,17 @@ export function needsFirstOwner(): boolean {
   return !get("SELECT 1 FROM users WHERE password_hash IS NOT NULL LIMIT 1");
 }
 
+/**
+ * While sign-up is closed the last account with a password stays: without it the site would look
+ * like a fresh install, and the next visitor could become its owner.
+ */
+export function requireNotLastAccount(userId: string): void {
+  if (openSignup()) return;
+  const mine = get("SELECT 1 FROM users WHERE id = ? AND password_hash IS NOT NULL", userId);
+  const other = get("SELECT 1 FROM users WHERE id != ? AND password_hash IS NOT NULL LIMIT 1", userId);
+  if (mine && !other) throw new ApiError(409, "last_account", "Es la única cuenta de este sitio, así que no se puede eliminar.");
+}
+
 /** What the sign-up button and the join form look at. */
 export function signupAvailable(): boolean {
   return openSignup() || needsFirstOwner();

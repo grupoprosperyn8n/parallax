@@ -4,6 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { createHash } from "node:crypto";
 import { ownedAsset } from "@/server/assets";
+import { requireNotLastAccount } from "@/server/access";
 import { hashPassword, hashToken, userById, verifyPassword, type User } from "@/server/auth";
 import { all, dataDir, get, run, tx } from "@/server/db";
 import { ApiError, badRequest, notFound } from "@/server/errors";
@@ -227,10 +228,12 @@ export function deleteAccount(user: User, input: { password: unknown; confirm: u
   if (!user.isGuest) requirePassword(user, input.password);
   try {
     tx(() => {
+      requireNotLastAccount(user.id);
       run("DELETE FROM sessions WHERE user_id = ?", user.id);
       run("DELETE FROM users WHERE id = ?", user.id);
     });
   } catch (err) {
+    if (err instanceof ApiError) throw err;
     console.error("[account] delete failed:", err instanceof Error ? err.message : err);
     throw new ApiError(500, "delete_failed", "No pudimos borrar tu cuenta ahora. No se borró nada. Probá más tarde.");
   }

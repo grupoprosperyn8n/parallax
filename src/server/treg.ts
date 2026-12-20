@@ -84,6 +84,8 @@ export interface CallOptions {
   idempotencyKey?: string;
   /** Our member id. Lets Treg attribute spend and enforce per-customer caps. */
   customer?: string;
+  /** The job was accepted on the member's own provider key: refuse instead of using the gateway when that key is gone. */
+  ownKeyOnly?: boolean;
   /** Treg refuses the call (402) when it would cost more than this. */
   maxCostUsd?: number;
   timeoutMs?: number;
@@ -162,7 +164,7 @@ const RESERVED_HEADER = /^(x-treg-.*|idempotency-key|authorization|cookie|host|c
 export async function tregCall(endpointId: string, opts: CallOptions = {}): Promise<TregReply> {
   // A member with their own provider key: the provider answers, charges that key, and the gateway is never asked.
   if (opts.customer) {
-    const own = (await googleCall(endpointId, opts.customer, { body: opts.body, query: opts.query })) ?? (await wavespeedCall(endpointId, opts.customer, { body: opts.body }));
+    const own = (await googleCall(endpointId, opts.customer, { body: opts.body, query: opts.query, ownKeyOnly: opts.ownKeyOnly })) ?? (await wavespeedCall(endpointId, opts.customer, { body: opts.body }));
     if (own) return own;
   }
   const method = (catalogEndpoint(endpointId)?.method ?? "POST").toUpperCase();

@@ -196,6 +196,12 @@ try:
     check("fresh: closed again once the owner exists", out.get("openSignup") is False, str(out))
     s, out = Client().call("POST", "/api/auth/guest")
     check("fresh: guests stay closed", s == 403, f"{s}")
+    sole = Client()
+    sole.call("POST", "/api/auth/login", {"email": f"first{codes.index(200)}@example.com", "password": PW})
+    s, out = sole.call("DELETE", "/api/account", {"confirm": "DELETE", "password": PW})
+    check("fresh: the only account cannot be deleted while the site is closed", s == 409 and code(out) == "last_account", f"{s} {out}")
+    s, out = Client().call("POST", "/api/auth/signup", {"email": "stranger@example.com", "password": PW, "name": "Stranger"})
+    check("fresh: a stranger still cannot sign up afterwards", s == 403, f"{s}")
 finally:
     stop(proc)
 

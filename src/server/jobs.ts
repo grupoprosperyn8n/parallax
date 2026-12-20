@@ -42,6 +42,8 @@ export interface JobRow {
   expect_count: number;
   cost: number;
   est_usd: number;
+  /** 1 when the job was accepted on the member's own provider key. */
+  own_key: number;
   treg_call_id: string | null;
   provider_cost_micro: number | null;
   error_code: string | null;

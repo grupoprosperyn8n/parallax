@@ -140,7 +140,7 @@ function sweep(minAgeMs: number) {
  * Google's routes are never answered from a stored copy, so sending twice could charge twice.
  * That includes any job running on a member's own Google key, whatever its endpoint is called.
  */
-const replayable = (job: JobRow) => !job.endpoint.startsWith("google-ai.") && !neverReplay(job.user_id, job.endpoint);
+const replayable = (job: JobRow) => job.own_key !== 1 && !job.endpoint.startsWith("google-ai.") && !neverReplay(job.user_id, job.endpoint);
 
 /* --------------------------------- submit --------------------------------- */
 
@@ -160,7 +160,7 @@ async function start(job: JobRow) {
   let body: unknown;
   try {
     // With the member's own Google key their pictures go to Google as bytes, not through the gateway.
-    const ask = usesOwnKey(job.user_id, job.endpoint) ? inlineAssetRefs(stored.body ?? {}) : (stored.body ?? {});
+    const ask = job.own_key === 1 || usesOwnKey(job.user_id, job.endpoint) ? inlineAssetRefs(stored.body ?? {}) : (stored.body ?? {});
     // WaveSpeed jobs carry their own pictures: they are uploaded to WaveSpeed itself, never to the gateway.
     body = isWaveSpeedEndpoint(job.endpoint) ? ask : await fillAssets(job.user_id, ask);
   } catch (err) {
@@ -178,6 +178,7 @@ async function start(job: JobRow) {
       headers: stored.headers,
       idempotencyKey: job.id,
       customer: job.user_id,
+      ownKeyOnly: job.own_key === 1,
       // A guard against a mispriced request, not a budget: generous, but never open-ended.
       maxCostUsd: Math.max(job.est_usd * 2, rule?.cost?.ceiling ?? 0, 0.02),
     });

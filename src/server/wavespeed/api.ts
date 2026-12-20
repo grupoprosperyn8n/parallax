@@ -124,6 +124,9 @@ export async function wavespeedCall(endpointId: string, userId: string, opts: { 
   const path = catalogEndpoint(endpointId)?.path;
   const held = keyOf(userId, "wavespeed");
   if (!path) return failed(404, { code: "wavespeed_model_unavailable", message: "Este modelo no está disponible en WaveSpeed ahora.", retry: false });
+  if (held.state === "unreadable") {
+    return failed(400, { code: "wavespeed_key_unreadable", message: "No pudimos abrir tu clave de WaveSpeed guardada. Volvé a pegarla en Configuración › Claves de IA.", retry: false });
+  }
   if (held.state !== "ready") {
     return failed(400, { code: "wavespeed_no_key", message: "Para este modelo hace falta tu clave de WaveSpeed. Guardala en Configuración › Claves de IA.", retry: false });
   }

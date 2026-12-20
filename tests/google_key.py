@@ -122,6 +122,8 @@ class Google(Base):
             return self.reply(400, {"error": {"code": 400, "status": "INVALID_ARGUMENT", "message": f"Request rejected for key {key} and again ?key={key}"}})
         if "[err500]" in text:
             return self.reply(500, {"error": {"code": 500, "status": "INTERNAL", "message": "boom"}})
+        if "[busy503]" in text:
+            return self.reply(503, {"error": {"code": 503, "status": "UNAVAILABLE", "message": "overloaded"}})
         if "[quota]" in text:
             return self.reply(429, {"error": {"code": 429, "status": "RESOURCE_EXHAUSTED", "message": "Quota exceeded for metric ... limit: 0"}})
         if "[forbidden]" in text:
@@ -470,6 +472,18 @@ logtext = open(log_path, errors="replace").read()
 check("server log carries no key", KEY_A not in logtext and KEY_B not in logtext and "gateway-secret-token" not in logtext)
 s, out, raw = A.call("GET", "/api/jobs?limit=50")
 check("job list carries no key", KEY_A not in raw)
+
+# ------------------------------------------------------------------ key removed while its job waits for a retry
+w_member = member()
+w_member.call("PUT", "/api/account/ai-keys/google", {"key": KEY_B})
+gw_waiting = gateway_count()
+w_job = w_member.generate("nano-banana-2", "[busy503] a waiting picture")
+deadline = time.time() + 20
+while time.time() < deadline and not any("[busy503]" in c["body"] for c in G["calls"]):
+    time.sleep(0.05)
+s, out, raw = w_member.call("DELETE", "/api/account/ai-keys/google")
+w_done = w_member.wait(w_job, 60)
+check("key removed while waiting: the job fails and is not sent through the gateway", s == 200 and w_done.get("status") == "failed" and "clave" in json.dumps(w_done.get("error"), ensure_ascii=False) and gateway_count() == gw_waiting, f"{s} {w_done.get('status')} {w_done.get('error')} gateway {gw_waiting}->{gateway_count()}")
 
 # ------------------------------------------------------------------ delete account removes the key
 d_member = member()

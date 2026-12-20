@@ -159,10 +159,11 @@ export function inlineAssetRefs<T>(body: T): T {
 
 /* ---------------------------------- the call --------------------------------- */
 
-export async function googleCall(endpointId: string, userId: string, opts: { body?: unknown; query?: Record<string, string | number | boolean | undefined> }): Promise<TregReply | null> {
+export async function googleCall(endpointId: string, userId: string, opts: { body?: unknown; query?: Record<string, string | number | boolean | undefined>; ownKeyOnly?: boolean }): Promise<TregReply | null> {
   if (!isGoogleEndpoint(endpointId)) return null;
   const held = googleKeyOf(userId);
-  if (held.state === "none") return null;
+  // Accepted on the member's own key, outside the shared budget: it never falls back to the gateway.
+  if (held.state === "none") return opts.ownKeyOnly ? refused("own_key_missing", "Quitaste tu clave de Google antes de que empezara esta generación. No se envió nada.") : null;
   if (held.state === "unreadable") {
     return refused("google_key_unreadable", "No pudimos abrir tu clave de Google guardada. Volvé a pegarla en Configuración › Claves de IA.");
   }

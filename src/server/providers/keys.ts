@@ -66,7 +66,7 @@ export const MAX_LIMIT = 500;
 const ENDPOINTS: Record<Provider, string> = { google: "(endpoint LIKE 'google-ai.%' OR endpoint = 'google.omni-flash.video')", wavespeed: "endpoint LIKE 'wavespeed.%'" };
 
 /** Failures that were refused before anything was sent to the provider: they do not count. */
-const NOT_SENT = ["google_unsupported_control", "google_too_big", "google_model_retired", "google_key_unreadable", "google_refused", "wavespeed_no_key", "wavespeed_refused", "invalid_request"];
+const NOT_SENT = ["own_key_missing", "wavespeed_key_unreadable", "google_unsupported_control", "google_too_big", "google_model_retired", "google_key_unreadable", "google_refused", "wavespeed_no_key", "wavespeed_refused", "invalid_request"];
 
 /** Jobs this member sent to the provider on their own key in the last 24 hours (failed ones included, refused ones not). */
 export function ownKeyUsage(userId: string, provider: Provider): { images: number; videos: number } {
