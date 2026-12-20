@@ -1,7 +1,7 @@
 import "server-only";
 
 import { concurrencyLimit, formatCredits } from "@/config/economy";
-import { getModel, ownKeyTwin, quoteJob, resolveValues, twinValues, type Filled } from "@/registry";
+import { getModel, ownKeyRun, quoteJob, resolveValues, type Filled, type Values } from "@/registry";
 import { keysHeld } from "@/server/providers/keys";
 import { assetsOfJobs } from "@/server/assets";
 import { userById, type User } from "@/server/auth";
@@ -171,11 +171,14 @@ interface PlannedItem {
   copy: AdCopy;
   inputs: Record<string, string[]>;
   cost: number;
+  /** Estimated US$ on the member's own WaveSpeed key; null when unknown; undefined when the ad is not on that key. */
+  usd?: number | null;
 }
 
 interface Plan {
   items: PlannedItem[];
   total: number;
+  usd?: number | null;
 }
 
 function context(userId: string, c: CampaignRow): { product: ProductData; images: string[]; brand: BrandData | null } {
@@ -185,10 +188,19 @@ function context(userId: string, c: CampaignRow): { product: ProductData; images
   return { product: productData(p), images: productImages(p), brand };
 }
 
-function stepPrice(modelId: string, prompt: string, values: Record<string, unknown>, filled: Filled): number {
-  const model = getModel(modelId)!;
-  const resolved = resolveValues(model, values, filled);
-  return quoteJob(model, { prompt, values: resolved, filled, count: 1 }).millicredits;
+/** Price of one step on the model that really runs it: the member's WaveSpeed twin when they have the key (same path as `submit`). */
+function stepPrice(userId: string, modelId: string, prompt: string, values: Values, filled: Filled, files: Record<string, unknown[]>) {
+  const on = ownKeyRun(getModel(modelId)!, values, keysHeld(userId), files);
+  const resolved = resolveValues(on.model, on.values, filled);
+  const q = quoteJob(on.model, { prompt, values: resolved, filled, count: 1 });
+  return { millicredits: q.millicredits, usd: q.estimatedUsd };
+}
+
+/** Adds up estimates: undefined when no step is on the member's key, null when any of them is unknown. */
+function addUsd(a: number | null | undefined, b: number | null | undefined): number | null | undefined {
+  if (a === undefined) return b;
+  if (b === undefined) return a;
+  return a === null || b === null ? null : Math.round((a + b) * 1e6) / 1e6;
 }
 
 /** Prompts, copy, inputs and exact price for every ad a run would make. Pure: writes nothing. */
@@ -227,12 +239,15 @@ function plan(userId: string, c: CampaignRow, formatIds: string[], nextRound: (f
           filled[s.slot] = files.length;
         }
       }
-      let cost = stepPrice(format.modelId, prompt, format.values, filled);
-      if (format.speech) cost += stepPrice(format.speech.modelId, script, format.speech.values, {});
-      items.push({ format, variation: v, round, prompt, script, copy: writer.write(req), inputs, cost });
+      // A spoken format's voice file only exists once the speech job is done; it still counts as a file the model gets.
+      const files = Object.fromEntries(Object.entries(filled).map(([slot, n]) => [slot, Array<string>(n).fill("")]));
+      const main = stepPrice(userId, format.modelId, prompt, format.values, filled, files);
+      const voice = format.speech ? stepPrice(userId, format.speech.modelId, script, format.speech.values, {}, {}) : null;
+      const cost = main.millicredits + (voice?.millicredits ?? 0);
+      items.push({ format, variation: v, round, prompt, script, copy: writer.write(req), inputs, cost, usd: addUsd(main.usd, voice?.usd) });
     }
   }
-  return { items, total: items.reduce((s, i) => s + i.cost, 0) };
+  return { items, total: items.reduce((s, i) => s + i.cost, 0), usd: items.reduce<number | null | undefined>((s, i) => addUsd(s, i.usd), undefined) };
 }
 
 function roundCounter(campaignId: string) {
@@ -249,15 +264,16 @@ function formatsOf(c: CampaignRow): string[] {
 }
 
 function quoteView(userId: string, p: Plan) {
-  const perFormat = new Map<string, { formatId: string; formatName: string; ads: number; subtotal: number }>();
+  const perFormat = new Map<string, { formatId: string; formatName: string; ads: number; subtotal: number; estimatedUsd?: number | null }>();
   for (const it of p.items) {
     const e = perFormat.get(it.format.id) ?? { formatId: it.format.id, formatName: it.format.name, ads: 0, subtotal: 0 };
     e.ads++;
     e.subtotal += it.cost;
+    if (it.usd !== undefined) e.estimatedUsd = addUsd(e.estimatedUsd, it.usd);
     perFormat.set(it.format.id, e);
   }
   const have = balance(userId);
-  return { total: p.total, ads: p.items.length, formats: [...perFormat.values()], balance: have, enough: !creditsEnforced() || have >= p.total };
+  return { total: p.total, ...(p.usd === undefined ? {} : { estimatedUsd: p.usd }), ads: p.items.length, formats: [...perFormat.values()], balance: have, enough: !creditsEnforced() || have >= p.total };
 }
 
 /** Price of running the whole campaign (or, with `formatId`, of re-running that one format). */
@@ -336,10 +352,10 @@ function submit(user: User, it: ItemRow, format: AdFormat, step: "speech" | "mai
     const prompt = step === "speech" ? it.script : it.prompt;
     // A member with their own WaveSpeed key gets the format on it, when that model takes what the format has.
     const base = getModel(modelId);
-    const twin = base ? ownKeyTwin(base, keysHeld(user.id), inputs) : null;
-    if (twin) {
-      modelId = twin.id;
-      values = twinValues(twin, values);
+    if (base) {
+      const on = ownKeyRun(base, values, keysHeld(user.id), inputs);
+      modelId = on.model.id;
+      values = on.values;
     }
     const [job] = submitJobs(user, { modelId, prompt, values, inputs, count: 1, surface: SURFACE, meta });
     if (step === "speech") run("UPDATE ad_items SET status = 'running', speech_job_id = ? WHERE id = ?", job.id, it.id);

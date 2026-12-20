@@ -61,6 +61,15 @@ export function ownKeyTwin(model: ModelDef, held: KeysHeld | null | undefined, g
   return twin;
 }
 
+/**
+ * What a job really runs: the model and values for the member's own key (the twin when there is one), else the
+ * ones given. Quotes, stored costs and submissions all go through this, so the price shown is the price of the model that runs.
+ */
+export function ownKeyRun(model: ModelDef, values: Values, held: KeysHeld | null | undefined, given: Record<string, unknown[]> = {}): { model: ModelDef; values: Values } {
+  const twin = ownKeyTwin(model, held, given);
+  return twin ? { model: twin, values: twinValues(twin, values) } : { model, values };
+}
+
 /** The values for a twin: what still means something there is kept (also when only the capitals differ: "1K" -> "1k"). */
 export function twinValues(twin: ModelDef, values: Values | Record<string, unknown>): Values {
   const raw: Record<string, unknown> = { ...values };

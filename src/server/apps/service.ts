@@ -1,7 +1,7 @@
 import "server-only";
 
 import { MAX_BATCH, formatCredits } from "@/config/economy";
-import { getModel, ownKeyTwin, quoteJob, resolveValues, twinValues, type Control, type Filled, type ModelDef, type Values } from "@/registry";
+import { getModel, ownKeyRun, quoteJob, resolveValues, type Control, type Filled, type ModelDef, type Values } from "@/registry";
 import type { User } from "../auth";
 import { all, get, newId, parseJson, run, tx } from "../db";
 import { ApiError, badRequest, notFound } from "../errors";
@@ -60,6 +60,11 @@ export interface Price {
   /** Price of one result, in millicredits. */
   perResult: number;
   count: number;
+  /**
+   * Estimated US$ of the whole run, only when it runs on the member's own WaveSpeed key; null when the price
+   * for these options is not known. Absent for the credit models.
+   */
+  estimatedUsd?: number | null;
 }
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
@@ -87,10 +92,18 @@ function countOf(app: AppDef, model: ModelDef, raw: unknown): number {
   return n;
 }
 
-function quote(app: AppDef, model: ModelDef, prompt: string, member: Values, filled: Filled, count: number) {
-  const values = resolveValues(model, { ...app.values, ...member }, filled);
-  const q = quoteJob(model, { prompt, values, filled, count });
+/**
+ * Prices a run on the model that really runs it: for a member with their own WaveSpeed key that is the twin
+ * (the same `ownKeyRun` that `runApp` submits with), so the quote and the job's stored cost agree. `userId` is
+ * left out for the catalog's typical price, which is the credit model's.
+ */
+function quote(app: AppDef, model: ModelDef, prompt: string, member: Values, filled: Filled, count: number, userId?: string) {
+  const files = Object.fromEntries(Object.entries(filled).map(([slot, n]) => [slot, Array<string>(n).fill("")]));
+  const on = ownKeyRun(model, { ...app.values, ...member }, userId ? keysHeld(userId) : null, files);
+  const values = resolveValues(on.model, on.values, filled);
+  const q = quoteJob(on.model, { prompt, values, filled, count });
   const price: Price = { millicredits: q.millicredits, credits: formatCredits(q.millicredits), perResult: Math.round(q.perJob / q.perJobCount), count: q.jobs * q.perJobCount };
+  if (q.estimatedUsd !== undefined) price.estimatedUsd = q.estimatedUsd === null ? null : Math.round(q.estimatedUsd * q.jobs * 1e6) / 1e6;
   return { values, price };
 }
 
@@ -125,7 +138,7 @@ function defaultPrice(app: AppDef): Price | null {
  * so the price can follow the form before uploads finish. Fields are checked loosely:
  * an empty required field does not stop a price.
  */
-export function priceForm(id: string, body: Record<string, unknown>) {
+export function priceForm(id: string, body: Record<string, unknown>, userId?: string) {
   const { app, model } = runnableApp(id);
   const given = isRecord(body.fields) ? { ...body.fields } : {};
   for (const f of app.fields) if (f.type === "text" && f.required && (given[f.id] == null || given[f.id] === "")) given[f.id] = f.default || "sample";
@@ -139,7 +152,7 @@ export function priceForm(id: string, body: Record<string, unknown>) {
     }),
   );
   const filled = filledFor(app, (i) => counts[i.id]);
-  const { values, price } = quote(app, model, render(app, fields), openValues(app, body.values), filled, countOf(app, model, body.count));
+  const { values, price } = quote(app, model, render(app, fields), openValues(app, body.values), filled, countOf(app, model, body.count), userId);
   return { price, values: pickOpen(app, values) };
 }
 
@@ -356,11 +369,11 @@ export function runApp(user: User, id: string, body: Record<string, unknown>) {
   // One transaction: the jobs and the run row land together or not at all.
   return tx(() => {
   // A member with their own WaveSpeed key runs the app on it, when that model takes the files the form has.
-  const twin = ownKeyTwin(model, keysHeld(user.id), bySlot);
+  const on = ownKeyRun(model, { ...app.values, ...member }, keysHeld(user.id), bySlot);
   const jobs = submitJobs(user, {
-    modelId: twin?.id ?? model.id,
+    modelId: on.model.id,
     prompt,
-    values: twin ? twinValues(twin, { ...app.values, ...member }) : { ...app.values, ...member },
+    values: on.values,
     inputs: bySlot,
     count,
     surface: surfaceOf(app.id),

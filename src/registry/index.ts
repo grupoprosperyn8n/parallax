@@ -40,4 +40,4 @@ export { isWaveSpeedEndpoint } from "./wavespeed";
 export { inputSeconds as inputSecondsOf } from "./wavespeed-prices";
 export { OMNI_MODEL, VEO_RETIRED_NOTE, isOmniEndpoint } from "./google";
 export { accessNote, type KeysHeld } from "./access";
-export { OWN_KEY_TWINS, ownKeyTwin, twinValues } from "./own-key";
+export { OWN_KEY_TWINS, ownKeyRun, ownKeyTwin, twinValues } from "./own-key";
