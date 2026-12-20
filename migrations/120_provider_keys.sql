@@ -6,6 +6,9 @@ CREATE TABLE member_provider_keys (
   provider   TEXT NOT NULL,
   secret     TEXT NOT NULL,
   last4      TEXT NOT NULL,
+  -- Most jobs per rolling 24 hours the member allows on this key (0 to 500).
+  daily_images INTEGER NOT NULL DEFAULT 30,
+  daily_videos INTEGER NOT NULL DEFAULT 6,
   created_at INTEGER NOT NULL,
   updated_at INTEGER NOT NULL,
   PRIMARY KEY (user_id, provider)

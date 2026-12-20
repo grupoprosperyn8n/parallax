@@ -17,6 +17,15 @@ export const aiKeysCopy = {
   saved: "Clave guardada. Tocá Probar para ver si el proveedor la acepta.",
   removed: "Clave quitada.",
   needKey: "Pegá una clave primero.",
+  unreadable: "No pudimos abrir tu clave guardada (el servidor cambió su llave de cifrado). Pegala de nuevo y tocá Guardar.",
+  limitTitle: "Límite diario",
+  limitHelp: "Máximo de generaciones por día con esta clave. Cuenta las últimas 24 horas. De 0 a 500.",
+  limitImages: "Imágenes",
+  limitVideos: "Videos",
+  limitSave: "Guardar límite",
+  limitSaving: "Guardando…",
+  limitSaved: "Límite guardado.",
+  usage: (images: number, videos: number) => `Últimas 24 h: ${images} imágenes · ${videos} videos`,
 } as const;
 
 export interface ProviderCopy {

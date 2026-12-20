@@ -47,11 +47,6 @@ export type KeyStatus = {
   last4: string | null;
 };
 
-export function keyStatus(userId: string, provider: Provider): KeyStatus {
-  const row = get<{ last4: string }>("SELECT last4 FROM member_provider_keys WHERE user_id = ? AND provider = ?", userId, provider);
-  return { connected: Boolean(row), last4: row?.last4 ?? null };
-}
-
 export function allKeyStatus(userId: string): Record<Provider, KeyStatus> {
   const rows = all<{ provider: string; last4: string }>("SELECT provider, last4 FROM member_provider_keys WHERE user_id = ?", userId);
   const out = {} as Record<Provider, KeyStatus>;
@@ -60,6 +55,68 @@ export function allKeyStatus(userId: string): Record<Provider, KeyStatus> {
     out[p] = { connected: Boolean(row), last4: row?.last4 ?? null };
   }
   return out;
+}
+
+/* --------------------------------- limits --------------------------------- */
+
+export const DEFAULT_LIMITS = { images: 30, videos: 6 };
+export const MAX_LIMIT = 500;
+
+/** Provider endpoints, as stored on a job. */
+const ENDPOINTS: Record<Provider, string> = { google: "(endpoint LIKE 'google-ai.%' OR endpoint = 'google.omni-flash.video')", wavespeed: "endpoint LIKE 'wavespeed.%'" };
+
+/** Failures that were refused before anything was sent to the provider: they do not count. */
+const NOT_SENT = ["google_unsupported_control", "google_too_big", "google_model_retired", "google_key_unreadable", "google_refused", "wavespeed_no_key", "wavespeed_refused", "invalid_request"];
+
+/** Jobs this member sent to the provider on their own key in the last 24 hours (failed ones included, refused ones not). */
+export function ownKeyUsage(userId: string, provider: Provider): { images: number; videos: number } {
+  const marks = NOT_SENT.map(() => "?").join(",");
+  const rows = all<{ kind: string; n: number }>(
+    `SELECT kind, COUNT(*) AS n FROM jobs
+      WHERE user_id = ? AND own_key = 1 AND ${ENDPOINTS[provider]} AND created_at > ? AND status != 'canceled'
+        AND NOT (status = 'failed' AND error_code IN (${marks}))
+      GROUP BY kind`,
+    userId,
+    Date.now() - 86_400_000,
+    ...NOT_SENT,
+  );
+  const n = (kind: string) => rows.find((r) => r.kind === kind)?.n ?? 0;
+  return { images: n("image"), videos: n("video") };
+}
+
+export function limitsOf(userId: string, provider: Provider): { images: number; videos: number } {
+  const row = get<{ daily_images: number; daily_videos: number }>("SELECT daily_images, daily_videos FROM member_provider_keys WHERE user_id = ? AND provider = ?", userId, provider);
+  return row ? { images: row.daily_images, videos: row.daily_videos } : DEFAULT_LIMITS;
+}
+
+function limitValue(raw: unknown, what: string): number {
+  const n = typeof raw === "number" ? raw : typeof raw === "string" && /^\d{1,4}$/.test(raw) ? Number(raw) : NaN;
+  if (!Number.isInteger(n) || n < 0 || n > MAX_LIMIT) throw badRequest(`El límite de ${what} tiene que ser un número entero de 0 a ${MAX_LIMIT}.`);
+  return n;
+}
+
+export function setLimits(userId: string, provider: Provider, raw: { images: unknown; videos: unknown }) {
+  const images = limitValue(raw.images, "imágenes");
+  const videos = limitValue(raw.videos, "videos");
+  const changed = run("UPDATE member_provider_keys SET daily_images = ?, daily_videos = ?, updated_at = ? WHERE user_id = ? AND provider = ?", images, videos, Date.now(), userId, provider).changes;
+  if (changed === 0) throw badRequest("Guardá primero tu clave para poder ajustar el límite.");
+}
+
+export type DetailedStatus = KeyStatus & {
+  /** The key is saved but cannot be opened (the server's master secret is gone or changed): paste it again. */
+  unreadable: boolean;
+  limits: { images: number; videos: number };
+  usage: { images: number; videos: number };
+};
+
+export function keyStatus(userId: string, provider: Provider): DetailedStatus {
+  const base = allKeyStatus(userId)[provider];
+  return {
+    ...base,
+    unreadable: base.connected && keyOf(userId, provider).state === "unreadable",
+    limits: limitsOf(userId, provider),
+    usage: base.connected ? ownKeyUsage(userId, provider) : { images: 0, videos: 0 },
+  };
 }
 
 export function removeKey(userId: string, provider: Provider) {
@@ -84,6 +141,6 @@ export function keyOf(userId: string, provider: Provider): KeyState {
 
 /** Which providers this member has a key for (readable or not): what decides which models they can use. */
 export function keysHeld(userId: string): Record<Provider, boolean> {
-  const all = allKeyStatus(userId);
-  return { google: all.google.connected, wavespeed: all.wavespeed.connected };
+  const held = allKeyStatus(userId);
+  return { google: held.google.connected, wavespeed: held.wavespeed.connected };
 }

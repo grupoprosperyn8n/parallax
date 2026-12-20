@@ -11,6 +11,9 @@ import { Card, FIELD, FieldRow, LoadError, ROW_LINE, Status } from "./parts";
 interface Status1 {
   connected: boolean;
   last4: string | null;
+  unreadable?: boolean;
+  limits?: { images: number; videos: number };
+  usage?: { images: number; videos: number };
 }
 type Providers = { providers: Record<string, Status1> };
 
@@ -59,6 +62,19 @@ function ProviderCard({ provider, state, onChanged }: { provider: ProviderCopy; 
       return t.removed;
     });
 
+  const [imgLimit, setImgLimit] = useState<string | null>(null);
+  const [vidLimit, setVidLimit] = useState<string | null>(null);
+  const saveLimits = (e: FormEvent) => {
+    e.preventDefault();
+    void work("save", async () => {
+      await api(`${url}/limits`, { method: "PATCH", body: { images: Number(imgLimit ?? state.limits?.images), videos: Number(vidLimit ?? state.limits?.videos) } });
+      setImgLimit(null);
+      setVidLimit(null);
+      await onChanged();
+      return t.limitSaved;
+    });
+  };
+
   const chip = state.connected ? <Tag tone="brand">{t.connected(state.last4 ?? "")}</Tag> : <Tag tone="neutral">{t.disconnected}</Tag>;
   return (
     <Card id={`ai-key-${provider.id}`} title={provider.name} aside={chip}>
@@ -103,12 +119,37 @@ function ProviderCard({ provider, state, onChanged }: { provider: ProviderCopy; 
             </Button>
           ) : null}
         </div>
+        {state.unreadable ? (
+          <p className="pt-3 text-sm leading-5 text-danger" role="alert">
+            {t.unreadable}
+          </p>
+        ) : null}
         {ok || problem ? (
           <div className="pt-3" aria-live="polite">
             <Status ok={ok} error={problem} />
           </div>
         ) : null}
       </form>
+      {state.connected && state.limits ? (
+        <form onSubmit={saveLimits} className={cn("mt-3 flex flex-col gap-2 pt-3", ROW_LINE)} aria-label={`${t.limitTitle} ${provider.name}`}>
+          <p className="text-sm leading-5 font-medium text-text-primary">{t.limitTitle}</p>
+          <p className="text-xs leading-4 text-text-muted">{t.limitHelp}</p>
+          <div className="flex flex-wrap items-end gap-3">
+            <label className="flex flex-col gap-1 text-xs text-text-secondary">
+              {t.limitImages}
+              <input type="number" min={0} max={500} inputMode="numeric" className={cn(FIELD, "w-24")} value={imgLimit ?? String(state.limits.images)} onChange={(e) => setImgLimit(e.target.value)} />
+            </label>
+            <label className="flex flex-col gap-1 text-xs text-text-secondary">
+              {t.limitVideos}
+              <input type="number" min={0} max={500} inputMode="numeric" className={cn(FIELD, "w-24")} value={vidLimit ?? String(state.limits.videos)} onChange={(e) => setVidLimit(e.target.value)} />
+            </label>
+            <Button type="submit" variant="soft" size="sm" disabled={busy !== null || (imgLimit === null && vidLimit === null)}>
+              {t.limitSave}
+            </Button>
+          </div>
+          <p className="text-xs leading-4 text-text-muted">{t.usage(state.usage?.images ?? 0, state.usage?.videos ?? 0)}</p>
+        </form>
+      ) : null}
     </Card>
   );
 }
