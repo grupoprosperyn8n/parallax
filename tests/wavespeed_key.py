@@ -189,6 +189,9 @@ GATEWAY_PORT = serve(GatewayFake)
 
 
 def boot(log, **extra):
+    # A production build ignores the test base-URL override unless the data folder holds the harness marker.
+    os.makedirs(DATA, exist_ok=True)
+    open(os.path.join(DATA, ".parallax-test-harness"), "w").close()
     env = {k: v for k, v in os.environ.items() if not k.endswith(("_API_KEY", "_TOKEN"))}
     env.pop("PARALLAX_SECRETS_KEY", None)
     env.update(
@@ -315,6 +318,7 @@ check("both providers listed, none connected", s == 200 and out["providers"]["wa
 s, out, _ = E.call("PUT", "/api/account/ai-keys/nope", {"key": WS_KEY})
 check("unknown provider is refused", s == 404, str(s))
 s, out, raw = E.call("PUT", "/api/account/ai-keys/wavespeed", {"key": WS_KEY})
+E.call("PATCH", "/api/account/ai-keys/wavespeed/limits", {"images": 500, "videos": 500})  # this file makes many jobs; the limit has its own test in google_key.py
 check("save: connected, last 4 only", s == 200 and out.get("last4") == WS_KEY[-4:] and WS_KEY not in raw, raw)
 rows = db_rows("SELECT provider, secret FROM member_provider_keys")
 check("ciphertext at rest, tagged with the provider", len(rows) == 1 and rows[0][0] == "wavespeed" and WS_KEY not in rows[0][1], str(rows)[:80])
@@ -529,6 +533,7 @@ for path in ("/api/account", "/api/account/ai-keys"):
 # ------------------------------------------------------------------ account deletion
 D = member()
 D.call("PUT", "/api/account/ai-keys/wavespeed", {"key": WS_KEY})
+D.call("PATCH", "/api/account/ai-keys/wavespeed/limits", {"images": 500, "videos": 500})
 D.call("PUT", "/api/account/ai-keys/google", {"key": GOOGLE_KEY})
 uid = D.call("GET", "/api/auth/me")[1].get("user", {}).get("id")
 before = db_rows("SELECT COUNT(*) FROM member_provider_keys WHERE user_id = ?", uid)[0][0]

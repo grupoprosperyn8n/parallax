@@ -118,6 +118,10 @@ class Google(Base):
         text = body.decode("utf8", "replace")
         if key == KEY_BAD:
             return self.reply(400, {"error": {"code": 400, "status": "INVALID_ARGUMENT", "message": "API key not valid.", "details": [{"reason": "API_KEY_INVALID"}]}})
+        if "[leak]" in text:
+            return self.reply(400, {"error": {"code": 400, "status": "INVALID_ARGUMENT", "message": f"Request rejected for key {key} and again ?key={key}"}})
+        if "[err500]" in text:
+            return self.reply(500, {"error": {"code": 500, "status": "INTERNAL", "message": "boom"}})
         if "[quota]" in text:
             return self.reply(429, {"error": {"code": 429, "status": "RESOURCE_EXHAUSTED", "message": "Quota exceeded for metric ... limit: 0"}})
         if "[forbidden]" in text:
@@ -169,6 +173,9 @@ _, GATEWAY_PORT = serve(Gateway)
 
 
 def boot(log, **extra):
+    # A production build ignores the test base-URL override unless the data folder holds the harness marker.
+    os.makedirs(DATA, exist_ok=True)
+    open(os.path.join(DATA, ".parallax-test-harness"), "w").close()
     env = {k: v for k, v in os.environ.items() if not k.endswith(("_API_KEY", "_TOKEN"))}
     env.pop("PARALLAX_SECRETS_KEY", None)
     env.update(
@@ -474,6 +481,92 @@ before = db_rows("SELECT COUNT(*) FROM member_provider_keys WHERE user_id = ?", 
 s, out, raw = d_member.call("DELETE", "/api/account", {"confirm": "DELETE"})
 after = db_rows("SELECT COUNT(*) FROM member_provider_keys WHERE user_id = ?", uid)[0][0]
 check("deleting the account deletes the key", before == 1 and s == 200 and after == 0, f"{before} {s} {after}")
+
+
+# ------------------------------------------------------------------ safety review fixes
+L = member(account=True)
+L.call("PUT", "/api/account/ai-keys/google", {"key": KEY_B})
+s, out, raw = L.call("GET", "/api/account/ai-keys")
+g = out.get("providers", {}).get("google", {})
+check("card shows default limits 30 images / 6 videos and zero usage", g.get("limits") == {"images": 30, "videos": 6} and g.get("usage") == {"images": 0, "videos": 0}, raw[:200])
+for bad in (-1, 501, "x", 1.5, None):
+    s, _, _ = L.call("PATCH", "/api/account/ai-keys/google/limits", {"images": bad, "videos": 1})
+    check(f"limit {bad!r} is refused", s == 400, str(s))
+s, out, raw = L.call("PATCH", "/api/account/ai-keys/google/limits", {"images": 3, "videos": 1})
+check("member sets limits 3 and 1", s == 200 and out.get("limits") == {"images": 3, "videos": 1}, raw[:200])
+s, out, raw = Member().call("PATCH", "/api/account/ai-keys/google/limits", {"images": 500, "videos": 500})
+check("signed out cannot change limits", s == 401, str(s))
+s, out, raw = L.call("POST", "/api/developer/keys", {"name": "limit test"})
+pxk_l = out.get("secret", "")
+s, out, raw = Member().call("PATCH", "/api/account/ai-keys/google/limits", {"images": 500, "videos": 500}, headers={"Authorization": f"Bearer {pxk_l}"})
+check("a pxk_ key can never change the limit", s in (401, 403) and L.call("GET", "/api/account/ai-keys")[1]["providers"]["google"]["limits"] == {"images": 3, "videos": 1}, f"{s} {raw[:120]}")
+gw_before = gateway_count()
+s, out, raw = L.call("POST", "/api/jobs", {"modelId": "nano-banana-2", "prompt": "four at once", "count": 4})
+check("a batch bigger than what is left is refused whole, 429, nothing created", s == 429 and out["error"]["code"] == "daily_limit" and "límite diario" in out["error"]["message"] and db_rows("SELECT COUNT(*) FROM jobs WHERE user_id = ?", L.call("GET", "/api/auth/me")[1]["user"]["id"])[0][0] == 0, raw[:300])
+import concurrent.futures as cf
+with cf.ThreadPoolExecutor(8) as pool:
+    codes = list(pool.map(lambda i: L.call("POST", "/api/jobs", {"modelId": "nano-banana-2", "prompt": f"parallel {i}"})[0], range(8)))
+check("8 parallel requests against a limit of 3: exactly 3 pass", codes.count(200) == 3 and codes.count(429) == 5, str(codes))
+s, out, raw = L.call("GET", "/api/account/ai-keys")
+check("card shows today's usage", out["providers"]["google"]["usage"]["images"] == 3, raw[:200])
+s, out, raw = L.call("POST", "/api/jobs", {"modelId": "google-omni-flash", "prompt": "v1"})
+s2, out2, raw2 = L.call("POST", "/api/jobs", {"modelId": "google-omni-flash", "prompt": "v2"})
+check("videos are counted apart: one passes, the second is refused", s == 200 and s2 == 429 and "videos" in out2["error"]["message"], f"{s} {s2}")
+s, out, raw = Member().call("POST", "/api/v1/generations", {"modelId": "nano-banana-2", "prompt": "shop"}, headers={"Authorization": f"Bearer {pxk_l}"})
+check("the shop gets the same 429 with the existing error shape", s == 429 and set(out.get("error", {})) >= {"code", "message"} and out["error"]["code"] == "daily_limit", raw[:300])
+check("gateway budget ignores own-key jobs", gateway_count() == gw_before)
+s, out, raw = D.call("POST", "/api/jobs", {"modelId": "nano-banana-2", "prompt": "no key, gateway"})
+check("a member without a key is not held by anyone's limit", s == 200, raw[:200])
+spent = db_rows("SELECT COUNT(*) FROM jobs WHERE own_key = 1")[0][0]
+check("own-key jobs are flagged, gateway ones are not", spent >= 4 and db_rows("SELECT own_key FROM jobs WHERE prompt = 'no key, gateway'")[0][0] == 0, str(spent))
+
+# a provider error never carries the key; a server error is not retried
+j = A.wait(A.generate("nano-banana-2", "[leak] oops"))
+text = json.dumps(j.get("error", {}))
+check("provider error text is scrubbed of the key", j.get("status") == "failed" and KEY_A not in text and "[key]" not in text.replace("[key]", "", 0) and "?key=" not in text.replace("?key=[key]", ""), text[:300])
+before = len([c for c in G["calls"] if "[err500]" in c["body"]])
+j = A.wait(A.generate("nano-banana-2", "[err500] x"))
+sent = len([c for c in G["calls"] if "[err500]" in c["body"]]) - before
+check("a 500 is sent once and never retried, and says it may have run", j.get("status") == "failed" and sent == 1 and "no sabemos" in j.get("error", {}).get("message", ""), f"{sent} {j.get('error')}")
+j = A.wait(A.generate("nano-banana-2", "[quota] y"))
+check("a quota refusal still fails cleanly", j.get("status") == "failed")
+
+
+# ------------------------------------------------------------------ a damaged or missing secrets.key
+stop(app)
+check("server stopped for the secrets.key check", wait_port(up=False))
+keyfile = os.path.join(DATA, "secrets.key")
+with open(keyfile, "wb") as fh:
+    fh.write(b"short")
+app = boot(log)
+check("server up with a damaged secrets.key", wait_port())
+s, out, raw = A.call("GET", "/api/account/ai-keys")
+check("damaged key: the app answers, the card says to paste again", s == 200 and out["providers"]["google"].get("unreadable") is True, raw[:200])
+s, out, raw = A.call("POST", "/api/account/ai-keys/google/test")
+check("damaged key: Probar answers without a 500", s == 200 and out.get("ok") is False, f"{s} {raw[:200]}")
+s, out, raw = A.call("PUT", "/api/account/ai-keys/google", {"key": KEY_A})
+check("damaged key: saving a new key recovers cleanly", s == 200, raw[:200])
+s, out, raw = A.call("GET", "/api/account/ai-keys")
+check("damaged key: the card is readable again, damaged file kept aside", out["providers"]["google"].get("unreadable") is False and any(n.startswith("secrets.key.damaged-") for n in os.listdir(DATA)), raw[:200])
+stop(app)
+check("server stopped after the secrets.key check", wait_port(up=False))
+os.remove(keyfile)
+app = boot(log)
+check("server up with a missing secrets.key", wait_port())
+s, out, raw = A.call("GET", "/api/account/ai-keys")
+check("missing key: no new file is invented by reading, card asks to paste again", s == 200 and out["providers"]["google"].get("unreadable") is True and not os.path.exists(keyfile), raw[:200])
+s, out, raw = A.call("PUT", "/api/account/ai-keys/google", {"key": KEY_A})
+check("missing key: saving creates one and works", s == 200 and os.path.exists(keyfile), raw[:200])
+stop(app)
+check("server stopped after the missing-key check", wait_port(up=False))
+
+# ------------------------------------------------------------------ the test override gate (pure function, no network)
+gate = subprocess.run(["node", "--experimental-strip-types", "--no-warnings", "-e", """
+import { testOverrideAllowed as ok } from './src/lib/test-gate.ts';
+const r = [ok({allowFlag:'1',nodeEnv:'production',markerPresent:false}), ok({allowFlag:'1',nodeEnv:'production',markerPresent:true}), ok({allowFlag:'1',nodeEnv:'development',markerPresent:false}), ok({allowFlag:undefined,nodeEnv:'development',markerPresent:true})];
+console.log(JSON.stringify(r));
+"""], cwd=APP, capture_output=True, text=True)
+check("production ignores the override unless the harness marker is present", gate.stdout.strip() == "[false,true,true,false]", gate.stdout + gate.stderr[:200])
 
 # ------------------------------------------------------------------ master key from the environment, and a refused base URL
 stop(app)

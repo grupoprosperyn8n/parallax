@@ -40,3 +40,11 @@ Not in scope: the credit check (another branch owns it), push, deploy, any real 
 - Regression: account 91/91, developer 94/94, core_e2e 49/49, library 96/96. core_recovery 9/10, apps 60/62,
   cinema 94/95, ads 68/69 fail identically on 627634a (English-vs-Spanish text and one search filter): not ours.
 - Settings screenshots were taken at 390 and 1440 px. The app has no light theme, so only dark was captured.
+
+## Round 3: Omni model, pickers, MiniMax shape, security review fixes
+
+- Done: Gemini Omni Flash published under its own id (`google-omni-flash`), only for members with a Google key; Veo 3.1 answers as retired (409, nothing sent) for them and is unchanged for everyone else.
+- Done: pickers show models that need a missing key as unavailable with a link to Configuración › Claves de IA.
+- Done: MiniMax H3 with a first frame keeps that frame's shape; stated in the model text (the app ships no server-side image library, so no padding).
+- Done (security review): per-member daily limit on own-key jobs (rolling 24 h, defaults 30 images / 6 videos per provider, 0 to 500, browser session only), checked inside the job-creation transaction; own-key jobs excluded from the shared spend cap; every provider error text scrubbed; no retry when it is unknown whether the provider ran; 18 MB inline-image cap; missing or damaged `secrets.key` no longer invents a new one on read; result downloads and uploads connect only to addresses that passed the check (checked at connect time); more blocked ranges; the test base-URL override needs a harness marker in production builds.
+- Evidence: `tests/google_key.py` 103/103, `tests/wavespeed_key.py` 64/64, account 91/91, developer 94/94, core_e2e 49/49, library 96/96.
