@@ -65,7 +65,8 @@ WAV = wav(3)
 with open(os.path.join(APP, "mock-media", "video-9x16-a.mp4"), "rb") as f:
     MP4 = f.read()
 
-lock = threading.Lock()
+# Reentrant: several checks take `lock` and also call `api_calls`, which takes it too.
+lock = threading.RLock()
 WS = {"calls": [], "n": 0, "polls": {}, "hold": False, "rate_left": 0, "kinds": {}}
 FILES = {"calls": [], "puts": []}
 GOOGLE = {"calls": []}
@@ -727,6 +728,35 @@ with lock:
     app_calls = len(api_calls("/api/v3/google/nano-banana-pro/edit")) - ws_before
     gw_app = len(GATEWAY["calls"]) - gw_before
 check("apps: an app that ran on a gateway model runs on the WaveSpeed twin for a member with the key", s == 200 and app_calls == 1 and gw_app == 0, f"{s} ws={app_calls} gateway={gw_app} {raw[:160]}")
+
+# ads: a campaign format on a gateway model runs on the WaveSpeed twin, never the gateway
+s, out, _ = E.call("POST", "/api/ads/products", {"name": "Key lamp", "imageIds": [img_a]})
+ad_product = out.get("product", {})
+s, out, _ = E.call("POST", "/api/ads/campaigns", {"name": "Key run", "productId": ad_product.get("id"), "formats": ["hero-shot"]})
+ad_cid = out.get("campaign", {}).get("id")
+s, out, _ = E.call("GET", f"/api/ads/campaigns/{ad_cid}/quote")
+ad_quote = out.get("quote", {})
+with lock:
+    gw_before = len(GATEWAY["calls"])
+    ws_before = len(api_calls("/api/v3/openai/gpt-image-2/edit"))
+s, out, raw = E.call("POST", f"/api/ads/campaigns/{ad_cid}/run", {"expectedCost": ad_quote.get("total")})
+if s == 200:
+    deadline = time.time() + 60
+    while time.time() < deadline:
+        _, c_out, _ = E.call("GET", f"/api/ads/campaigns/{ad_cid}")
+        if c_out.get("campaign", {}).get("status") == "done":
+            break
+        time.sleep(0.5)
+    ad_items = [i for g in c_out.get("campaign", {}).get("groups", []) for i in g["items"]]
+else:
+    ad_items = []
+with lock:
+    ad_ws = len(api_calls("/api/v3/openai/gpt-image-2/edit")) - ws_before
+    ad_gw = len(GATEWAY["calls"]) - gw_before
+check("ads: a campaign format on a gateway model runs on the WaveSpeed twin for a member with the key",
+      s == 200 and len(ad_items) == 1 and ad_items[0]["status"] == "succeeded"
+      and (ad_items[0].get("job") or {}).get("modelId") == "wavespeed-gpt-image-2" and ad_ws == 1 and ad_gw == 0,
+      f"{s} {[(i['status'], (i.get('job') or {}).get('modelId'), i.get('cost')) for i in ad_items]} ws={ad_ws} gateway={ad_gw} {raw[:120]}")
 
 # ------------------------------------------------------------------ errors name the provider and say why; no switching
 gw0 = len(GATEWAY["calls"])
