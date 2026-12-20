@@ -3,6 +3,8 @@ import "server-only";
 import { lookup } from "node:dns/promises";
 import net from "node:net";
 import { catalogEndpoint } from "@/registry/quote";
+import { googleCall, googlePoll } from "./google/api";
+import { scrub } from "./scrub";
 
 /**
  * The only file that talks to Treg (https://treg.to), the gateway in front of every
@@ -16,6 +18,8 @@ import { catalogEndpoint } from "@/registry/quote";
  *  - The token comes from the environment and is never logged.
  *  - Result URLs are signed. They are never logged and never sent to a browser.
  *  - Treg's account-level errors (balance, caps, keys) are never shown to members.
+ *  - A member who saved their own Google key gets their Google jobs sent straight to Google
+ *    (see ./google/api.ts). Everyone else, and every other provider, goes through the gateway.
  */
 
 const base = () => (process.env.TREG_BASE_URL ?? "https://treg.to").replace(/\/+$/, "");
@@ -31,7 +35,7 @@ export function tregMode(): "live" | "mock" {
 
 /** Strips anything that could carry a credential before text reaches a log. */
 export function redact(text: string): string {
-  let out = text.replace(/https?:\/\/([^\s"'<>\\/]+)[^\s"'<>\\]*/g, "https://$1/...");
+  let out = scrub(text).replace(/https?:\/\/([^\s"'<>\\/]+)[^\s"'<>\\]*/g, "https://$1/...");
   const t = token();
   if (t) out = out.split(t).join("[token]");
   return out.length > 2000 ? out.slice(0, 2000) + "..." : out;
@@ -63,6 +67,8 @@ export interface TregReply {
   json: unknown;
   /** The raw body when it is anything else (an image, a clip, speech). */
   bytes: Buffer | null;
+  /** Set when a member's own Google key was used and Google said no. `message` is fit for the member. */
+  googleFailure?: { code: string; message: string; retry: boolean };
 }
 
 export interface CallOptions {
@@ -83,7 +89,7 @@ export interface CallOptions {
 
 const MB = 1_000_000;
 
-async function readCapped(res: Response, maxBytes: number): Promise<Buffer> {
+export async function readCapped(res: Response, maxBytes: number): Promise<Buffer> {
   const declared = Number(res.headers.get("content-length"));
   if (Number.isFinite(declared) && declared > maxBytes) throw new TregUnreachable("El resultado es demasiado grande.");
   if (!res.body) return Buffer.alloc(0);
@@ -151,6 +157,11 @@ const RESERVED_HEADER = /^(x-treg-.*|idempotency-key|authorization|cookie|host|c
 
 /** Calls one catalog endpoint. Throws `TregUnreachable` only when no answer came back. */
 export async function tregCall(endpointId: string, opts: CallOptions = {}): Promise<TregReply> {
+  // A member with their own Google key: Google answers, charges that key, and the gateway is never asked.
+  if (opts.customer) {
+    const own = await googleCall(endpointId, opts.customer, { body: opts.body, query: opts.query });
+    if (own) return own;
+  }
   const method = (catalogEndpoint(endpointId)?.method ?? "POST").toUpperCase();
   const url = new URL(`${base()}/call/${encodeURIComponent(endpointId)}`);
   for (const [k, v] of Object.entries(opts.query ?? {})) if (v !== undefined) url.searchParams.set(k, String(v));
@@ -247,6 +258,10 @@ export function providerMessage(body: unknown): string | null {
 
 /** Sorts a failed reply into what the worker should do about it. */
 export function classify(reply: TregReply): TregFailure {
+  if (reply.googleFailure) {
+    const g = reply.googleFailure;
+    return { kind: g.retry ? "retry" : "customer", code: g.code, message: g.message, detail: `google ${reply.status} ${g.code}` };
+  }
   const body = reply.json as Record<string, unknown> | undefined;
   const detail = redact(`${reply.status} ${reply.json !== undefined ? JSON.stringify(reply.json) : `<${reply.contentType || "no body"}>`}`);
 
@@ -292,7 +307,11 @@ export interface TregTask {
 }
 
 /** Reads the status of an asynchronous call. Polling is free. */
-export async function tregTask(callId: string): Promise<TregTask> {
+export async function tregTask(callId: string, opts: { customer?: string } = {}): Promise<TregTask> {
+  if (callId.startsWith("gfile:")) {
+    if (!opts.customer) throw new TregUnreachable("google task without an owner");
+    return googlePoll(callId, opts.customer);
+  }
   const res = await send(`${base()}/tasks/${encodeURIComponent(callId)}`, { headers: { "X-Treg-Token": token() }, redirect: "error" }, 30_000);
   const reply = await toReply(res, 32 * MB);
   if (reply.status < 200 || reply.status >= 300 || !reply.json || typeof reply.json !== "object") {
@@ -375,7 +394,7 @@ function privateAddress(ip: string): boolean {
 }
 
 /** Result URLs come from providers. Only fetch public web hosts, whatever they say. */
-async function assertPublic(url: URL) {
+export async function assertPublic(url: URL) {
   if (url.protocol !== "https:" && url.protocol !== "http:") throw new TregUnreachable("refused result address");
   const host = url.hostname.replace(/^\[|\]$/g, "");
   if (net.isIP(host) || host === "localhost" || /\.(internal|local|localhost)$/i.test(host)) throw new TregUnreachable("refused result address");

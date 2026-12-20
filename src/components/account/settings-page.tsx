@@ -13,6 +13,7 @@ import { useNow } from "@/lib/browser";
 import { refreshSession, setSession, useSession } from "@/lib/session";
 import { Button, ButtonLink, Popover, PopoverContent, PopoverTrigger, Spinner, Tag, cn } from "@/ui";
 import { AccountFrame } from "./frame";
+import { AiKeys } from "./ai-keys";
 import { Card, FIELD, FieldRow, GuestBanner, LoadError, LoadingCard, ROW_LINE, SignInCard, Status, formatDate, formatDateTime } from "./parts";
 
 export interface Preferences {
@@ -593,6 +594,7 @@ export function SettingsPage() {
         <SignInDetailsCard user={u} hasPassword={data.hasPassword} onSaved={onSaved} />
         <SessionsCard />
         <PreferencesCard prefs={data.preferences} />
+        <AiKeys />
         <DeleteCard hasPassword={data.hasPassword} />
       </>
     );

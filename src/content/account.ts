@@ -11,6 +11,7 @@ export const accountNav = {
     { id: "sign-in", label: "Inicio de sesión", anchor: "sign-in" },
     { id: "sessions", label: "Dispositivos", anchor: "sessions" },
     { id: "preferences", label: "Preferencias", anchor: "preferences" },
+    { id: "ai-keys", label: "Claves de IA", anchor: "ai-keys" },
     { id: "delete", label: "Eliminar cuenta", anchor: "delete" },
   ],
   notifications: "Notificaciones",
