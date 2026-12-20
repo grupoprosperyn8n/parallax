@@ -37,3 +37,6 @@ Not in scope: the credit check (another branch owns it), push, deploy, any real 
 ## Evidence
 - RED: first run before any code: 404 on the key routes, missing table.
 - GREEN: `66/66 checks passed` (Google), `63/63 checks passed` (WaveSpeed; written after the code, so no RED run).
+- Regression: account 91/91, developer 94/94, core_e2e 49/49, library 96/96. core_recovery 9/10, apps 60/62,
+  cinema 94/95, ads 68/69 fail identically on 627634a (English-vs-Spanish text and one search filter): not ours.
+- Settings screenshots were taken at 390 and 1440 px. The app has no light theme, so only dark was captured.
