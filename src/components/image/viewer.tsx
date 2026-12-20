@@ -1,7 +1,8 @@
 "use client";
 
-import { Check, ChevronLeft, ChevronRight, Copy, Download, Heart, ImagePlus, Send, SlidersHorizontal, Trash2, Wand2 } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, Copy, Download, Heart, ImagePlus, Send, SlidersHorizontal, Trash2, Wand2, X } from "lucide-react";
 import { useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
+import { UpscaleAction } from "@/components/studio/upscale-action";
 import { VendorGlyph } from "@/components/brand/logo";
 import { LoginDialog } from "@/components/entry/login-dialog";
 import { imageCopy } from "@/content/image";
@@ -10,11 +11,13 @@ import { api, errorMessage, type Asset, type Job } from "@/lib/api";
 import { useSession } from "@/lib/session";
 import type { Studio } from "@/lib/studio";
 import { getModel, type ModelDef } from "@/registry";
-import { Button, ButtonLink, Dialog, DialogContent, IconButton, MenuItem, Popover, PopoverContent, PopoverTrigger, Switch, buttonClass, cn } from "@/ui";
+import { Button, ButtonLink, Dialog, DialogClose, DialogContent, IconButton, MenuItem, Popover, PopoverContent, PopoverTrigger, Switch, buttonClass, cn } from "@/ui";
 import type { Shot, Workspace } from "./use-workspace";
 import { JoinText } from "@/components/entry/if-signup";
 
 const v = imageCopy.viewer;
+/** Same look as the dialogs' own close button. */
+const closeButton = "flex size-8 shrink-0 items-center justify-center rounded-full bg-border-subtle text-text-secondary transition-colors duration-150 hover:bg-border-default hover:text-text-primary";
 const p = imageCopy.publish;
 
 /** The settings a job used, in the words of its model's controls. */
@@ -189,6 +192,8 @@ export function Viewer({ shots, openId, onOpenId, studio, ws }: ViewerProps) {
       <DialogContent
         title={v.title}
         hideTitle
+        // The close button is drawn inside the picture (phones) or in the side panel's own header (desktop), never over the prompt text.
+        closeButton={false}
         onKeyDown={onKeyDown}
         onCloseAutoFocus={(e) => {
           const tile = last.current && document.querySelector<HTMLElement>(`[data-asset="${last.current}"] button`);
@@ -288,9 +293,18 @@ function ShotView({
           </>
         ) : null}
         <span className="absolute bottom-3 left-3 rounded-full bg-[#00000080] px-2 py-1 font-mono text-2xs leading-[14px] text-text-tab">{position}</span>
+        <DialogClose aria-label="Close" className={cn(closeButton, "absolute top-3 right-3 lg:hidden")}>
+          <X className="size-4" strokeWidth={1.5} aria-hidden />
+        </DialogClose>
       </div>
 
-      <aside className="scroll-quiet flex w-full shrink-0 flex-col gap-5 overflow-y-auto p-5 lg:w-[360px] lg:pt-14">
+      <aside className="flex w-full shrink-0 flex-col lg:min-h-0 lg:w-[360px]">
+        <div className="hidden shrink-0 items-center justify-end px-5 pt-4 pb-2 lg:flex">
+          <DialogClose aria-label="Close" className={closeButton}>
+            <X className="size-4" strokeWidth={1.5} aria-hidden />
+          </DialogClose>
+        </div>
+        <div className="scroll-quiet flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto p-5 lg:pt-2">
         <section className="flex flex-col gap-2">
           <div className="flex items-center justify-between gap-2">
             <h3 className="text-xs leading-4 font-medium text-text-tab">{v.prompt}</h3>
@@ -394,6 +408,7 @@ function ShotView({
               </PopoverContent>
             </Popover>
           ) : null}
+          <UpscaleAction asset={asset} className={action} />
           <button type="button" aria-expanded={publishing} onClick={() => onPublishing(!publishing)} className={action}>
             <Send className="size-4" strokeWidth={1.5} aria-hidden />
             {v.publish}
@@ -411,6 +426,7 @@ function ShotView({
         </div>
 
         {publishing ? <Publish asset={asset} onDone={() => onPublishing(false)} /> : null}
+        </div>
       </aside>
     </>
   );

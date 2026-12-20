@@ -256,7 +256,8 @@ async function publicUrl(row: AssetRow): Promise<string> {
 
 /* ---------------------------------- poll ---------------------------------- */
 
-const expired = (job: JobRow, output: MediaType) => Date.now() - (job.started_at ?? job.created_at) > (output === "video" ? 30 : 10) * 60_000;
+/** Minutes a job may take. Video on the member's own key (4K, 30 seconds, upscaling) gets an hour; the rest as before. */
+const expired = (job: JobRow, output: MediaType) => Date.now() - (job.started_at ?? job.created_at) > (output === "video" ? (job.own_key === 1 ? 60 : 30) : 10) * 60_000;
 const TOO_SLOW = "Esto tardó demasiado y se detuvo. Probá de nuevo.";
 const sleep = (ms: number) => new Promise((done) => setTimeout(done, ms));
 

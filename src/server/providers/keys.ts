@@ -119,17 +119,20 @@ export function setLimits(userId: string, provider: Provider, raw: { images: unk
 export type DetailedStatus = KeyStatus & {
   /** The key is saved but cannot be opened (the server's master secret is gone or changed): paste it again. */
   unreadable: boolean;
-  limits: { images: number; videos: number; usd: number };
-  usage: { images: number; videos: number; usd: number };
+  limits: { images: number; videos: number; usd?: number };
+  usage: { images: number; videos: number; usd?: number };
 };
+
+const countsOnly = ({ images, videos }: { images: number; videos: number }) => ({ images, videos });
 
 export function keyStatus(userId: string, provider: Provider): DetailedStatus {
   const base = allKeyStatus(userId)[provider];
   return {
     ...base,
     unreadable: base.connected && keyOf(userId, provider).state === "unreadable",
-    limits: limitsOf(userId, provider),
-    usage: base.connected ? ownKeyUsage(userId, provider) : { images: 0, videos: 0, usd: 0 },
+    // The dollar figures are only for providers whose prices we know and enforce (WaveSpeed); Google's card stays as it was.
+    limits: provider === "wavespeed" ? limitsOf(userId, provider) : countsOnly(limitsOf(userId, provider)),
+    usage: provider === "wavespeed" ? (base.connected ? ownKeyUsage(userId, provider) : { images: 0, videos: 0, usd: 0 }) : base.connected ? countsOnly(ownKeyUsage(userId, provider)) : { images: 0, videos: 0 },
   };
 }
 

@@ -2,7 +2,7 @@ import "server-only";
 
 import { models, type ModelDef } from "@/registry";
 import { CATALOG } from "./presets";
-import { DEFAULT_STILL_MODEL, DEFAULT_VIDEO_MODEL } from "./store";
+import { defaultModelIds } from "./defaults";
 import { canAnimate, canTextToVideo, isStillModel } from "./validate";
 
 function brief(m: ModelDef) {
@@ -20,13 +20,13 @@ function brief(m: ModelDef) {
 }
 
 /** Presets and the models a project may use. The same for everyone. */
-export function catalog() {
+export function catalog(userId?: string | null) {
   return {
     presets: CATALOG,
     models: {
       still: models.filter(isStillModel).map(brief),
       video: models.filter((m) => canAnimate(m) || canTextToVideo(m)).map(brief),
     },
-    defaults: { stillModelId: DEFAULT_STILL_MODEL, videoModelId: DEFAULT_VIDEO_MODEL, aspect: "16:9", shotDuration: 5 },
+    defaults: { ...defaultModelIds(userId), aspect: "16:9", shotDuration: 5 },
   };
 }

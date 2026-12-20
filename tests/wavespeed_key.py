@@ -53,6 +53,15 @@ def png():
 
 
 PNG = png()
+
+
+def wav(seconds=3, rate=8000):
+    n = seconds * rate
+    data = b"\x00\x00" * n
+    return b"RIFF" + struct.pack("<I", 36 + len(data)) + b"WAVEfmt " + struct.pack("<IHHIIHH", 16, 1, 1, rate, rate * 2, 2, 16) + b"data" + struct.pack("<I", len(data)) + data
+
+
+WAV = wav(3)
 with open(os.path.join(APP, "mock-media", "video-9x16-a.mp4"), "rb") as f:
     MP4 = f.read()
 
@@ -94,6 +103,8 @@ class Files(Base):
             FILES["calls"].append({"path": self.path, "auth": self.headers.get("Authorization")})
         if self.path.endswith(".mp4"):
             return self.reply(200, raw=MP4, ctype="video/mp4")
+        if self.path.endswith(".wav"):
+            return self.reply(200, raw=WAV, ctype="audio/wav")
         self.reply(200, raw=PNG, ctype="image/png")
 
 
@@ -121,7 +132,7 @@ class WaveSpeed(Base):
                 return self.reply(200, {"code": 200, "message": "success", "data": {"id": pid, "status": "failed", "code": 1200, "error": "The content contains sensitive information."}})
             if held or n < 2:
                 return self.reply(200, {"code": 200, "message": "success", "data": {"id": pid, "status": "processing", "outputs": []}})
-            ext = "mp4" if kind.get("video") else "png"
+            ext = "mp4" if kind.get("video") else "wav" if kind.get("audio") else "png"
             return self.reply(200, {"code": 200, "message": "success", "data": {"id": pid, "status": "completed", "outputs": [f"http://127.0.0.1:{FILES_PORT}/out/{pid}.{ext}"]}})
         self.reply(404, {"code": 404, "message": "nope"})
 
@@ -151,7 +162,7 @@ class WaveSpeed(Base):
             with lock:
                 WS["n"] += 1
                 pid = f"pred_{WS['n']}"
-                WS["kinds"][pid] = {"video": "video" in self.path, "mod": "[mod]" in text}
+                WS["kinds"][pid] = {"video": "video" in self.path or "infinitetalk" in self.path, "audio": "speech" in self.path or "music" in self.path, "mod": "[mod]" in text}
             return self.reply(200, {"code": 200, "message": "success", "data": {"id": pid, "model": self.path[8:], "status": "created", "urls": {"get": f"/api/v3/predictions/{pid}/result"}}})
         self.reply(404, {"code": 404, "message": "nope"})
 
@@ -527,6 +538,195 @@ accepted = [r for r in races if r[0] == 200]
 check("cap: six presses at once, only the ones that fit are accepted", len(accepted) == 1 and all(r[0] in (200, 429) for r in races), str([r[0] for r in races]))
 for r in accepted:
     K.wait(r[1]["jobs"][0]["id"])
+
+# ------------------------------------------------------------------ the models added on top: endpoints, fields, 4K, prices
+NEW_VIDEO = ["wavespeed-gemini-omni-flash", "wavespeed-kling-4", "wavespeed-seedance-2.6", "wavespeed-vidu-q4-reference", "wavespeed-ltx-2.5", "wavespeed-infinitetalk", "wavespeed-video-upscaler", "wavespeed-video-upscaler-pro"]
+NEW_IMAGE = ["wavespeed-nano-banana-pro", "wavespeed-gpt-image-2", "wavespeed-flux-3-klein", "wavespeed-image-upscaler", "wavespeed-background-remover"]
+NEW_AUDIO = ["wavespeed-minimax-speech-2.6", "wavespeed-minimax-music-2.5"]
+s, out, raw = shop.call("GET", "/api/v1/models", headers=H)
+by = {m["id"]: m for m in out.get("models", [])}
+s, out, raw = shop.call("GET", "/api/v1/models", headers=HF)
+byf = {m["id"]: m for m in out.get("models", [])}
+check("new models: all listed, available with the key and named with WaveSpeed", all(i in by and by[i]["status"] == "available" and "WaveSpeed" in by[i]["name"] for i in NEW_VIDEO + NEW_IMAGE + NEW_AUDIO), str([i for i in NEW_VIDEO + NEW_IMAGE + NEW_AUDIO if i not in by]))
+check("new models: offline, with a pointer to settings, without the key", all(byf[i]["status"] == "offline" and "Configuración" in (byf[i]["statusNote"] or "") for i in NEW_VIDEO + NEW_IMAGE + NEW_AUDIO))
+
+
+def controls_of(model):
+    m = shop.call("GET", f"/api/v1/models/{model}", headers=H)[1]["model"]
+    return m, {c["id"]: c for c in m["controls"]}
+
+
+def opts(c):
+    return [o["value"] for o in c.get("options", [])]
+
+
+m, c = controls_of("wavespeed-gemini-omni-flash")
+check("gemini omni flash: 4k offered, as a list; length as a range 3 to 15", "4k" in opts(c["resolution"]) and c["duration"]["type"] == "slider" and (c["duration"]["min"], c["duration"]["max"]) == (3, 15), str(c["resolution"]))
+m, c = controls_of("wavespeed-kling-4")
+check("kling 4: 720p 1080p 4k, length 3 to 30", opts(c["resolution"]) == ["720p", "1080p", "4k"] and (c["duration"]["min"], c["duration"]["max"]) == (3, 30))
+m, c = controls_of("wavespeed-seedance-2.6")
+check("seedance 2.6: 4k offered, sound toggle", "4k" in opts(c["resolution"]) and c["audio"]["type"] == "toggle")
+m, c = controls_of("wavespeed-ltx-2.5")
+check("ltx 2.5: 720p 1080p 2k 4k, length 5 to 20", opts(c["resolution"]) == ["720p", "1080p", "2k", "4k"] and (c["duration"]["min"], c["duration"]["max"]) == (5, 20))
+m, c = controls_of("wavespeed-vidu-q4-reference")
+check("vidu q4 reference: up to 15 photos, 4k", {x["id"]: x for x in m["slots"]}["refs"]["max"] == 15 and "4k" in opts(c["resolution"]))
+m, c = controls_of("wavespeed-nano-banana-pro")
+check("nano banana pro: 14 references and 4k", {x["id"]: x for x in m["slots"]}["refs"]["max"] == 14 and opts(c["resolution"]) == ["1k", "2k", "4k"])
+
+# estimates, straight from the published tables
+for model, values, want in [
+    ("wavespeed-gemini-omni-flash", {"duration": 5, "resolution": "720p"}, 0.35),
+    ("wavespeed-gemini-omni-flash", {"duration": 5, "resolution": "4k"}, 1.05),
+    ("wavespeed-kling-4", {"duration": 5, "resolution": "4k"}, 2.4705),
+    ("wavespeed-kling-4", {"duration": 10, "resolution": "1080p"}, 2.115),
+    ("wavespeed-seedance-2.6", {"duration": 5, "resolution": "4k"}, 6.84),
+    ("wavespeed-seedance-2.6", {"duration": 5, "resolution": "720p"}, 1.71),
+    ("wavespeed-ltx-2.5", {"duration": 5, "resolution": "4k"}, 1.65),
+    ("wavespeed-ltx-2.5", {"duration": 5, "resolution": "720p"}, 0.5),
+    ("wavespeed-nano-banana-pro", {"resolution": "4k"}, 0.216),
+    ("wavespeed-nano-banana-pro", {"resolution": "1k"}, 0.126),
+    ("wavespeed-gpt-image-2", {"resolution": "2k", "quality": "high"}, 0.38),
+    ("wavespeed-gpt-image-2", {}, 0.057),
+    ("wavespeed-flux-3-klein", {"resolution": "2k"}, 0.04),
+    ("wavespeed-image-upscaler", {"resolution": "8k"}, 0.01),
+    ("wavespeed-background-remover", {}, 0.004),
+    ("wavespeed-minimax-music-2.5", {}, 0.15),
+]:
+    s, q = quote_usd(model, values)
+    check(f"estimate: {model} {values}", s == 200 and q.get("estimated_usd") == want, str(q.get("estimated_usd")))
+s, q = quote_usd("wavespeed-vidu-q4-reference", {"duration": 5, "resolution": "4k"}, inputs=None)
+check("estimate: vidu q4 reference 5 s at 4k", q.get("estimated_usd") == 1.6, str(q.get("estimated_usd")))
+s, out, raw = shop.call("POST", "/api/v1/quote", {"modelId": "wavespeed-minimax-speech-2.6", "prompt": "a" * 1000}, headers=H)
+check("estimate: speech is US$ 0.06 per 1,000 characters", out.get("estimated_usd") == 0.06, raw[:160])
+s, q = quote_usd("wavespeed-infinitetalk", {"resolution": "720p"})
+check("estimate: a price that depends on a file not given yet is null, never 0", s == 200 and "estimated_usd" in q and q["estimated_usd"] is None, str(q)[:200])
+s, q = quote_usd("wavespeed-video-upscaler", {"resolution": "4k"})
+check("estimate: upscaler without a video is null too", s == 200 and q.get("estimated_usd", 0) is None, str(q)[:200])
+
+
+def upload(who, name, ctype, data):
+    body_, h_ = multipart("file", name, ctype, data)
+    s_, rawb, _ = who.raw("POST", "/api/v1/files", body_, {**h_, **H})
+    assert s_ == 201, (s_, rawb[:200])
+    return json.loads(rawb)["file"]["id"]
+
+
+def run_job(model, prompt, values=None, inputs=None, path_part=None, who=None):
+    who = who or E
+    with lock:
+        before = len(WS["calls"])
+    s_, out_, raw_ = who.call("POST", "/api/jobs", {"modelId": model, "prompt": prompt, "values": values or {}, **({"inputs": inputs} if inputs else {})})
+    if s_ != 200:
+        return s_, out_, None, {}
+    job = who.wait(out_["jobs"][0]["id"])
+    with lock:
+        mine = [c for c in WS["calls"][before:] if c["method"] == "POST" and "/media/uploads" not in c["path"]]
+    return s_, job, mine[0]["path"] if mine else None, json.loads(mine[0]["body"]) if mine else {}
+
+
+img_a = upload(E, "a.png", "image/png", PNG)
+img_b = upload(E, "b.png", "image/png", PNG)
+img_c = upload(E, "c.png", "image/png", PNG)
+vid_a = upload(E, "v.mp4", "video/mp4", MP4)
+voice = upload(E, "voice.wav", "audio/wav", WAV)
+host = f"http://127.0.0.1:{FILES_PORT}/files/"
+
+s, job, path, b = run_job("wavespeed-gemini-omni-flash", "orbit shot", {"aspect": "9:16", "duration": 6, "resolution": "4k"})
+check("gemini omni flash text: right endpoint, 4k and length sent", job.get("status") == "succeeded" and path == "/api/v3/google/gemini-omni-1.2-flash/text-to-video" and b.get("resolution") == "4k" and b.get("duration") == 6 and b.get("aspect_ratio") == "9:16", f"{path} {b} {job.get('error')}")
+s, job, path, b = run_job("wavespeed-gemini-omni-flash", "come alive", {"duration": 4}, {"start": [img_a], "end": [img_b]})
+check("gemini omni flash image: image and last_image uploaded to WaveSpeed", job.get("status") == "succeeded" and path.endswith("/gemini-omni-1.2-flash/image-to-video") and b.get("image", "").startswith(host) and b.get("last_image", "").startswith(host), f"{path} {b}")
+s, job, path, b = run_job("wavespeed-kling-4", "kling shot", {"aspect": "21:9", "duration": 8, "resolution": "4k"})
+check("kling 4 text: endpoint, 4k, 21:9", job.get("status") == "succeeded" and path == "/api/v3/kwaivgi/kling-v4.0/text-to-video" and b.get("resolution") == "4k" and b.get("aspect_ratio") == "21:9" and b.get("duration") == 8, f"{path} {b}")
+s, job, path, b = run_job("wavespeed-kling-4", "kling from photo", {"resolution": "1080p"}, {"start": [img_a]})
+check("kling 4 image: first frame only, ratio follows the picture (not sent)", job.get("status") == "succeeded" and path.endswith("/kling-v4.0/image-to-video") and b.get("image", "").startswith(host) and "aspect_ratio" not in b, f"{path} {b}")
+s, job, path, b = run_job("wavespeed-seedance-2.6", "seedance", {"resolution": "4k", "duration": 6, "audio": False})
+check("seedance 2.6 text: endpoint, 4k, sound off", job.get("status") == "succeeded" and path == "/api/v3/bytedance/seedance-2.6/text-to-video" and b.get("resolution") == "4k" and b.get("generate_audio") is False and b.get("duration") == 6, f"{path} {b}")
+s, job, path, b = run_job("wavespeed-seedance-2.6", "seedance photo", {"aspect": "9:16"}, {"start": [img_a]})
+check("seedance 2.6 image: no aspect_ratio on the image endpoint", job.get("status") == "succeeded" and path.endswith("/seedance-2.6/image-to-video") and "aspect_ratio" not in b, f"{path} {b}")
+s, job, path, b = run_job("wavespeed-vidu-q4-reference", "same bottle", {"resolution": "4k"}, {"refs": [img_a, img_b, img_c]})
+check("vidu q4 reference: three photos uploaded, 4k", job.get("status") == "succeeded" and path == "/api/v3/vidu/q4/reference-to-video" and len(b.get("images", [])) == 3 and all(u.startswith(host) for u in b["images"]) and b.get("resolution") == "4k", f"{path} {b}")
+s, job, path, b = run_job("wavespeed-vidu-q4-reference", "no photos")
+check("vidu q4 reference: refused without a photo, nothing sent", s == 400, f"{s}")
+s, job, path, b = run_job("wavespeed-ltx-2.5", "ltx", {"resolution": "4k", "duration": 10})
+check("ltx 2.5 text: endpoint, 4k, 10 s", job.get("status") == "succeeded" and path == "/api/v3/lightricks/ltx-2.5/text-to-video" and b.get("resolution") == "4k" and b.get("duration") == 10, f"{path} {b}")
+s, job, path, b = run_job("wavespeed-ltx-2.5", "ltx photo", {}, {"start": [img_a]})
+check("ltx 2.5 image: image endpoint", job.get("status") == "succeeded" and path.endswith("/ltx-2.5/image-to-video") and b.get("image", "").startswith(host), f"{path} {b}")
+s, q = quote_usd("wavespeed-infinitetalk", {"resolution": "720p"}, inputs={"portrait": [img_a], "voice": [voice]})
+check("estimate: infinitetalk follows the length of the recording (3 s at 720p is US$ 0.18)", q.get("estimated_usd") == 0.18, str(q.get("estimated_usd")))
+s, job, path, b = run_job("wavespeed-infinitetalk", "", {"resolution": "720p"}, {"portrait": [img_a], "voice": [voice]})
+check("infinitetalk: image and audio uploaded, 720p, no empty prompt sent", job.get("status") == "succeeded" and path == "/api/v3/wavespeed-ai/infinitetalk" and b.get("image", "").startswith(host) and b.get("audio", "").startswith(host) and "prompt" not in b and b.get("resolution") == "720p", f"{path} {b} {job.get('error')}")
+s, job, path, b = run_job("wavespeed-infinitetalk", "", {}, {"portrait": [img_a]})
+check("infinitetalk: refused without the recording", s == 400, f"{s}")
+rows = db_rows("SELECT duration FROM assets WHERE id = ?", vid_a)
+secs = rows[0][0] if rows else None
+s, q = quote_usd("wavespeed-video-upscaler", {"resolution": "4k"}, inputs={"video": [vid_a]})
+want = round(max(3, -(-secs // 1)) * 0.02, 6) if secs else None
+check("estimate: video upscaler 4k is US$ 0.02 a second of the video (3 s at least)", secs and q.get("estimated_usd") == want, f"{secs} {q.get('estimated_usd')} {want}")
+s, q2 = quote_usd("wavespeed-video-upscaler-pro", {"resolution": "4k"}, inputs={"video": [vid_a]})
+check("estimate: the Pro upscaler is dearer: US$ 0.08 a second", secs and q2.get("estimated_usd") == round(max(3, -(-secs // 1)) * 0.08, 6), str(q2.get("estimated_usd")))
+with lock:
+    puts0 = len(FILES["puts"])
+s, job, path, b = run_job("wavespeed-video-upscaler", "", {"resolution": "4k"}, {"video": [vid_a]})
+with lock:
+    sent_video = [p for p in FILES["puts"][puts0:] if p["size"] == len(MP4)]
+check("video upscaler: the library video went to WaveSpeed's upload, byte for byte, then the job asked for 4k", job.get("status") == "succeeded" and path == "/api/v3/wavespeed-ai/video-upscaler" and b.get("target_resolution") == "4k" and b.get("video", "").startswith(host) and sent_video and sent_video[0]["data"] == MP4 and sent_video[0]["auth"] is None, f"{path} {b} {job.get('error')}")
+s, job, path, b = run_job("wavespeed-video-upscaler-pro", "", {"resolution": "2k"}, {"video": [vid_a]})
+check("video upscaler pro: its own endpoint", job.get("status") == "succeeded" and path == "/api/v3/wavespeed-ai/video-upscaler-pro" and b.get("target_resolution") == "2k", f"{path} {b}")
+s, job, path, b = run_job("wavespeed-video-upscaler", "", {}, {"video": [img_a]})
+check("video upscaler: a picture is not a video", s == 400, f"{s}")
+s, job, path, b = run_job("wavespeed-image-upscaler", "", {"resolution": "4k"}, {"image": [img_a]})
+check("image upscaler: image uploaded, 4k, png", job.get("status") == "succeeded" and path == "/api/v3/wavespeed-ai/image-upscaler" and b.get("target_resolution") == "4k" and b.get("output_format") == "png" and b.get("image", "").startswith(host), f"{path} {b}")
+s, job, path, b = run_job("wavespeed-background-remover", "", {}, {"image": [img_a]})
+check("background remover: image only", job.get("status") == "succeeded" and path == "/api/v3/wavespeed-ai/image-background-remover" and set(b) == {"image"}, f"{path} {b}")
+s, job, path, b = run_job("wavespeed-nano-banana-pro", "pro text", {"resolution": "4k", "aspect": "16:9"})
+check("nano banana pro text: 4k, ratio", job.get("status") == "succeeded" and path == "/api/v3/google/nano-banana-pro/text-to-image" and b.get("resolution") == "4k" and b.get("aspect_ratio") == "16:9", f"{path} {b}")
+s, job, path, b = run_job("wavespeed-nano-banana-pro", "pro edit", {"resolution": "2k"}, {"refs": [img_a, img_b]})
+check("nano banana pro with photos: edit endpoint, both photos, ratio follows the first", job.get("status") == "succeeded" and path == "/api/v3/google/nano-banana-pro/edit" and len(b.get("images", [])) == 2 and "aspect_ratio" not in b, f"{path} {b}")
+s, job, path, b = run_job("wavespeed-gpt-image-2", "gpt text", {"resolution": "2k", "quality": "high", "aspect": "3:4"})
+check("gpt image 2 text: quality and 2k", job.get("status") == "succeeded" and path == "/api/v3/openai/gpt-image-2/text-to-image" and b.get("quality") == "high" and b.get("resolution") == "2k" and b.get("aspect_ratio") == "3:4", f"{path} {b}")
+s, q = quote_usd("wavespeed-gpt-image-2", {"resolution": "2k", "quality": "high"}, inputs={"refs": [img_a, img_b]})
+check("estimate: gpt image 2 edit with two photos adds US$ 0.0114", abs(q.get("estimated_usd", 0) - 0.4009) < 1e-9, str(q.get("estimated_usd")))
+s, job, path, b = run_job("wavespeed-gpt-image-2", "gpt edit", {}, {"refs": [img_a]})
+check("gpt image 2 with a photo: edit endpoint", job.get("status") == "succeeded" and path == "/api/v3/openai/gpt-image-2/edit" and len(b.get("images", [])) == 1, f"{path} {b}")
+s, job, path, b = run_job("wavespeed-flux-3-klein", "klein", {"resolution": "2k"}, {"refs": [img_a, img_b, img_c]})
+check("flux 3 klein with three photos: edit endpoint, 2k", job.get("status") == "succeeded" and path == "/api/v3/wavespeed-ai/flux-3-klein-image-distilled/edit" and len(b.get("images", [])) == 3 and b.get("resolution") == "2k", f"{path} {b}")
+s, q = quote_usd("wavespeed-flux-3-klein", {"resolution": "2k"}, inputs={"refs": [img_a, img_b, img_c]})
+check("estimate: flux 3 klein 2k with three photos is US$ 0.084", q.get("estimated_usd") == 0.084, str(q.get("estimated_usd")))
+s, job, path, b = run_job("wavespeed-minimax-speech-2.6", "Hola, esto es una prueba de voz en español.", {"voice": "Calm_Woman"})
+check("speech: Spanish, voice, mp3, text as given", job.get("status") == "succeeded" and path == "/api/v3/minimax/speech-2.6-turbo" and b.get("language_boost") == "Spanish" and b.get("voice_id") == "Calm_Woman" and b.get("text", "").startswith("Hola") and b.get("format") == "mp3", f"{path} {b} {job.get('error')}")
+check("speech: the result is saved as audio", job.get("assets") and job["assets"][0]["kind"] == "audio", str(job.get("assets"))[:200])
+s, job, path, b = run_job("wavespeed-minimax-music-2.5", "una letra de prueba para la canción\nsegundo verso de la canción", {"style": "folk acústico"})
+check("music: lyrics and style sent, saved as audio", job.get("status") == "succeeded" and path == "/api/v3/minimax/music-2.5" and b.get("lyrics", "").startswith("una letra") and b.get("prompt") == "folk acústico" and job["assets"][0]["kind"] == "audio", f"{path} {b} {job.get('error')}")
+
+# an upscale whose price cannot be worked out is refused before anything is sent
+dbw = sqlite3.connect(f"{DATA}/parallax.db", timeout=5)
+dbw.execute("UPDATE assets SET duration = NULL WHERE id = ?", (vid_a,))
+dbw.commit()
+dbw.close()
+with lock:
+    before_unknown = len(api_calls("/api/v3/wavespeed-ai/video-upscaler"))
+s, out, raw = E.call("POST", "/api/jobs", {"modelId": "wavespeed-video-upscaler", "values": {"resolution": "4k"}, "inputs": {"video": [vid_a]}})
+check("unknown price: refused with price_unknown, never counted as zero, nothing sent", s == 409 and out["error"]["code"] == "price_unknown" and len(api_calls("/api/v3/wavespeed-ai/video-upscaler")) == before_unknown, raw[:200])
+
+# models that run on the key come first, and the others say they do not use it
+s, cat, _ = E.call("GET", "/api/cinema/catalog")
+check("cinema: a member with the key starts on models that run on it", cat["defaults"]["stillModelId"] == "wavespeed-nano-banana-pro" and cat["defaults"]["videoModelId"] == "wavespeed-ltx-2.5", str(cat.get("defaults")))
+s, cat, _ = F.call("GET", "/api/cinema/catalog")
+check("cinema: a member without the key keeps the usual defaults", cat["defaults"]["stillModelId"] == "nano-banana-2", str(cat.get("defaults")))
+s, pr, _ = E.call("POST", "/api/cinema/projects", {"title": "Own key film"})
+proj = pr.get("project", {})
+check("cinema: a new project starts on the key's models", s in (200, 201) and proj.get("stillModelId") == "wavespeed-nano-banana-pro" and proj.get("videoModelId") == "wavespeed-ltx-2.5", str(proj)[:200])
+with lock:
+    gw_before = len(GATEWAY["calls"])
+    ws_before = len(api_calls("/api/v3/google/nano-banana-pro/edit"))
+s, run, raw = E.call("POST", "/api/apps/restyle/run", {"fields": {}, "inputs": {"photo": [img_a]}})
+if s == 200:
+    for j in run.get("run", {}).get("jobs", []):
+        E.wait(j["id"])
+with lock:
+    app_calls = len(api_calls("/api/v3/google/nano-banana-pro/edit")) - ws_before
+    gw_app = len(GATEWAY["calls"]) - gw_before
+check("apps: an app that ran on a gateway model runs on the WaveSpeed twin for a member with the key", s == 200 and app_calls == 1 and gw_app == 0, f"{s} ws={app_calls} gateway={gw_app} {raw[:160]}")
 
 # ------------------------------------------------------------------ errors name the provider and say why; no switching
 gw0 = len(GATEWAY["calls"])

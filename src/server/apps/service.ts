@@ -1,11 +1,12 @@
 import "server-only";
 
 import { MAX_BATCH, formatCredits } from "@/config/economy";
-import { getModel, quoteJob, resolveValues, type Control, type Filled, type ModelDef, type Values } from "@/registry";
+import { getModel, ownKeyTwin, quoteJob, resolveValues, twinValues, type Control, type Filled, type ModelDef, type Values } from "@/registry";
 import type { User } from "../auth";
 import { all, get, newId, parseJson, run, tx } from "../db";
 import { ApiError, badRequest, notFound } from "../errors";
 import { getJob, submitJobs, type Job } from "../jobs";
+import { keysHeld } from "../providers/keys";
 import { apps } from "./catalog";
 import { checkCatalog, filledFor } from "./check";
 import { FieldError, checkFields, render, type FieldValues } from "./template";
@@ -354,10 +355,12 @@ export function runApp(user: User, id: string, body: Record<string, unknown>) {
 
   // One transaction: the jobs and the run row land together or not at all.
   return tx(() => {
+  // A member with their own WaveSpeed key runs the app on it, when that model takes the files the form has.
+  const twin = ownKeyTwin(model, keysHeld(user.id), bySlot);
   const jobs = submitJobs(user, {
-    modelId: model.id,
+    modelId: twin?.id ?? model.id,
     prompt,
-    values: { ...app.values, ...member },
+    values: twin ? twinValues(twin, { ...app.values, ...member }) : { ...app.values, ...member },
     inputs: bySlot,
     count,
     surface: surfaceOf(app.id),

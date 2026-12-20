@@ -51,7 +51,7 @@ export const providerCards: ProviderCopy[] = [
   {
     id: "wavespeed",
     name: "WaveSpeed",
-    about: "Habilita los modelos «· WaveSpeed» (Seedream, MiniMax H3 y Wan) para imagen y video. WaveSpeed los cobra a tu cuenta; con Probar ves el saldo de dinero que tenés en WaveSpeed.",
+    about: "Habilita los modelos «· WaveSpeed»: imagen, video (hasta 4K), mejora de imagen y de video, voz y música. WaveSpeed los cobra a tu cuenta; con Probar ves el saldo de dinero que tenés en WaveSpeed. Los modelos que no dicen «WaveSpeed» no usan esta clave.",
     getKey: "Conseguí una clave en WaveSpeed",
     getKeyUrl: "https://wavespeed.ai/accesskey",
   },

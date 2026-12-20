@@ -74,7 +74,7 @@ const SCHEMAS: Record<string, Schema> = {
       resultsPerGeneration: t("integer"),
       exact: t("boolean", "false cuando la cotización es una estimación."),
       metered: t("boolean", "true cuando este es el máximo que puede costar."),
-      estimated_usd: { type: ["number", "null"], description: "Sólo en modelos con tu clave de WaveSpeed: dólares estimados que se gastan en tu cuenta de WaveSpeed por todo el pedido, según su tabla publicada. null si el precio de estas opciones no se conoce (nunca 0). Es una estimación, no una factura." },
+      estimated_usd: { type: ["number", "null"], description: "Sólo en modelos con tu clave de WaveSpeed: dólares estimados que se gastan en tu cuenta de WaveSpeed por todo el pedido, según su tabla publicada. null si no se conoce el valor para estas opciones (nunca 0). Es una estimación, no una factura." },
       estimated_usd_per_generation: { type: ["number", "null"], description: "Lo mismo, por cada generación." },
       values: t("object", "Los valores de los controles después de aplicar defaults y límites."),
       controls: t("array", "Ids de los controles que aplican a estos valores.", { items: t("string") }),

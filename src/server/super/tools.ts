@@ -5,6 +5,7 @@ import type { User } from "@/server/auth";
 import { ApiError } from "@/server/errors";
 import { getJob, submitJobs, type Job } from "@/server/jobs";
 import { defaultModel, getModel, models, quoteJob, resolveValues, type MediaType } from "@/registry";
+import { keysHeld } from "@/server/providers/keys";
 import { limits, serviceMode, type Mode } from "./config";
 import { computerClient, ensureComputer, saveScreenshot } from "./computer";
 import { activeApps, connectorClient, connections, startConnect, type ConnectorTool } from "./connectors";
@@ -106,7 +107,7 @@ const generateMedia: ToolDef = {
   },
   async run(ctx, input) {
     const kind = typeof input.kind === "string" ? input.kind : "image";
-    const model = typeof input.modelId === "string" && input.modelId ? getModel(input.modelId) : defaultModel(KIND_SURFACE[kind] ?? "image");
+    const model = typeof input.modelId === "string" && input.modelId ? getModel(input.modelId) : defaultModel(KIND_SURFACE[kind] ?? "image", keysHeld(ctx.user.id));
     if (!model) return fail("Id de modelo desconocido. Llamá a list_models para ver los ids válidos.", "Modelo desconocido");
     const prompt = S(input.prompt, "prompt", 4000).trim();
     const count = N(input.count, "count", 1, 4, 1);

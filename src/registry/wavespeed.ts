@@ -17,6 +17,7 @@ import { aspect, audio, compact, duration, opt, resolution, select } from "./hel
 import type { CatalogEndpoint } from "./quote";
 import type { BuildContext, ModelDef } from "./types";
 import { FRAMES, NEEDS_KEY, VIDEO_PROMPT, endpoint, withAuto } from "./wavespeed-kit";
+import { moreEndpoints, moreImageModels, moreMusicModels, moreSpeechModels, moreVideoModels } from "./wavespeed-more";
 
 export const wavespeedEndpoints: Record<string, CatalogEndpoint> = {
   ...Object.fromEntries([
@@ -27,6 +28,7 @@ export const wavespeedEndpoints: Record<string, CatalogEndpoint> = {
     endpoint("wavespeed.wan-3-0.text-to-video", "WaveSpeed: Wan 3.0 text to video", "/api/v3/alibaba/wan-3.0/text-to-video"),
     endpoint("wavespeed.wan-3-0.image-to-video", "WaveSpeed: Wan 3.0 image to video", "/api/v3/alibaba/wan-3.0/image-to-video"),
   ]),
+  ...moreEndpoints,
 };
 
 /** True for an endpoint we call on a member's WaveSpeed key. */
@@ -131,5 +133,7 @@ const wan: ModelDef = {
   },
 };
 
-export const wavespeedImageModels: ModelDef[] = [seedream];
-export const wavespeedVideoModels: ModelDef[] = [minimax, wan];
+export const wavespeedImageModels: ModelDef[] = [seedream, ...moreImageModels];
+export const wavespeedVideoModels: ModelDef[] = [minimax, wan, ...moreVideoModels];
+export const wavespeedSpeechModels: ModelDef[] = moreSpeechModels;
+export const wavespeedMusicModels: ModelDef[] = moreMusicModels;

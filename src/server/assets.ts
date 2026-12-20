@@ -99,7 +99,8 @@ const MB = 1_000_000;
 
 /** Upload limits. Video stays under the 30 MB the provider gateway accepts as reference media. */
 export const UPLOAD_LIMIT: Record<MediaType, number> = { image: 20 * MB, video: 30 * MB, audio: 20 * MB };
-const GENERATED_LIMIT = 400 * MB;
+/** A generated file (4K video included). Raised from 400 MB together with the WaveSpeed download limit. */
+const GENERATED_LIMIT = 1000 * MB;
 
 export interface NewAsset {
   userId: string;

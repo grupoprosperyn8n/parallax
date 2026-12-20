@@ -1,7 +1,8 @@
 import "server-only";
 
 import { concurrencyLimit, formatCredits } from "@/config/economy";
-import { getModel, quoteJob, resolveValues, type Filled } from "@/registry";
+import { getModel, ownKeyTwin, quoteJob, resolveValues, twinValues, type Filled } from "@/registry";
+import { keysHeld } from "@/server/providers/keys";
 import { assetsOfJobs } from "@/server/assets";
 import { userById, type User } from "@/server/auth";
 import { balance, creditsEnforced } from "@/server/credits";
@@ -330,9 +331,16 @@ function finish(it: ItemRow, status: ItemStatus, code: string | null = null, mes
 function submit(user: User, it: ItemRow, format: AdFormat, step: "speech" | "main", inputs: Record<string, string[]>): boolean {
   const meta = { campaignId: it.campaign_id, itemId: it.id, formatId: it.format_id, variation: it.variation, round: it.round, step };
   try {
-    const modelId = step === "speech" ? format.speech!.modelId : format.modelId;
-    const values = step === "speech" ? format.speech!.values : format.values;
+    let modelId = step === "speech" ? format.speech!.modelId : format.modelId;
+    let values = step === "speech" ? format.speech!.values : format.values;
     const prompt = step === "speech" ? it.script : it.prompt;
+    // A member with their own WaveSpeed key gets the format on it, when that model takes what the format has.
+    const base = getModel(modelId);
+    const twin = base ? ownKeyTwin(base, keysHeld(user.id), inputs) : null;
+    if (twin) {
+      modelId = twin.id;
+      values = twinValues(twin, values);
+    }
     const [job] = submitJobs(user, { modelId, prompt, values, inputs, count: 1, surface: SURFACE, meta });
     if (step === "speech") run("UPDATE ad_items SET status = 'running', speech_job_id = ? WHERE id = ?", job.id, it.id);
     else run("UPDATE ad_items SET status = 'running', job_id = ? WHERE id = ?", job.id, it.id);

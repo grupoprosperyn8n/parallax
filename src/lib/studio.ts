@@ -193,7 +193,7 @@ export function useStudio(surface: string): Studio {
     const m = getModel(id);
     return m && m.surfaces.includes(surface) ? withAccess(m, keys) : undefined;
   };
-  const fallback = defaultModel(surface);
+  const fallback = defaultModel(surface, keys);
   const model = onSurface(picked) ?? onSurface(fromAddress) ?? (fallback ? withAccess(fallback, keys) : undefined);
 
   const filled: Filled = {};

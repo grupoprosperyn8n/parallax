@@ -8,7 +8,8 @@ import { ApiError, badRequest, notFound } from "@/server/errors";
 import { getJob, submitJobs, type Job } from "@/server/jobs";
 import { EMPTY_PROMPT, baseValues, composeShot, modelFor, type Composed, type Mode } from "./compose";
 import { ASPECTS } from "./presets";
-import { DEFAULT_STILL_MODEL, DEFAULT_VIDEO_MODEL, elementsOf, ownedProject, ownedShot, toShotFields, type ShotRow } from "./store";
+import { defaultModelIds } from "./defaults";
+import { elementsOf, ownedProject, ownedShot, toShotFields, type ShotRow } from "./store";
 import { canAnimate, canTextToVideo, isStillModel } from "./validate";
 
 /**
@@ -175,10 +176,10 @@ export function quotePlan(plan: Plan, count = 1) {
  * The price of a first take, before any project or shot exists. A new shot has no cast and
  * no still yet, so only the model, the ratio and the length matter. Same maths as `quotePlan`.
  */
-export function quoteDraft(q: { mode?: unknown; modelId?: unknown; aspect?: unknown; duration?: unknown }, count = 1) {
+export function quoteDraft(q: { mode?: unknown; modelId?: unknown; aspect?: unknown; duration?: unknown }, count = 1, userId?: string | null) {
   const mode = readMode(q.mode);
   if (mode === "animate") throw badRequest("Un plano nuevo no tiene imagen fija para animar. Pedí still o text.");
-  const id = typeof q.modelId === "string" && q.modelId ? q.modelId : mode === "still" ? DEFAULT_STILL_MODEL : DEFAULT_VIDEO_MODEL;
+  const id = typeof q.modelId === "string" && q.modelId ? q.modelId : mode === "still" ? defaultModelIds(userId).stillModelId : defaultModelIds(userId).videoModelId;
   const model = checkModel(getModel(id), mode);
   const aspect = q.aspect === undefined ? "16:9" : q.aspect;
   if (typeof aspect !== "string" || !(ASPECTS as readonly string[]).includes(aspect)) throw badRequest(`Elegí una relación de aspecto: ${ASPECTS.join(", ")}.`);

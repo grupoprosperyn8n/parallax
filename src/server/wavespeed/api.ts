@@ -25,6 +25,13 @@ import { assertPublic, readCapped, tidy, TregUnreachable, type TregReply, type T
 
 const HOST = "https://api.wavespeed.ai";
 const MB = 1_000_000;
+/**
+ * Size and time limits. 4K and long videos are far bigger than the 1080p clips these were first set for:
+ *  - a result file may be up to 1,000 MB (was 400) and has 15 minutes to arrive (was 5);
+ *  - a reference image or audio file may be up to 30 MB, a video to improve up to 300 MB (was 30 for everything), with 10 minutes to upload.
+ */
+export const RESULT_LIMIT = 1000 * MB;
+const REFERENCE_LIMIT: Record<string, number> = { image: 30 * MB, audio: 30 * MB, video: 300 * MB };
 const ID = /^[A-Za-z0-9_-]{1,100}$/;
 
 class Refused extends Error {}
@@ -159,7 +166,8 @@ async function withUploads(key: string, userId: string, body: unknown): Promise<
   const urls = new Map<string, string>();
   for (const id of ids) {
     const row = ownedAsset(userId, id); // refuses anything the member does not own
-    if (row.bytes > 30 * MB) throw new Refused("Ese archivo de referencia es demasiado grande. Usá uno de menos de 30 MB.");
+    const most = REFERENCE_LIMIT[row.kind] ?? 30 * MB;
+    if (row.bytes > most) throw new Refused(`Ese archivo de referencia es demasiado grande. Usá uno de menos de ${Math.round(most / MB)} MB.`);
     urls.set(id, await upload(key, await readAsset(row), row.mime, `${id}.${row.mime.split("/")[1]?.replace(/[^a-z0-9]/gi, "") || "bin"}`));
   }
   return JSON.parse(text.replace(PLACEHOLDER, (_all, id: string) => JSON.stringify(urls.get(id)!).slice(1, -1)));
@@ -182,7 +190,7 @@ async function upload(key: string, bytes: Buffer, mime: string, filename: string
   // The upload address is WaveSpeed's storage, not their API: it never receives the key, and the socket refuses private addresses.
   let answer;
   try {
-    answer = await safeRequest(target, { method: String(ticket.method ?? "PUT").toUpperCase() === "POST" ? "POST" : "PUT", headers, body: bytes, maxBytes: MB, timeoutMs: 120_000, loopback: local });
+    answer = await safeRequest(target, { method: String(ticket.method ?? "PUT").toUpperCase() === "POST" ? "POST" : "PUT", headers, body: bytes, maxBytes: MB, timeoutMs: 600_000, loopback: local });
   } catch {
     throw new TregUnreachable("wavespeed upload network error");
   }
@@ -234,7 +242,7 @@ async function download(link: string): Promise<Buffer> {
     }
     let answer;
     try {
-      answer = await safeRequest(url, { maxBytes: 400 * MB, timeoutMs: 300_000, loopback: local });
+      answer = await safeRequest(url, { maxBytes: RESULT_LIMIT, timeoutMs: 900_000, loopback: local });
     } catch {
       throw new TregUnreachable("wavespeed download network error");
     }
