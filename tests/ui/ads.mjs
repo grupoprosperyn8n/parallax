@@ -23,7 +23,7 @@ const noSideways = async () => {
 };
 const openSidebar = async () => {
   if (!phone) return;
-  await b.click("button", "Open the ads list");
+  await b.click("button", "Abrir la lista de avisos");
   await b.until(`!!document.querySelector('[role="dialog"] nav')`, 5000, "sidebar sheet");
   await b.sleep(300);
 };
@@ -39,43 +39,43 @@ try {
     ["open /ads and see the studio", async () => {
       await b.goto(`${base}/ads`);
       await b.until(`!!document.querySelector("h1") && !!document.querySelector("textarea") && !!document.querySelector('[data-testid="ads-screen"]')`);
-      await b.until(`document.querySelectorAll('button[aria-label^="Use this style"]').length >= 4`, 15000, "style tiles");
+      await b.until(`document.querySelectorAll('button[aria-label^="Usar este estilo"]').length >= 4`, 15000, "style tiles");
       await b.sleep(800);
       await b.shot("01-home");
     }],
     ["no sideways scroll", noSideways],
     ["signed-out sidebar invites the visitor in", async () => {
       await openSidebar();
-      await b.until(`document.body.innerText.includes("show up here once you make one")`, 5000, "signed-out note");
+      await b.until(`document.body.innerText.includes("aparecen acá cuando hagas uno")`, 5000, "signed-out note");
       await b.shot("02-sidebar-signed-out");
       await closeSidebar();
     }],
     ["the lime button says what is missing", async () => {
-      await b.click("button", "Make the ad");
-      await b.until(`document.querySelector('[role="alert"]')?.innerText.includes("product")`, 5000, "an alert about the product");
+      await b.click("button", "Hacer el aviso");
+      await b.until(`document.querySelector('[role="alert"]')?.innerText.includes("producto")`, 5000, "an alert about the product");
       await b.shot("03-blocked");
-      await b.click('[role="alert"] button', "Dismiss");
+      await b.click('[role="alert"] button', "Cerrar");
     }],
     ["the Style chip lists styles from the API", async () => {
-      await b.click("button", "Style:");
+      await b.click("button", "Estilo:");
       await b.until(`document.querySelectorAll('[role="menuitemcheckbox"]').length >= 4`, 5000, "style rows");
       await b.sleep(300);
       await b.shot("04-styles");
       await b.key("Escape");
       await b.until(`document.querySelectorAll('[role="menuitemcheckbox"]').length === 0`, 3000, "menu closed");
       const where = await b.evaluate(`document.activeElement?.getAttribute("aria-label") || ""`);
-      if (!where.startsWith("Style")) throw new Error(`focus went to "${where}"`);
+      if (!where.startsWith("Estilo")) throw new Error(`focus went to "${where}"`);
     }],
     ["a trending tile fills the composer", async () => {
-      await b.click('button[aria-label^="Use this style"]', "hero shot");
-      await b.until(`!!document.querySelector('button[aria-label="Style: Product hero shot"]')`, 3000, "the chip names the style");
+      await b.click('button[aria-label^="Usar este estilo"]', "Foto principal del producto");
+      await b.until(`!!document.querySelector('button[aria-label="Estilo: Foto principal del producto"]')`, 3000, "the chip names the style");
       await b.until(`document.querySelector("textarea").value.length > 10`, 3000, "a starter script");
       if (await b.evaluate(`!!document.querySelector('[data-testid="ads-price"]')`)) throw new Error("a price is still shown");
     }],
     ["add a product with a picture", async () => {
-      await b.click("button", "Product:");
-      await b.until(`[...document.querySelectorAll('[role="menuitem"]')].some((e) => e.innerText.includes("New product"))`, 5000, "new product row");
-      await b.click('[role="menuitem"]', "New product");
+      await b.click("button", "Producto:");
+      await b.until(`[...document.querySelectorAll('[role="menuitem"]')].some((e) => e.innerText.includes("Producto nuevo"))`, 5000, "new product row");
+      await b.click('[role="menuitem"]', "Producto nuevo");
       await b.until(`!!document.querySelector('[role="dialog"] input')`, 5000, "product window");
       await b.click('[role="dialog"] input');
       await b.type("Ember Candle");
@@ -83,19 +83,19 @@ try {
       await b.until(`document.querySelectorAll('[role="dialog"] button[aria-pressed="true"]').length === 1`, 15000, "the picture uploaded and chosen");
       await b.sleep(300);
       await b.shot("05-product");
-      await b.click('[role="dialog"] button', "Save product");
+      await b.click('[role="dialog"] button', "Guardar producto");
       await b.until(`!document.querySelector('[role="dialog"]')`, 10000, "window closed");
-      await b.until(`!!document.querySelector('button[aria-label="Product: Ember Candle"]')`, 5000, "the chip names the product");
+      await b.until(`!!document.querySelector('button[aria-label="Producto: Ember Candle"]')`, 5000, "the chip names the product");
     }],
     ["the script writer fills the box", async () => {
       await b.evaluate(`(() => { const t = document.querySelector("textarea"); const set = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value").set; set.call(t, ""); t.dispatchEvent(new Event("input", { bubbles: true })); })()`);
-      await b.click("button", "Write a starter script");
+      await b.click("button", "Escribir un guion inicial");
       await b.until(`document.querySelector("textarea").value.includes("Ember Candle")`, 10000, "a script naming the product");
-      await b.until(`document.querySelector('[role="status"]')?.innerText.includes("Starter script")`, 3000, "the starter-copy note");
+      await b.until(`document.querySelector('[role="status"]')?.innerText.includes("Guion inicial")`, 3000, "the starter-copy note");
       await b.shot("06-script");
     }],
     ["make the ad and watch it arrive", async () => {
-      await b.click("button", "Make the ad");
+      await b.click("button", "Hacer el aviso");
       await b.until(`!!document.querySelector('[data-testid="ads-progress"]') || !!document.querySelector('[data-testid="ads-image"]')`, 15000, "progress on the screen");
       await b.shot("07-making");
       await b.until(`document.querySelector('[data-testid="ads-image"]')?.complete && document.querySelector('[data-testid="ads-image"]').naturalWidth > 0`, 60000, "the finished ad");
@@ -113,40 +113,40 @@ try {
       if (!href.startsWith("/api/assets/")) throw new Error(`download link is "${href}"`);
     }],
     ["make a variation", async () => {
-      await b.click("button", "Make a variation");
-      await b.until(`document.body.innerText.includes("1 of 2")`, 15000, "two ads in the player");
+      await b.click("button", "Hacer una variante");
+      await b.until(`document.body.innerText.includes("1 de 2")`, 15000, "two ads in the player");
       await b.until(`document.querySelector('[data-testid="ads-image"]')?.complete && document.querySelector('[data-testid="ads-image"]').naturalWidth > 0`, 60000, "the variation");
-      await b.click("button", "Next ad");
-      await b.until(`document.body.innerText.includes("2 of 2")`, 3000, "stepped to the second ad");
+      await b.click("button", "Aviso siguiente");
+      await b.until(`document.body.innerText.includes("2 de 2")`, 3000, "stepped to the second ad");
       await b.sleep(400);
       await b.shot("09-variation");
     }],
     ["mark the ad on screen as a winner", async () => {
-      await b.click("button", "Mark as a winner");
-      await b.until(`!!document.querySelector('button[aria-label="No longer a winner"][aria-pressed="true"]')`, 5000, "the star is lit");
+      await b.click("button", "Marcar como ganador");
+      await b.until(`!!document.querySelector('button[aria-label="Ya no es ganador"][aria-pressed="true"]')`, 5000, "the star is lit");
     }],
     ["the sidebar lists the ad; rename it", async () => {
       await openSidebar();
-      await b.until(`[...document.querySelectorAll('button[aria-label^="More for"]')].some((e) => e.getClientRects().length)`, 10000, "an ad row");
+      await b.until(`[...document.querySelectorAll('button[aria-label^="Más opciones de"]')].some((e) => e.getClientRects().length)`, 10000, "an ad row");
       await b.shot("10-sidebar");
-      await b.click('button[aria-label^="More for"]');
-      await b.click('[role="menuitem"]', "Rename");
-      await b.until(`!!document.querySelector('input[aria-label="Rename"]')`, 3000, "rename box");
-      await b.evaluate(`(() => { const t = document.querySelector('input[aria-label="Rename"]'); t.select(); })()`);
+      await b.click('button[aria-label^="Más opciones de"]');
+      await b.click('[role="menuitem"]', "Renombrar");
+      await b.until(`!!document.querySelector('input[aria-label="Renombrar"]')`, 3000, "rename box");
+      await b.evaluate(`(() => { const t = document.querySelector('input[aria-label="Renombrar"]'); t.select(); })()`);
       await b.type("Autumn candle");
       await b.key("Enter");
-      await b.until(`!!document.querySelector('button[aria-label="More for Autumn candle"]')`, 5000, "renamed");
+      await b.until(`!!document.querySelector('button[aria-label="Más opciones de Autumn candle"]')`, 5000, "renamed");
     }],
     ["duplicate makes a draft, delete removes it", async () => {
-      await b.click('button[aria-label="More for Autumn candle"]');
-      await b.click('[role="menuitem"]', "Duplicate");
+      await b.click('button[aria-label="Más opciones de Autumn candle"]');
+      await b.click('[role="menuitem"]', "Duplicar");
       if (phone) await b.until(`!document.querySelector('[role="dialog"]')`, 5000, "sheet closed after opening the copy");
       await openSidebar();
-      await b.until(`!!document.querySelector('button[aria-label="More for Autumn candle (copy)"]')`, 5000, "the copy");
+      await b.until(`!!document.querySelector('button[aria-label="Más opciones de Autumn candle (copia)"]')`, 5000, "the copy");
       await b.shot("11-duplicate");
-      await b.click('button[aria-label="More for Autumn candle (copy)"]');
-      await b.click('[role="menuitem"]', "Delete");
-      await b.until(`!document.querySelector('button[aria-label="More for Autumn candle (copy)"]')`, 5000, "the copy is gone");
+      await b.click('button[aria-label="Más opciones de Autumn candle (copia)"]');
+      await b.click('[role="menuitem"]', "Eliminar");
+      await b.until(`!document.querySelector('button[aria-label="Más opciones de Autumn candle (copia)"]')`, 5000, "the copy is gone");
       await closeSidebar();
     }],
     ["the Avatar window lists photos", async () => {
@@ -158,7 +158,7 @@ try {
       await b.until(`!document.querySelector('[role="dialog"]')`, 3000, "closed");
     }],
     ["how it works opens", async () => {
-      await b.click("button", "How it works");
+      await b.click("button", "Cómo funciona");
       await b.until(`!!document.querySelector('[role="dialog"] ol')`, 3000, "steps");
       await b.shot("13-how");
       await b.key("Escape");
@@ -167,7 +167,7 @@ try {
       await b.reload();
       await b.until(`!!document.querySelector("textarea")`, 15000, "page");
       await openSidebar();
-      await b.until(`!!document.querySelector('button[aria-label="More for Autumn candle"]')`, 10000, "the ad after reload");
+      await b.until(`!!document.querySelector('button[aria-label="Más opciones de Autumn candle"]')`, 10000, "the ad after reload");
       await closeSidebar();
       await b.sleep(400);
       await noSideways();
