@@ -239,6 +239,36 @@ s, out = call("POST", f"/api/ads/campaigns/{cid}/duplicate")
 dup = out.get("campaign", {})
 check("duplicate: new draft with same settings", s == 200 and dup.get("id") != cid and dup.get("status") == "draft" and dup.get("formats") == fmts and dup.get("copiedFrom") == cid, f"{s} {str(out)[:200]}")
 
+# --- queue: 16 jobs fill the site limit, the 17th ad waits its turn -------------------------------
+s, out = call("POST", "/api/ads/campaigns", {"name": "Full house", "productId": product.get("id"), "brandKitId": kit.get("id"),
+                                             "formats": fmts, "variations": 4, "presenterAssetId": presenter_id})
+full_id = out.get("campaign", {}).get("id")
+s, out = call("GET", f"/api/ads/campaigns/{full_id}/quote")
+q_full = out.get("quote", {})
+check("queue: 16 ads quoted", s == 200 and q_full.get("ads") == 16 and q_full.get("enough"), f"{s} {q_full.get('ads')} {q_full.get('enough')}")
+s, out = call("POST", f"/api/ads/campaigns/{full_id}/run", {"expectedCost": q_full.get("total")})
+full_items = items_of(out.get("campaign", {}))
+full_running = [i for i in full_items if i["status"] == "running"]
+full_waiting = [i for i in full_items if i["status"] == "waiting"]
+check("queue: 16 ads start at once and fill the limit", s == 200 and len(full_items) == 16 and len(full_running) == 16 and not full_waiting,
+      f"running={len(full_running)} waiting={len(full_waiting)}")
+
+s, out = call("POST", "/api/ads/campaigns", {"name": "One more", "productId": product.get("id"), "formats": ["hero-shot"]})
+extra_id = out.get("campaign", {}).get("id")
+s, out = call("GET", f"/api/ads/campaigns/{extra_id}/quote")
+q_extra = out.get("quote", {})
+s, out = call("POST", f"/api/ads/campaigns/{extra_id}/run", {"expectedCost": q_extra.get("total")})
+extra_items = items_of(out.get("campaign", {}))
+check("queue: the 17th ad waits its turn", s == 200 and len(extra_items) == 1 and extra_items[0]["status"] == "waiting",
+      f"{s} {[i['status'] for i in extra_items]}")
+
+camp = wait_campaign(full_id, 240)
+camp_extra = wait_campaign(extra_id, 240)
+check("queue: everything finishes when slots free up",
+      camp.get("status") == "done" and all(i["status"] == "succeeded" for i in items_of(camp))
+      and camp_extra.get("status") == "done" and all(i["status"] == "succeeded" for i in items_of(camp_extra)),
+      f"{camp.get('status')} {camp_extra.get('status')}")
+
 # --- failure path: the mock fails, the balance stays ------------------------------------------------
 s, out = call("POST", "/api/ads/products", {"name": "Broken [fail] lamp"})
 bad_product = out.get("product", {}).get("id")
