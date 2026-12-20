@@ -21,6 +21,7 @@ import {
 } from "@/registry";
 import { ApiError, api, errorMessage, fetcher, type Asset, type Job } from "./api";
 import { useQueryParam } from "./browser";
+import { useKeysHeld, withAccess } from "./provider-keys";
 import { ensureSession, refreshSession, setBalance, useSession } from "./session";
 
 /* ───────────────────────── jobs ───────────────────────── */
@@ -161,7 +162,8 @@ export function findBlocker(
  * the same code the server checks with.
  */
 export function useStudio(surface: string): Studio {
-  const models = modelsFor(surface);
+  const keys = useKeysHeld();
+  const models = modelsFor(surface).map((m) => withAccess(m, keys));
   const fromAddress = useQueryParam("model");
   const [picked, setPicked] = useState<string | null>(null);
   const [raw, setRaw] = useState<Record<string, unknown>>({});
@@ -181,9 +183,10 @@ export function useStudio(surface: string): Studio {
 
   const onSurface = (id: string | null) => {
     const m = getModel(id);
-    return m && m.surfaces.includes(surface) ? m : undefined;
+    return m && m.surfaces.includes(surface) ? withAccess(m, keys) : undefined;
   };
-  const model = onSurface(picked) ?? onSurface(fromAddress) ?? defaultModel(surface);
+  const fallback = defaultModel(surface);
+  const model = onSurface(picked) ?? onSurface(fromAddress) ?? (fallback ? withAccess(fallback, keys) : undefined);
 
   const filled: Filled = {};
   for (const [slot, list] of Object.entries(attached)) if (list.length) filled[slot] = list.length;

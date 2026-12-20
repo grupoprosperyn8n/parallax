@@ -3,6 +3,7 @@
 import { Check, ChevronRight, LayoutGrid, Search, Sparkles } from "lucide-react";
 import { useState, type KeyboardEvent, type ReactNode } from "react";
 import { VendorGlyph } from "@/components/brand/logo";
+import { AI_KEYS_HREF, needsKey } from "@/lib/provider-keys";
 import type { Studio } from "@/lib/studio";
 import type { ModelDef } from "@/registry";
 import { Popover, PopoverContent, PopoverTrigger, Tag, cn } from "@/ui";
@@ -14,15 +15,16 @@ function note(model: ModelDef): string {
 
 function Row({ model, selected, onPick }: { model: ModelDef; selected: boolean; onPick: () => void }) {
   const open = model.status === "available";
+  const locked = needsKey(model);
+  const Tag_ = (locked ? "a" : "button") as "button";
+  const extra = locked ? { href: AI_KEYS_HREF, role: "option" } : { type: "button" as const, role: "option", disabled: !open, onClick: onPick };
   return (
-    <button
-      type="button"
-      role="option"
+    <Tag_
+      {...extra}
       aria-selected={selected}
-      disabled={!open}
-      onClick={onPick}
       className={cn(
         "flex w-full items-center gap-2 rounded-xl p-[6px] text-left transition-colors duration-150 hover:bg-border-subtle focus-visible:-outline-offset-2 disabled:pointer-events-none disabled:opacity-50",
+        locked && "opacity-70",
         selected && "bg-border-subtle",
       )}
     >
@@ -41,7 +43,7 @@ function Row({ model, selected, onPick }: { model: ModelDef; selected: boolean; 
         <span className="truncate text-2xs leading-[14px] text-text-muted">{note(model)}</span>
       </span>
       {selected ? <Check className="mr-1 size-4 shrink-0 text-brand" strokeWidth={1.5} aria-hidden /> : null}
-    </button>
+    </Tag_>
   );
 }
 

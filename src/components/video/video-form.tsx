@@ -42,6 +42,7 @@ import {
   PopoverTrigger,
   cn,
 } from "@/ui";
+import { AI_KEYS_HREF, needsKey } from "@/lib/provider-keys";
 import { Segmented } from "./segmented";
 
 /** The talking-presenter model: the registry lists it on both the video and avatar surfaces. */
@@ -92,16 +93,18 @@ function ModelList({
       {models.map((m) => {
         const open = m.status === "available";
         const selected = m.id === current;
+        const locked = needsKey(m);
+        const Row_ = (locked ? "a" : "button") as "button";
+        const extra = locked ? { href: AI_KEYS_HREF } : { type: "button" as const, disabled: !open, onClick: () => onPick(m.id) };
         return (
-          <button
+          <Row_
             key={m.id}
-            type="button"
+            {...extra}
             role="option"
             aria-selected={selected}
-            disabled={!open}
-            onClick={() => onPick(m.id)}
             className={cn(
               "flex w-full items-center gap-2 rounded-xl p-[6px] text-left transition-colors duration-150 hover:bg-border-subtle disabled:pointer-events-none disabled:opacity-50",
+              locked && "opacity-70",
               selected && "bg-border-subtle",
             )}
           >
@@ -123,7 +126,7 @@ function ModelList({
                 aria-hidden
               />
             ) : null}
-          </button>
+          </Row_>
         );
       })}
     </div>
