@@ -1,13 +1,15 @@
 import "server-only";
 
 import { MAX_BATCH, formatCredits, planOf } from "@/config/economy";
-import { assetRef, catalogEndpoint, getModel, quoteJob, resolveValues, visibleSlots, type Filled, type Kind, type MediaRef, type MediaType, type ModelDef, type Values } from "@/registry";
+import { accessNote, assetRef, catalogEndpoint, getModel, quoteJob, resolveValues, visibleSlots, type Filled, type Kind, type MediaRef, type MediaType, type ModelDef, type Values } from "@/registry";
 import { assetsOfJobs, ownedAsset, removeAsset, toAsset, type Asset, type AssetRow } from "./assets";
 import type { User } from "./auth";
 import { requireMember } from "./access";
 import { balance, creditsEnforced, hold, release } from "./credits";
 import { all, get, newId, parseJson, run, tx, type Param } from "./db";
 import { ApiError, badRequest, notFound } from "./errors";
+import { ownKeyProvider } from "./google/api";
+import { PROVIDER_NAMES, keysHeld, limitsOf, ownKeyUsage } from "./providers/keys";
 import { tregMode } from "./treg";
 import { kick, outputOf } from "./worker";
 
@@ -149,7 +151,8 @@ function spentToday(): number {
     `SELECT COALESCE(SUM(CASE WHEN status IN ('failed', 'canceled') THEN COALESCE(provider_cost_micro, 0) / 1e6
                               ELSE MAX(est_usd, COALESCE(provider_cost_micro, 0) / 1e6) END), 0) AS usd
        FROM jobs
-      WHERE created_at > ? AND (treg_call_id IS NULL OR treg_call_id != 'mock')`,
+      WHERE created_at > ? AND (treg_call_id IS NULL OR treg_call_id != 'mock')
+        AND own_key = 0`, // jobs on a member's own key are paid by that key, not by us
     Date.now() - 86_400_000,
   )!.usd;
 }
@@ -177,6 +180,16 @@ export function submitJobs(user: User, input: SubmitInput): Job[] {
   const model = getModel(typeof input.modelId === "string" ? input.modelId : null);
   if (!model) throw badRequest("Elegí un modelo primero.");
   if (model.status !== "available") throw new ApiError(409, "model_unavailable", model.statusNote ?? `${model.name} no está disponible ahora.`);
+  // Models that run on the member's own provider key are not for members without it, and Veo 3.1 is
+  // retired in Google's API: say so before anything is sent or held.
+  if (tregMode() === "live" && (model.requires || model.retiredWithKey)) {
+    const held = keysHeld(user.id);
+    const note = accessNote(model, held);
+    if (note && model.requires && !held[model.requires]) {
+      throw new ApiError(403, "provider_key_required", `${model.name} usa tu propia clave de ${PROVIDER_NAMES[model.requires]}. Guardala en Configuración › Claves de IA.`);
+    }
+    if (note) throw new ApiError(409, "model_unavailable", note);
+  }
 
   let prompt = typeof input.prompt === "string" ? input.prompt.trim() : "";
   if (!model.prompt) prompt = "";
@@ -221,7 +234,8 @@ export function submitJobs(user: User, input: SubmitInput): Job[] {
     throw new ApiError(429, "too_many_jobs", `Podés correr ${plan.concurrency} a la vez. Esperá a que termine uno.`);
   }
 
-  if (tregMode() === "live") {
+  const ownProvider = ownKeyProvider(user.id, quote.request.endpoint);
+  if (tregMode() === "live" && !ownProvider) {
     const cap = Number(process.env.TREG_DAILY_BUDGET_USD ?? 10);
     if (Number.isFinite(cap) && spentToday() + quote.usdPerJob * quote.jobs > cap) {
       throw new ApiError(503, "model_unavailable", "La generación está pausada por hoy. Probá mañana.");
@@ -237,13 +251,26 @@ export function submitJobs(user: User, input: SubmitInput): Job[] {
   const ids: string[] = [];
 
   tx(() => {
+    // Checked inside the same write transaction that creates the jobs, so parallel requests and batches cannot pass it.
+    if (ownProvider && (model.output === "image" || model.output === "video")) {
+      const what = model.output === "image" ? "images" : "videos";
+      const cap = limitsOf(user.id, ownProvider)[what];
+      const used = ownKeyUsage(user.id, ownProvider)[what];
+      if (used + quote.jobs > cap) {
+        throw new ApiError(
+          429,
+          "daily_limit",
+          `Llegaste al límite diario de ${cap} ${what === "images" ? "imágenes" : "videos"} con tu clave de ${PROVIDER_NAMES[ownProvider]} (hoy usaste ${used}). Podés cambiarlo en Configuración › Claves de IA, o probar de nuevo mañana.`,
+        );
+      }
+    }
     for (let i = 0; i < quote.jobs; i++) {
       const id = newId("job");
       ids.push(id);
       run(
         `INSERT INTO jobs (id, user_id, kind, surface, model_id, status, prompt, params, inputs, endpoint, request,
-                           expect_count, cost, est_usd, batch_id, meta, created_at)
-         VALUES (?, ?, ?, ?, ?, 'queued', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+                           expect_count, cost, est_usd, batch_id, meta, created_at, own_key)
+         VALUES (?, ?, ?, ?, ?, 'queued', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         id,
         user.id,
         model.kind,
@@ -260,6 +287,7 @@ export function submitJobs(user: User, input: SubmitInput): Job[] {
         batchId,
         metaText.length <= 4000 ? metaText : "{}",
         now + i, // keeps a batch in a stable order
+        ownProvider ? 1 : 0,
       );
       if (creditsEnforced()) hold(user.id, id, quote.perJob, model.name);
     }

@@ -1,6 +1,6 @@
 "use client";
 
-import { Bell, ChevronRight, KeyRound, LogOut, MonitorSmartphone, SlidersHorizontal, Trash2, UserRound, type LucideIcon } from "lucide-react";
+import { Bell, ChevronRight, KeyRound, LogOut, MonitorSmartphone, SlidersHorizontal, Sparkles, Trash2, UserRound, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
@@ -27,6 +27,7 @@ const sectionIcons: Record<string, LucideIcon> = {
   "sign-in": KeyRound,
   sessions: MonitorSmartphone,
   preferences: SlidersHorizontal,
+  "ai-keys": Sparkles,
   delete: Trash2,
 };
 

@@ -1,0 +1,546 @@
+"""WaveSpeed, on the member's own key: key storage and test button, the «· WaveSpeed» models,
+the public API a shop uses, restart safety, errors, and where the key may and may not go.
+
+Runner: own-server. `python3 tests/run.py tests/wavespeed_key.py` calls this file as
+`wavespeed_key.py <app-root> <data-dir> <port>` and starts no server of its own.
+A folder named `logs` must exist next to <data-dir>.
+
+The app runs in live mode against local fakes (gateway, Google, WaveSpeed API and a separate file
+host). No real service and no real key is involved.
+"""
+import base64
+import http.cookiejar
+import http.server
+import json
+import os
+import re
+import shutil
+import signal
+import sqlite3
+import struct
+import subprocess
+import sys
+import threading
+import time
+import urllib.error
+import urllib.request
+import uuid
+import zlib
+
+APP, DATA, PORT = sys.argv[1], sys.argv[2], sys.argv[3]
+BASE = f"http://127.0.0.1:{PORT}"
+LOGS = os.path.join(os.path.dirname(DATA), "logs")
+results = []
+
+WS_KEY = "ws_live_TESTKEY_EEEEEEEEEEEEEEEEEEEE_7f3a"
+WS_BAD = "ws_bad_BADBADBADBADBADBADBADBADBADBAD"
+GOOGLE_KEY = "AIzaSyTESTKEYGGGGGGGGGGGGGGGGGGGGGGG9x8y"
+
+
+def check(name, ok, detail=""):
+    ok = bool(ok)
+    results.append(ok)
+    print(("PASS " if ok else "FAIL ") + name + (f"  ({detail})" if detail else ""))
+
+
+def png():
+    def chunk(tag, data):
+        body = tag + data
+        return struct.pack(">I", len(data)) + body + struct.pack(">I", zlib.crc32(body) & 0xFFFFFFFF)
+
+    raw = b"".join(b"\x00" + b"\x20\x80\xe0" * 8 for _ in range(8))
+    return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", 8, 8, 8, 2, 0, 0, 0)) + chunk(b"IDAT", zlib.compress(raw)) + chunk(b"IEND", b"")
+
+
+PNG = png()
+with open(os.path.join(APP, "mock-media", "video-9x16-a.mp4"), "rb") as f:
+    MP4 = f.read()
+
+lock = threading.Lock()
+WS = {"calls": [], "n": 0, "polls": {}, "hold": False, "rate_left": 0, "kinds": {}}
+FILES = {"calls": [], "puts": []}
+GOOGLE = {"calls": []}
+GATEWAY = {"calls": []}
+
+
+class Base(http.server.BaseHTTPRequestHandler):
+    protocol_version = "HTTP/1.1"
+
+    def log_message(self, *a):
+        pass
+
+    def body(self):
+        n = int(self.headers.get("content-length") or 0)
+        return self.rfile.read(n) if n else b""
+
+    def reply(self, status, obj=None, raw=None, ctype="application/json"):
+        data = raw if raw is not None else json.dumps(obj if obj is not None else {}).encode()
+        self.send_response(status)
+        self.send_header("Content-Type", ctype)
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+
+
+class Files(Base):
+    def do_PUT(self):
+        data = self.body()
+        with lock:
+            FILES["puts"].append({"path": self.path, "auth": self.headers.get("Authorization"), "size": len(data), "data": data, "ctype": self.headers.get("Content-Type")})
+        self.reply(200, {})
+
+    def do_GET(self):
+        with lock:
+            FILES["calls"].append({"path": self.path, "auth": self.headers.get("Authorization")})
+        if self.path.endswith(".mp4"):
+            return self.reply(200, raw=MP4, ctype="video/mp4")
+        self.reply(200, raw=PNG, ctype="image/png")
+
+
+class WaveSpeed(Base):
+    def rec(self, body):
+        with lock:
+            WS["calls"].append({"method": self.command, "path": self.path, "auth": self.headers.get("Authorization"), "body": body.decode("utf8", "replace")})
+
+    def authed(self):
+        return self.headers.get("Authorization") == f"Bearer {WS_KEY}"
+
+    def do_GET(self):
+        self.rec(b"")
+        if not self.authed():
+            return self.reply(401, {"code": 401, "message": "Invalid API key"})
+        if self.path == "/api/v3/balance":
+            return self.reply(200, {"code": 200, "message": "success", "data": {"balance": 50.25}})
+        m = re.match(r"^/api/v3/predictions/(pred_\d+)/result$", self.path)
+        if m:
+            pid = m.group(1)
+            with lock:
+                WS["polls"][pid] = WS["polls"].get(pid, 0) + 1
+                n, held, kind = WS["polls"][pid], WS["hold"], WS["kinds"].get(pid, {})
+            if kind.get("mod"):
+                return self.reply(200, {"code": 200, "message": "success", "data": {"id": pid, "status": "failed", "code": 1200, "error": "The content contains sensitive information."}})
+            if held or n < 2:
+                return self.reply(200, {"code": 200, "message": "success", "data": {"id": pid, "status": "processing", "outputs": []}})
+            ext = "mp4" if kind.get("video") else "png"
+            return self.reply(200, {"code": 200, "message": "success", "data": {"id": pid, "status": "completed", "outputs": [f"http://127.0.0.1:{FILES_PORT}/out/{pid}.{ext}"]}})
+        self.reply(404, {"code": 404, "message": "nope"})
+
+    def do_POST(self):
+        body = self.body()
+        self.rec(body)
+        if not self.authed():
+            return self.reply(401, {"code": 401, "message": "Invalid API key"})
+        text = body.decode("utf8", "replace")
+        if self.path == "/api/v3/media/uploads":
+            with lock:
+                WS["n"] += 1
+                n = WS["n"]
+            return self.reply(200, {"code": 200, "message": "success", "data": {"type": "image", "download_url": f"http://127.0.0.1:{FILES_PORT}/files/up{n}.png", "filename": f"up{n}.png", "size": 1, "upload": {"method": "PUT", "url": f"http://127.0.0.1:{FILES_PORT}/put/up{n}", "headers": {"Content-Type": "image/png"}}}})
+        if "[nobalance]" in text:
+            return self.reply(400, {"code": 1407, "message": "insufficient_credits"})
+        if "[rate]" in text:
+            with lock:
+                left = WS["rate_left"]
+                if left > 0:
+                    WS["rate_left"] -= 1
+            if left > 0:
+                return self.reply(429, {"code": 429, "message": "rate limit"})
+        if "[nomodel]" in text:
+            return self.reply(404, {"code": 404, "message": "model not found"})
+        if self.path.startswith("/api/v3/") and self.path.count("/") >= 4:
+            with lock:
+                WS["n"] += 1
+                pid = f"pred_{WS['n']}"
+                WS["kinds"][pid] = {"video": "video" in self.path, "mod": "[mod]" in text}
+            return self.reply(200, {"code": 200, "message": "success", "data": {"id": pid, "model": self.path[8:], "status": "created", "urls": {"get": f"/api/v3/predictions/{pid}/result"}}})
+        self.reply(404, {"code": 404, "message": "nope"})
+
+
+class Recorder(Base):
+    store = None
+
+    def any(self):
+        data = self.body()
+        with lock:
+            self.store["calls"].append({"path": self.path, "headers": {k.lower(): v for k, v in self.headers.items()}, "body": data.decode("utf8", "replace")})
+        self.reply(503, {"error": "not here"})
+
+    do_GET = do_POST = any
+
+
+class GoogleFake(Recorder):
+    store = GOOGLE
+
+
+class GatewayFake(Recorder):
+    store = GATEWAY
+
+
+def serve(handler):
+    srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    return srv.server_address[1]
+
+
+FILES_PORT = serve(Files)
+WS_PORT = serve(WaveSpeed)
+GOOGLE_PORT = serve(GoogleFake)
+GATEWAY_PORT = serve(GatewayFake)
+
+
+def boot(log, **extra):
+    # A production build ignores the test base-URL override unless the data folder holds the harness marker.
+    os.makedirs(DATA, exist_ok=True)
+    open(os.path.join(DATA, ".parallax-test-harness"), "w").close()
+    env = {k: v for k, v in os.environ.items() if not k.endswith(("_API_KEY", "_TOKEN"))}
+    env.pop("PARALLAX_SECRETS_KEY", None)
+    env.update(
+        TREG_MODE="live", TREG_TOKEN="gateway-secret-token", TREG_BASE_URL=f"http://127.0.0.1:{GATEWAY_PORT}", TREG_DAILY_BUDGET_USD="100000",
+        PARALLAX_GOOGLE_BASE_URL=f"http://127.0.0.1:{GOOGLE_PORT}", PARALLAX_WAVESPEED_BASE_URL=f"http://127.0.0.1:{WS_PORT}", PARALLAX_ALLOW_TEST_GOOGLE="1",
+        PARALLAX_DATA_DIR=DATA, PARALLAX_DEMO_BILLING="1", SUPER_MODE="mock",
+    )
+    env.update(extra)
+    return subprocess.Popen(["node", "node_modules/next/dist/bin/next", "start", "-p", PORT], cwd=APP, env=env, stdout=log, stderr=subprocess.STDOUT, start_new_session=True)
+
+
+def stop(proc, sig=signal.SIGTERM):
+    try:
+        os.killpg(proc.pid, sig)
+    except ProcessLookupError:
+        pass
+    proc.wait()
+
+
+def wait_port(up=True):
+    for _ in range(160):
+        try:
+            urllib.request.urlopen(BASE + "/api/auth/me", timeout=2).read()
+            if up:
+                return True
+        except urllib.error.HTTPError:
+            if up:
+                return True
+        except Exception:
+            if not up:
+                return True
+        time.sleep(0.25)
+    return False
+
+
+class Member:
+    def __init__(self):
+        self.opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
+
+    def raw(self, method, path, data=None, headers=None):
+        req = urllib.request.Request(BASE + path, data=data, method=method, headers=headers or {})
+        try:
+            with self.opener.open(req, timeout=60) as res:
+                return res.status, res.read(), dict(res.headers)
+        except urllib.error.HTTPError as err:
+            return err.code, err.read(), dict(err.headers)
+
+    def call(self, method, path, body=None, headers=None):
+        h = dict(headers or {})
+        data = None
+        if body is not None:
+            data = json.dumps(body).encode()
+            h["Content-Type"] = "application/json"
+        status, raw, _ = self.raw(method, path, data, h)
+        try:
+            return status, json.loads(raw or b"{}"), raw.decode("utf8", "replace")
+        except ValueError:
+            return status, {}, raw.decode("utf8", "replace")
+
+    def generate(self, model, prompt, **more):
+        s, out, raw = self.call("POST", "/api/jobs", {"modelId": model, "prompt": prompt, **more})
+        assert s == 200, (s, raw[:200])
+        return out["jobs"][0]["id"]
+
+    def wait(self, job_id, secs=120):
+        end = time.time() + secs
+        job = {}
+        while time.time() < end:
+            _, out, _ = self.call("GET", f"/api/jobs/{job_id}")
+            job = out.get("job", {})
+            if job.get("status") in ("succeeded", "failed", "canceled"):
+                return job
+            time.sleep(0.5)
+        return job
+
+
+def member(account=True):
+    m = Member()
+    if account:
+        s, out, _ = m.call("POST", "/api/auth/signup", {"email": f"ws-{uuid.uuid4().hex[:8]}@example.com", "password": "correct horse battery", "name": "Test Maker"})
+    else:
+        s, out, _ = m.call("POST", "/api/auth/guest")
+    assert s == 200, out
+    s, out, _ = m.call("POST", "/api/wallet/topup", {"packId": "pack-500"})
+    assert s == 200, out
+    return m
+
+
+def bearer(secret):
+    return {"Authorization": f"Bearer {secret}"}
+
+
+def multipart(name, filename, ctype, data):
+    boundary = "----pxtest" + uuid.uuid4().hex
+    body = f'--{boundary}\r\nContent-Disposition: form-data; name="{name}"; filename="{filename}"\r\nContent-Type: {ctype}\r\n\r\n'.encode() + data + f"\r\n--{boundary}--\r\n".encode()
+    return body, {"Content-Type": f"multipart/form-data; boundary={boundary}"}
+
+
+def db_rows(sql, *args):
+    db = sqlite3.connect(f"file:{DATA}/parallax.db?mode=ro", uri=True, timeout=5)
+    try:
+        return db.execute(sql, args).fetchall()
+    finally:
+        db.close()
+
+
+def api_calls(path_part):
+    with lock:
+        return [c for c in WS["calls"] if path_part in c["path"] and c["method"] == "POST"]
+
+
+shutil.rmtree(DATA, ignore_errors=True)
+os.makedirs(DATA)
+log_path = os.path.join(LOGS, "wavespeed-key.log")
+log = open(log_path, "w")
+app = boot(log)
+check("server up", wait_port())
+
+E, G = member(), member()
+
+# ------------------------------------------------------------------ save / mask / test / remove
+s, out, _ = E.call("GET", "/api/account/ai-keys")
+check("both providers listed, none connected", s == 200 and out["providers"]["wavespeed"]["connected"] is False and out["providers"]["google"]["connected"] is False, str(out))
+s, out, _ = E.call("PUT", "/api/account/ai-keys/nope", {"key": WS_KEY})
+check("unknown provider is refused", s == 404, str(s))
+s, out, raw = E.call("PUT", "/api/account/ai-keys/wavespeed", {"key": WS_KEY})
+E.call("PATCH", "/api/account/ai-keys/wavespeed/limits", {"images": 500, "videos": 500})  # this file makes many jobs; the limit has its own test in google_key.py
+check("save: connected, last 4 only", s == 200 and out.get("last4") == WS_KEY[-4:] and WS_KEY not in raw, raw)
+rows = db_rows("SELECT provider, secret FROM member_provider_keys")
+check("ciphertext at rest, tagged with the provider", len(rows) == 1 and rows[0][0] == "wavespeed" and WS_KEY not in rows[0][1], str(rows)[:80])
+s, out, raw = E.call("PUT", "/api/account/ai-keys/wavespeed", {"key": WS_KEY}, headers={"Origin": "http://evil.example"})
+check("save refuses a cross-site request", s == 403, str(s))
+s, out, raw = E.call("POST", "/api/account/ai-keys/wavespeed/test")
+check("test: free balance call, shown as money in the WaveSpeed account", s == 200 and out.get("ok") is True and "50.25" in out.get("message", "") and "cuenta de WaveSpeed" in out["message"] and "no créditos de Parallax" in out["message"], raw[:300])
+with lock:
+    bal = [c for c in WS["calls"] if c["path"] == "/api/v3/balance"]
+check("test: GET /api/v3/balance with the key in the Authorization header only", len(bal) == 1 and bal[0]["auth"] == f"Bearer {WS_KEY}" and "key" not in bal[0]["path"])
+
+G.call("PUT", "/api/account/ai-keys/wavespeed", {"key": WS_BAD})
+s, out, raw = G.call("POST", "/api/account/ai-keys/wavespeed/test")
+check("test: an invalid key says so plainly", out.get("ok") is False and re.search(r"no reconoce", out.get("message", "")), raw[:300])
+G.call("DELETE", "/api/account/ai-keys/wavespeed")
+s, out, _ = G.call("GET", "/api/account/ai-keys/wavespeed")
+check("remove: not connected", out.get("connected") is False)
+
+# the same key under another provider's name must not open (provider is in the seal)
+db = sqlite3.connect(f"{DATA}/parallax.db", timeout=5)
+db.execute("INSERT INTO member_provider_keys (user_id, provider, secret, last4, created_at, updated_at) SELECT user_id, 'google', secret, last4, created_at, updated_at FROM member_provider_keys WHERE provider = 'wavespeed'")
+db.commit()
+db.close()
+s, out, raw = E.call("POST", "/api/account/ai-keys/google/test")
+check("a sealed key copied to another provider cannot be opened", out.get("ok") is False and WS_KEY not in raw, raw[:200])
+E.call("DELETE", "/api/account/ai-keys/google")
+
+# ------------------------------------------------------------------ the models and who can see them
+e_pxk = E.call("POST", "/api/developer/keys", {"name": "t"})[1].get("secret", "")
+F = member()
+f_pxk = F.call("POST", "/api/developer/keys", {"name": "t"})[1].get("secret", "")
+shop = Member()
+H = bearer(e_pxk)
+HF = bearer(f_pxk)
+check("developer keys", e_pxk.startswith("pxk_") and f_pxk.startswith("pxk_"))
+
+s, out, raw = shop.call("GET", "/api/v1/models", headers=H)
+by = {m["id"]: m for m in out.get("models", [])}
+check("API list: the three WaveSpeed models are there, available, named with WaveSpeed", all(i in by and by[i]["status"] == "available" and "WaveSpeed" in by[i]["name"] for i in ("wavespeed-seedream-5.5", "wavespeed-minimax-h3", "wavespeed-wan-3.0")), str(list(by)[:30]))
+s, out, raw = shop.call("GET", "/api/v1/models", headers=HF)
+byf = {m["id"]: m for m in out.get("models", [])}
+check("API list for a member without the key: offline, with a pointer to settings", byf["wavespeed-wan-3.0"]["status"] == "offline" and "Configuración" in (byf["wavespeed-wan-3.0"]["statusNote"] or ""), str(byf.get("wavespeed-wan-3.0")))
+check("API list shape is the same as for other models", set(by["wavespeed-wan-3.0"]) == set(by["nano-banana-2"]), f"{sorted(by['wavespeed-wan-3.0'])} vs {sorted(by['nano-banana-2'])}")
+
+s, out, raw = F.call("POST", "/api/jobs", {"modelId": "wavespeed-seedream-5.5", "prompt": "a kite"})
+check("no key: the web refuses with a pointer to settings", s == 403 and out["error"]["code"] == "provider_key_required" and "Configuración" in out["error"]["message"], raw[:200])
+s, out, raw = shop.call("POST", "/api/v1/generations", {"modelId": "wavespeed-wan-3.0", "prompt": "a kite"}, headers=HF)
+check("no key: the REST API refuses too", s == 403 and out["error"]["code"] == "provider_key_required", raw[:200])
+check("no key: nothing reached WaveSpeed", not api_calls("/api/v3/bytedance") and not api_calls("/api/v3/alibaba"))
+
+for model in ("wavespeed-seedream-5.5", "wavespeed-minimax-h3", "wavespeed-wan-3.0"):
+    s, out, raw = shop.call("GET", f"/api/v1/models/{model}", headers=H)
+    m = out.get("model", {})
+    ctl = {c["id"]: c for c in m.get("controls", [])}
+    slots = {x["id"]: x for x in m.get("slots", [])}
+    ok = s == 200 and {"id", "kind", "name", "slots", "controls", "prompt", "batch"} <= set(m)
+    if model == "wavespeed-seedream-5.5":
+        ok = ok and "refs" in slots and slots["refs"]["max"] >= 3 and slots["refs"]["accept"] == ["image"] and {"aspect", "resolution"} <= set(ctl)
+    else:
+        ok = ok and "start" in slots and slots["start"]["max"] == 1 and "end" in slots and {"duration", "resolution"} <= set(ctl)
+    if model == "wavespeed-wan-3.0":
+        ok = ok and {"aspect", "audio"} <= set(ctl) and "9:16" in [o["value"] for o in ctl["aspect"]["options"]]
+    check(f"API model {model}: slots and control ids as the shop expects", ok, raw[:200])
+
+_, mm, _ = shop.call("GET", "/api/v1/models/wavespeed-minimax-h3", headers=H)
+check("MiniMax H3 says in its text that a first frame sets the shape and the chosen aspect does not apply", "no se aplica" in mm["model"]["tagline"] and "formato de esa imagen" in mm["model"]["tagline"], mm["model"]["tagline"][:160])
+
+# ------------------------------------------------------------------ the shop's sequence: image with refs
+def sequence(model, slot, values, kind, expect_path, expect_in_body, ctype_prefix):
+    s, out, raw = shop.call("GET", "/api/v1/models", headers=H)
+    ids = [m["id"] for m in out.get("models", [])]
+    s2, mod, _ = shop.call("GET", f"/api/v1/models/{model}", headers=H)
+    body, h = multipart("file", "photo.png", "image/png", PNG)
+    s3, rawb, _ = shop.raw("POST", "/api/v1/files", body, {**h, **H})
+    fid = json.loads(rawb)["file"]["id"] if s3 == 201 else None
+    q1 = shop.call("POST", "/api/v1/quote", {"modelId": model, "prompt": "p", "inputs": {slot: [fid]}, "values": values}, headers=H)
+    q2 = shop.call("POST", "/api/v1/quote", {"modelId": "nano-banana-2", "prompt": "p"}, headers=H)
+    with lock:
+        before = len(WS["calls"])
+    s4, gen, raw4 = shop.call("POST", "/api/v1/generations", {"modelId": model, "prompt": f"shop {kind}", "inputs": {slot: [fid]}, "values": values}, headers=H)
+    gid = (gen.get("generations") or [{}])[0].get("id")
+    final = {}
+    end = time.time() + 120
+    while gid and time.time() < end:
+        final = shop.call("GET", f"/api/v1/generations/{gid}", headers=H)[1].get("generation", {})
+        if final.get("status") in ("succeeded", "failed"):
+            break
+        time.sleep(0.5)
+    files = final.get("files", [])
+    content = b""
+    if files:
+        sc, content, hdr = shop.raw("GET", files[0]["url"], headers=H)
+    with lock:
+        mine = [c for c in WS["calls"][before:] if c["method"] == "POST"]
+    sub = [c for c in mine if c["path"] == expect_path]
+    check(f"shop sequence ({kind}): models, model, file upload", model in ids and s2 == 200 and s3 == 201 and fid, f"{s} {s2} {s3}")
+    check(f"shop sequence ({kind}): quote answers 200 with the usual shape", q1[0] == 200 and q2[0] == 200 and set(q1[1]) == set(q2[1]), f"{q1[0]} {sorted(set(q2[1]) ^ set(q1[1]))}")
+    check(f"shop sequence ({kind}): generation accepted", s4 in (200, 201, 202) and gid, f"{s4} {raw4[:150]}")
+    check(f"shop sequence ({kind}): succeeded with a file of the right kind", final.get("status") == "succeeded" and files and files[0]["mime"].startswith(ctype_prefix), f"{final.get('status')} {final.get('error')} {files[:1]}")
+    magic_ok = content[:8] == b"\x89PNG\r\n\x1a\n" if kind.startswith("image") else content[4:8] == b"ftyp"
+    check(f"shop sequence ({kind}): file downloads and is recognisable from its first bytes", magic_ok and len(content) > 50, f"{len(content)} {content[:12]!r}")
+    check(f"shop sequence ({kind}): called the right WaveSpeed endpoint once", len(sub) == 1, f"{[c['path'] for c in mine]}")
+    sent = json.loads(sub[0]["body"]) if sub else {}
+    check(f"shop sequence ({kind}): body as the docs ask", expect_in_body(sent), json.dumps(sent)[:300])
+    return sent, fid
+
+
+sent, fid = sequence(
+    "wavespeed-seedream-5.5", "refs", {"aspect": "1:1", "resolution": "1k"}, "image with refs", "/api/v3/bytedance/seedream-v5.5/edit",
+    lambda b: isinstance(b.get("images"), list) and len(b["images"]) == 1 and b["images"][0].startswith(f"http://127.0.0.1:{FILES_PORT}/files/") and b.get("resolution") == "1k" and b.get("aspect_ratio") == "1:1" and "asset:" not in json.dumps(b),
+    "image/",
+)
+with lock:
+    puts = list(FILES["puts"])
+check("photo went to WaveSpeed's own upload (ticket, then PUT), byte for byte, without the key", len(puts) >= 1 and puts[0]["data"] == PNG and all(p["auth"] is None for p in puts), str([(p["size"], p["auth"]) for p in puts]))
+check("no public link of ours was ever given for the photo", not any("/api/v1/files" in c["body"] or "127.0.0.1:" + PORT in c["body"] for c in WS["calls"]))
+
+sent, vfid = sequence(
+    "wavespeed-wan-3.0", "start", {"aspect": "9:16", "duration": 5, "resolution": "720p", "audio": True}, "video with start", "/api/v3/alibaba/wan-3.0/image-to-video",
+    lambda b: b.get("image", "").startswith(f"http://127.0.0.1:{FILES_PORT}/files/") and b.get("aspect_ratio") == "9:16" and b.get("duration") == 5 and b.get("generate_audio") is True and "[" not in b.get("resolution", "["),
+    "video/",
+)
+
+# text-only calls pick the text endpoints, and omitted values fall back to defaults
+t1 = E.wait(E.generate("wavespeed-seedream-5.5", "plain image"))
+t1b = [json.loads(c["body"]) for c in api_calls("/api/v3/bytedance/seedream-v5.5") if c["path"].endswith("seedream-v5.5")][-1]
+check("image, no refs: text-to-image endpoint, defaults filled in", t1.get("status") == "succeeded" and t1b.get("resolution") == "1k" and t1b.get("aspect_ratio") == "1:1" and "images" not in t1b, json.dumps(t1b))
+t2 = E.wait(E.generate("wavespeed-wan-3.0", "vertical", values={"aspect": "9:16"}))
+t2b = json.loads(api_calls("/api/v3/alibaba/wan-3.0/text-to-video")[-1]["body"])
+check("wan text-to-video, vertical 9:16", t2.get("status") == "succeeded" and t2b.get("aspect_ratio") == "9:16" and t2b.get("duration") == 5 and t2b.get("resolution") == "720p", json.dumps(t2b))
+t3 = E.wait(E.generate("wavespeed-minimax-h3", "minimax vertical", values={"aspect": "9:16", "duration": 6}))
+t3b = json.loads(api_calls("/api/v3/minimax/h3/text-to-video")[-1]["body"])
+check("minimax text-to-video, vertical 9:16", t3.get("status") == "succeeded" and t3b.get("aspect_ratio") == "9:16" and t3b.get("duration") == 6 and t3b.get("resolution") == "768p", json.dumps(t3b))
+body_, h_ = multipart("file", "p.png", "image/png", PNG)
+e_fid = json.loads(E.raw("POST", "/api/v1/files", body_, {**h_, **H})[1])["file"]["id"]
+t4 = E.call("POST", "/api/jobs", {"modelId": "wavespeed-minimax-h3", "prompt": "from a photo", "values": {"aspect": "9:16"}, "inputs": {"start": [e_fid]}})
+t4j = E.wait(t4[1]["jobs"][0]["id"]) if t4[0] == 200 else {}
+t4b = json.loads(api_calls("/api/v3/minimax/h3/image-to-video")[-1]["body"]) if api_calls("/api/v3/minimax/h3/image-to-video") else {}
+check("minimax image-to-video: aspect accepted without error and not sent", t4[0] == 200 and t4j.get("status") == "succeeded" and "aspect_ratio" not in t4b and t4b.get("image", "").startswith("http"), json.dumps(t4b)[:200])
+jobs = db_rows("SELECT provider_cost_micro, endpoint, treg_call_id FROM jobs WHERE endpoint LIKE 'wavespeed.%'")
+check("job rows: cost left empty (not documented), prediction id saved", jobs and all(r[0] is None and str(r[2]).startswith("wsp:") for r in jobs), str(jobs[:3]))
+
+# ------------------------------------------------------------------ errors name the provider and say why; no switching
+gw0 = len(GATEWAY["calls"])
+with lock:
+    google0 = len(GOOGLE["calls"])
+nb = E.wait(E.generate("wavespeed-wan-3.0", "no money [nobalance]"))
+check("no balance: names WaveSpeed and the balance", nb.get("status") == "failed" and re.search(r"WaveSpeed", nb["error"]["message"]) and re.search(r"saldo", nb["error"]["message"]), str(nb.get("error")))
+md = E.wait(E.generate("wavespeed-wan-3.0", "bad content [mod]"))
+check("rejected content: names WaveSpeed and moderation", md.get("status") == "failed" and re.search(r"WaveSpeed", md["error"]["message"]) and re.search(r"moderaci", md["error"]["message"]), str(md.get("error")))
+nm = E.wait(E.generate("wavespeed-wan-3.0", "gone [nomodel]"))
+check("model unavailable: names WaveSpeed", nm.get("status") == "failed" and re.search(r"WaveSpeed", nm["error"]["message"]) and re.search(r"no est[aá] disponible", nm["error"]["message"]), str(nm.get("error")))
+with lock:
+    WS["rate_left"] = 2
+rl = E.wait(E.generate("wavespeed-wan-3.0", "busy [rate]"), 180)
+check("rate limit (429): waits and retries politely, then succeeds", rl.get("status") == "succeeded", f"{rl.get('status')} {rl.get('error')}")
+H_BAD = member()
+H_BAD.call("PUT", "/api/account/ai-keys/wavespeed", {"key": WS_BAD})
+bad = H_BAD.wait(H_BAD.generate("wavespeed-seedream-5.5", "wrong key"))
+check("invalid key: names WaveSpeed and the key", bad.get("status") == "failed" and re.search(r"WaveSpeed", bad["error"]["message"]) and re.search(r"clave", bad["error"]["message"]), str(bad.get("error")))
+with lock:
+    google1 = len(GOOGLE["calls"])
+check("failures never switch provider (gateway and Google untouched)", len(GATEWAY["calls"]) == gw0 and google1 == google0, f"gw={len(GATEWAY['calls']) - gw0} google={google1 - google0}")
+
+# ------------------------------------------------------------------ restart during polling never starts a second prediction
+with lock:
+    WS["hold"] = True
+r_job = E.generate("wavespeed-wan-3.0", "restart shot")
+deadline = time.time() + 60
+call_id = None
+while time.time() < deadline:
+    rows = db_rows("SELECT treg_call_id FROM jobs WHERE id = ?", r_job)
+    if rows and rows[0][0]:
+        call_id = rows[0][0]
+        break
+    time.sleep(0.3)
+started = len(api_calls("/api/v3/alibaba/wan-3.0/text-to-video"))
+check("restart: prediction id saved on the job before polling", bool(call_id) and call_id.startswith("wsp:") and WS_KEY not in call_id, str(call_id))
+stop(app, signal.SIGKILL)
+check("restart: server is down", wait_port(up=False))
+with lock:
+    WS["hold"] = False
+app = boot(log)
+check("restart: server up again", wait_port())
+r_done = E.wait(r_job, 120)
+check("restart: finished after the restart", r_done.get("status") == "succeeded", f"{r_done.get('status')} {r_done.get('error')}")
+check("restart: no second prediction was started", len(api_calls("/api/v3/alibaba/wan-3.0/text-to-video")) == started, f"{len(api_calls('/api/v3/alibaba/wan-3.0/text-to-video'))} vs {started}")
+
+# ------------------------------------------------------------------ where the key may and may not go
+with lock:
+    host_calls = list(FILES["calls"]) + [{"auth": p["auth"]} for p in FILES["puts"]]
+check("the file host (uploads and results) never saw the key", host_calls and all(c["auth"] is None for c in host_calls) and WS_KEY not in json.dumps([c for c in FILES["calls"]]), str(len(host_calls)))
+everything = json.dumps(GOOGLE["calls"]) + json.dumps(GATEWAY["calls"])
+check("the WaveSpeed key never went to Google or the gateway", WS_KEY not in everything and "ws_live" not in everything)
+check("the API host only ever got the key as a Bearer header", all(c["auth"] == f"Bearer {WS_KEY}" or c["auth"] == f"Bearer {WS_BAD}" for c in WS["calls"]) and all(WS_KEY not in c["path"] and WS_KEY not in c["body"] for c in WS["calls"]))
+
+# a Google key present at the same time is not used for WaveSpeed models, and vice versa
+E.call("PUT", "/api/account/ai-keys/google", {"key": GOOGLE_KEY})
+g = E.wait(E.generate("wavespeed-seedream-5.5", "with both keys"))
+check("with both keys saved, a WaveSpeed model still goes to WaveSpeed only", g.get("status") == "succeeded" and not any(GOOGLE_KEY in json.dumps(c) for c in WS["calls"]) and len(GOOGLE["calls"]) == google1)
+
+rows = json.dumps(db_rows("SELECT * FROM jobs"))
+check("job rows carry no key", WS_KEY not in rows and GOOGLE_KEY not in rows)
+log.flush()
+text = open(log_path, errors="replace").read()
+check("server log carries no key", WS_KEY not in text and GOOGLE_KEY not in text and WS_BAD not in text)
+_, _, raw = E.call("GET", "/api/jobs?limit=50")
+check("job list carries no key", WS_KEY not in raw)
+for path in ("/api/account", "/api/account/ai-keys"):
+    check(f"{path} carries no key", WS_KEY not in E.call("GET", path)[2])
+
+# ------------------------------------------------------------------ account deletion
+D = member()
+D.call("PUT", "/api/account/ai-keys/wavespeed", {"key": WS_KEY})
+D.call("PATCH", "/api/account/ai-keys/wavespeed/limits", {"images": 500, "videos": 500})
+D.call("PUT", "/api/account/ai-keys/google", {"key": GOOGLE_KEY})
+uid = D.call("GET", "/api/auth/me")[1].get("user", {}).get("id")
+before = db_rows("SELECT COUNT(*) FROM member_provider_keys WHERE user_id = ?", uid)[0][0]
+s, out, raw = D.call("DELETE", "/api/account", {"confirm": "DELETE", "password": "correct horse battery"})
+after = db_rows("SELECT COUNT(*) FROM member_provider_keys WHERE user_id = ?", uid)[0][0]
+check("deleting the account deletes every provider key", before == 2 and s == 200 and after == 0, f"{before} {s} {after}")
+
+stop(app)
+print(f"\n{sum(results)}/{len(results)} checks passed")
+sys.exit(0 if all(results) else 1)

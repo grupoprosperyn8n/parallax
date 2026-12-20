@@ -126,6 +126,10 @@ export interface ModelDef {
   status: ModelStatus;
   /** Shown instead of the tagline when the model cannot be used. */
   statusNote?: string;
+  /** The model runs only on the member's own key for this provider (saved in Configuración › Claves de IA). */
+  requires?: "google" | "wavespeed";
+  /** Google retired this model in its own API: a member with a Google key is pointed at its replacement before anything is sent. */
+  retiredWithKey?: "google";
   /** Which studios and tools list this model: `image`, `video`, `speech`, `music`, `avatar`... */
   surfaces: string[];
   prompt: { required: boolean; maxLength: number; label?: string; placeholder?: string } | null;

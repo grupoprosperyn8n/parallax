@@ -1,7 +1,7 @@
 import "server-only";
 
 import { usdToMillicredits } from "@/config/economy";
-import { catalogEndpoint, getModel, type MediaType } from "@/registry";
+import { catalogEndpoint, getModel, isWaveSpeedEndpoint, type MediaType } from "@/registry";
 import { assetsOfJobs, ownedAsset, readAsset, removeAsset, saveAsset, type AssetRow } from "./assets";
 import { grant, release, settle, wasCharged } from "./credits";
 import { all, get, parseJson, run, tx } from "./db";
@@ -9,6 +9,7 @@ import { ApiError } from "./errors";
 import { ResultError, mediaFromReply, mediaFromTask } from "./extract";
 import type { JobRow } from "./jobs";
 import { mockDelayMs, mockMedia, mockShouldFail } from "./mock";
+import { inlineAssetRefs, neverReplay, usesOwnKey } from "./google/api";
 import { TregUnreachable, classify, redact, taskFailure, taskOutcome, tregCall, tregMode, tregTask, tregUploadMedia, type TregTask } from "./treg";
 
 /**
@@ -130,13 +131,16 @@ function sweep(minAgeMs: number) {
   const stuck = all<JobRow>("SELECT * FROM jobs WHERE status = 'running' AND treg_call_id IS NULL AND COALESCE(started_at, created_at) <= ?", cutoff);
   for (const job of stuck) {
     if (state.inflight.has(job.id)) continue;
-    if (!replayable(job.endpoint) || job.attempts >= MAX_ATTEMPTS) fail(job.id, "interrupted", "Esta generación se interrumpió. Probá de nuevo.");
+    if (!replayable(job) || job.attempts >= MAX_ATTEMPTS) fail(job.id, "interrupted", "Esta generación se interrumpió. Probá de nuevo.");
     else run("UPDATE jobs SET status = 'queued', next_poll_at = 0 WHERE id = ? AND status = 'running'", job.id);
   }
 }
 
-/** Google's routes are never answered from a stored copy, so sending twice could charge twice. */
-const replayable = (endpoint: string) => !endpoint.startsWith("google-ai.");
+/**
+ * Google's routes are never answered from a stored copy, so sending twice could charge twice.
+ * That includes any job running on a member's own Google key, whatever its endpoint is called.
+ */
+const replayable = (job: JobRow) => !job.endpoint.startsWith("google-ai.") && !neverReplay(job.user_id, job.endpoint);
 
 /* --------------------------------- submit --------------------------------- */
 
@@ -155,7 +159,10 @@ async function start(job: JobRow) {
   const stored = parseJson<{ body?: unknown; query?: Record<string, string | number | boolean>; headers?: Record<string, string> }>(job.request, {});
   let body: unknown;
   try {
-    body = await fillAssets(job.user_id, stored.body ?? {});
+    // With the member's own Google key their pictures go to Google as bytes, not through the gateway.
+    const ask = usesOwnKey(job.user_id, job.endpoint) ? inlineAssetRefs(stored.body ?? {}) : (stored.body ?? {});
+    // WaveSpeed jobs carry their own pictures: they are uploaded to WaveSpeed itself, never to the gateway.
+    body = isWaveSpeedEndpoint(job.endpoint) ? ask : await fillAssets(job.user_id, ask);
   } catch (err) {
     if (err instanceof ApiError) return fail(job.id, "invalid_request", "Se eliminó un archivo que usa esta generación.");
     if (err instanceof TregUnreachable) return retryOrFail(job, attempts); // nothing was sent yet
@@ -178,7 +185,7 @@ async function start(job: JobRow) {
     if (!(err instanceof TregUnreachable)) throw err;
     console.warn(`[worker] ${job.id} ${job.endpoint}: ${err.message}`);
     // No answer. The call may have run, so only send it again where a replay is free.
-    if (replayable(job.endpoint)) return retryOrFail(job, attempts);
+    if (replayable(job)) return retryOrFail(job, attempts);
     return fail(job.id, "interrupted", "Se cortó la conexión con el modelo. Probá de nuevo.");
   }
 
@@ -264,7 +271,7 @@ async function poll(job: JobRow) {
 
   let task: TregTask;
   try {
-    task = await tregTask(job.treg_call_id!);
+    task = await tregTask(job.treg_call_id!, { customer: job.user_id });
   } catch (err) {
     if (!(err instanceof TregUnreachable)) throw err;
     if (err.status === 404 || err.status === 410) return fail(job.id, "provider_error", "El modelo perdió el rastro de esta generación. Probá de nuevo.");

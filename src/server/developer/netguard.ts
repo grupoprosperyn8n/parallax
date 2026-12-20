@@ -45,6 +45,8 @@ export function isPrivateAddress(ip: string): boolean {
     (first & 0xffc0) === 0xfe80 || // link-local fe80::/10
     (first & 0xff00) === 0xff00 || // multicast
     low.startsWith("64:ff9b:") || // NAT64 can reach IPv4 private space
+    first === 0x2002 || // 6to4 embeds an IPv4 address
+    low.startsWith("2002:") ||
     low.startsWith("::ffff:") ||
     low.startsWith("2001:db8:")
   );

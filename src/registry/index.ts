@@ -4,11 +4,13 @@
  * the live price, validation and the provider call all follow from that entry.
  */
 import { musicModels, speechModels } from "./audio";
+import { googleVideoModels } from "./google";
 import { imageModels } from "./image";
 import { videoModels } from "./video";
+import { wavespeedImageModels, wavespeedVideoModels } from "./wavespeed";
 import type { ModelDef } from "./types";
 
-export const models: ModelDef[] = [...imageModels, ...videoModels, ...speechModels, ...musicModels];
+export const models: ModelDef[] = [...imageModels, ...wavespeedImageModels, ...videoModels, ...googleVideoModels, ...wavespeedVideoModels, ...speechModels, ...musicModels];
 
 const byId = new Map(models.map((m) => [m.id, m]));
 
@@ -30,3 +32,6 @@ export function defaultModel(surface: string): ModelDef | undefined {
 export * from "./types";
 export * from "./logic";
 export { quoteUsd, catalogEndpoint } from "./quote";
+export { isWaveSpeedEndpoint } from "./wavespeed";
+export { OMNI_MODEL, VEO_RETIRED_NOTE, isOmniEndpoint } from "./google";
+export { accessNote, type KeysHeld } from "./access";

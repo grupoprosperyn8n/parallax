@@ -2,12 +2,13 @@ import "server-only";
 
 import { createHash } from "node:crypto";
 import { formatCredits, planOf } from "@/config/economy";
-import { getModel, models, quoteJob, resolveValues, visibleControls, visibleSlots, type Filled, type Kind, type ModelDef } from "@/registry";
+import { accessNote, getModel, models, quoteJob, resolveValues, visibleControls, visibleSlots, type Filled, type Kind, type ModelDef } from "@/registry";
 import { listAssets, ownedAsset, saveAsset, UPLOAD_LIMIT, type AssetRow } from "../assets";
 import type { User } from "../auth";
 import { balance, creditsEnforced } from "../credits";
 import { get, parseJson, run } from "../db";
 import { ApiError, badRequest, notFound } from "../errors";
+import { keysHeld } from "../providers/keys";
 import { getJob, listJobs, removeJob, submitJobs, type Job } from "../jobs";
 
 /**
@@ -20,6 +21,16 @@ export const FILE_KINDS = ["image", "video", "audio"] as const;
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 
 /* --------------------------------- models --------------------------------- */
+
+/**
+ * A model that runs only on the member's own provider key shows as offline, with a pointer to
+ * Configuración, until they save that key. The response shapes do not change.
+ */
+export function seenBy(m: ModelDef, userId?: string): ModelDef {
+  if (!userId || m.status !== "available" || (!m.requires && !m.retiredWithKey)) return m;
+  const note = accessNote(m, keysHeld(userId));
+  return note ? { ...m, status: "offline", statusNote: note } : m;
+}
 
 export function modelSummary(m: ModelDef) {
   return {
@@ -37,9 +48,9 @@ export function modelSummary(m: ModelDef) {
 }
 
 /** Everything needed to fill a draft. `build` stays on the server. */
-export function modelDetail(m: ModelDef) {
+export function modelDetail(m: ModelDef, userId?: string) {
   return {
-    ...modelSummary(m),
+    ...modelSummary(seenBy(m, userId)),
     badges: m.badges ?? [],
     prompt: m.prompt,
     slots: m.slots,
@@ -48,10 +59,13 @@ export function modelDetail(m: ModelDef) {
   };
 }
 
-export function listModels(f: { kind?: string | null; available?: boolean }) {
+export function listModels(f: { kind?: string | null; available?: boolean }, userId?: string) {
   const kind = f.kind ? KINDS.find((k) => k === f.kind) : undefined;
   if (f.kind && !kind) throw badRequest("Tipo desconocido. Usá image, video, audio o music.");
-  return models.filter((m) => (!kind || m.kind === kind) && (!f.available || m.status === "available")).map(modelSummary);
+  return models
+    .map((m) => seenBy(m, userId))
+    .filter((m) => (!kind || m.kind === kind) && (!f.available || m.status === "available"))
+    .map(modelSummary);
 }
 
 export function findModel(id: unknown): ModelDef {
@@ -87,7 +101,7 @@ export function quoteDraft(user: User, body: Record<string, unknown>) {
     .map((s) => s.id);
   return {
     modelId: model.id,
-    available: model.status === "available",
+    available: seenBy(model, user.id).status === "available",
     credits: q.millicredits,
     perGeneration: q.perJob,
     generations: q.jobs,

@@ -2,7 +2,7 @@ import { apiRoute } from "@/server/developer/api";
 import { listModels } from "@/server/developer/service";
 
 /** GET /api/v1/models?kind=&available=1 */
-export const GET = apiRoute("listModels", ({ req }) => {
+export const GET = apiRoute("listModels", ({ req, user }) => {
   const q = req.nextUrl.searchParams;
-  return { models: listModels({ kind: q.get("kind"), available: q.get("available") === "1" }) };
+  return { models: listModels({ kind: q.get("kind"), available: q.get("available") === "1" }, user.id) };
 });

@@ -36,6 +36,7 @@ interface RouterVideo {
   eta: number;
   status?: ModelDef["status"];
   statusNote?: string;
+  retiredWithKey?: ModelDef["retiredWithKey"];
 }
 
 function routerVideo(m: RouterVideo): ModelDef {
@@ -56,6 +57,7 @@ function routerVideo(m: RouterVideo): ModelDef {
     featured: m.featured,
     status: m.status ?? "available",
     statusNote: m.statusNote,
+    retiredWithKey: m.retiredWithKey,
     surfaces: ["video"],
     prompt: PROMPT,
     slots: m.frames === "both" ? [START, END] : m.frames === "first" ? [START] : [],
@@ -92,21 +94,21 @@ const FIVE = ["16:9", "9:16", "1:1", "4:3", "3:4"];
 
 const routerModels: ModelDef[] = [
   routerVideo({
-    id: "veo-3.1", slug: "google/veo-3.1", endpoint: "openrouter.x.google-veo-3-1",
+    retiredWithKey: "google", id: "veo-3.1", slug: "google/veo-3.1", endpoint: "openrouter.x.google-veo-3-1",
     name: "Veo 3.1", vendor: "Google", tagline: "Realismo de referencia con sonido nativo, hasta 4K.",
     badges: ["4K", "Sonido"], featured: true,
     durations: [4, 6, 8], defaultDuration: 8, resolutions: ["720p", "1080p", "4K"], defaultResolution: "1080p",
     aspects: WIDE_TALL, frames: "both", sound: true, eta: 150,
   }),
   routerVideo({
-    id: "veo-3.1-fast", slug: "google/veo-3.1-fast", endpoint: "openrouter.x.google-veo-3-1-fast",
+    retiredWithKey: "google", id: "veo-3.1-fast", slug: "google/veo-3.1-fast", endpoint: "openrouter.x.google-veo-3-1-fast",
     name: "Veo 3.1 Fast", vendor: "Google", tagline: "Casi todo el look de Veo, en versión rápida.",
     badges: ["4K", "Sonido"],
     durations: [4, 6, 8], defaultDuration: 8, resolutions: ["720p", "1080p", "4K"], defaultResolution: "720p",
     aspects: WIDE_TALL, frames: "both", sound: true, eta: 90,
   }),
   routerVideo({
-    id: "veo-3.1-lite", slug: "google/veo-3.1-lite", endpoint: "openrouter.x.google-veo-3-1-lite",
+    retiredWithKey: "google", id: "veo-3.1-lite", slug: "google/veo-3.1-lite", endpoint: "openrouter.x.google-veo-3-1-lite",
     name: "Veo 3.1 Lite", vendor: "Google", tagline: "La forma más ligera de bocetar una toma con sonido.",
     badges: ["Ligero", "Sonido"],
     durations: [4, 6, 8], defaultDuration: 4, resolutions: ["720p", "1080p"], defaultResolution: "720p",
