@@ -4,7 +4,7 @@ import { formatCredits, planOf } from "@/config/economy";
 import { getModel, quoteJob, resolveValues, type Filled } from "@/registry";
 import { assetsOfJobs } from "@/server/assets";
 import { userById, type User } from "@/server/auth";
-import { balance } from "@/server/credits";
+import { balance, creditsEnforced } from "@/server/credits";
 import { all, get, newId, parseJson, run, tx } from "@/server/db";
 import { ApiError, badRequest, notFound } from "@/server/errors";
 import { getJob, removeJob, submitJobs, type Job } from "@/server/jobs";
@@ -256,7 +256,7 @@ function quoteView(userId: string, p: Plan) {
     perFormat.set(it.format.id, e);
   }
   const have = balance(userId);
-  return { total: p.total, ads: p.items.length, formats: [...perFormat.values()], balance: have, enough: have >= p.total };
+  return { total: p.total, ads: p.items.length, formats: [...perFormat.values()], balance: have, enough: !creditsEnforced() || have >= p.total };
 }
 
 /** Price of running the whole campaign (or, with `formatId`, of re-running that one format). */
@@ -277,11 +277,11 @@ function checkFormatOf(c: CampaignRow, formatId: string): string {
 function launch(user: User, c: CampaignRow, ids: string[], expected: unknown) {
   const p = plan(user.id, c, ids, roundCounter(c.id));
   if (expected != null && Number(expected) !== p.total) {
-    throw new ApiError(409, "price_changed", `El precio ahora es de ${formatCredits(p.total)} créditos. Revisalo y probá de nuevo.`);
+    throw new ApiError(409, "price_changed", "Algo cambió en este pedido. Revisalo y probá de nuevo.");
   }
-  const have = balance(user.id);
+  const have = creditsEnforced() ? balance(user.id) : Infinity;
   if (have < p.total) {
-    throw new ApiError(402, "insufficient_credits", `Esto necesita ${formatCredits(p.total)} créditos y tenés ${formatCredits(Math.max(0, have))}.`);
+    throw new ApiError(402, "insufficient_credits", "Esta cuenta no tiene cupo para esta campaña.");
   }
   const now = Date.now();
   tx(() => {

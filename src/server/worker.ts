@@ -3,7 +3,7 @@ import "server-only";
 import { usdToMillicredits } from "@/config/economy";
 import { catalogEndpoint, getModel, type MediaType } from "@/registry";
 import { assetsOfJobs, ownedAsset, readAsset, removeAsset, saveAsset, type AssetRow } from "./assets";
-import { grant, release, settle } from "./credits";
+import { grant, release, settle, wasCharged } from "./credits";
 import { all, get, parseJson, run, tx } from "./db";
 import { ApiError } from "./errors";
 import { ResultError, mediaFromReply, mediaFromTask } from "./extract";
@@ -337,19 +337,20 @@ async function finish(job: JobRow, files: Buffer[], callId: string | null = null
       ).changes === 1;
     if (!changed) return false;
     settle(job.id);
+    const charged = wasCharged(job.id);
     let cost = job.cost;
     // A provider that bills by usage reports the real price with the result. The quote was
     // the most it could be, so charge the real price and give back the rest.
     if (costMicro != null && costMicro > 0 && catalogEndpoint(job.endpoint)?.cost?.settle === "usage") {
       const real = usdToMillicredits(costMicro / 1e6);
       if (real < cost) {
-        grant(job.user_id, "refund", cost - real, "Reembolso: el modelo usó menos de lo presupuestado", job.id);
+        if (charged) grant(job.user_id, "refund", cost - real, "Devuelto: el modelo usó menos de lo presupuestado", job.id);
         run("UPDATE jobs SET cost = ? WHERE id = ?", real, job.id);
         cost = real;
       }
     }
     // Fewer results than paid for: give back the difference.
-    if (saved.length < want) grant(job.user_id, "refund", Math.floor((cost * (want - saved.length)) / want), `Reembolso: ${saved.length} de ${want} resultados`, job.id);
+    if (charged && saved.length < want) grant(job.user_id, "refund", Math.floor((cost * (want - saved.length)) / want), `Devuelto: ${saved.length} de ${want} resultados`, job.id);
     return true;
   });
   if (!done) drop(); // the job was ended some other way while we were saving

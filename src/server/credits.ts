@@ -19,6 +19,16 @@ export interface LedgerRow {
   created_at: number;
 }
 
+/**
+ * The one switch for the credit economy. Off by default: nothing is sold, so nothing blocks,
+ * holds, spends or refunds credits. The ledger tables and their rows stay as they are, and the
+ * real provider cost is still recorded per job (`jobs.provider_cost_micro`).
+ * Set PARALLAX_CREDITS_ENFORCED=1 to bring the old behaviour back.
+ */
+export function creditsEnforced(): boolean {
+  return /^(1|true|on|yes)$/i.test((process.env.PARALLAX_CREDITS_ENFORCED ?? "").trim());
+}
+
 export function balance(userId: string): number {
   return get<{ total: number }>("SELECT COALESCE(SUM(amount), 0) AS total FROM ledger WHERE user_id = ?", userId)!.total;
 }
@@ -30,6 +40,11 @@ export function grant(userId: string, kind: LedgerKind, amount: number, note: st
 /** Reserves the price of a job. Call inside the transaction that inserts the job. */
 export function hold(userId: string, jobId: string, amount: number, note: string) {
   grant(userId, "hold", -Math.abs(amount), note, jobId);
+}
+
+/** True when credits were held or charged for this job. With the switch off none are, so nothing is refunded either. */
+export function wasCharged(jobId: string): boolean {
+  return !!get("SELECT 1 FROM ledger WHERE job_id = ? AND kind IN ('hold', 'charge')", jobId);
 }
 
 /** The job produced its result: the hold becomes the charge. */

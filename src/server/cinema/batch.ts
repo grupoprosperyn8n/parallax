@@ -2,7 +2,7 @@ import "server-only";
 
 import { formatCredits, planOf } from "@/config/economy";
 import { userById, type User } from "@/server/auth";
-import { balance } from "@/server/credits";
+import { balance, creditsEnforced } from "@/server/credits";
 import { all, get, newId, run, tx } from "@/server/db";
 import { ApiError, notFound } from "@/server/errors";
 import { ownedProject, scenesOf, shotsOfProject, type ShotRow } from "./store";
@@ -69,7 +69,7 @@ export function quoteBatch(user: User, projectId: string, modelId?: unknown) {
     count: shots.length,
     total,
     balance: have,
-    affordable: have >= total,
+    affordable: !creditsEnforced() || have >= total,
     concurrency: planOf(user.plan).concurrency,
   };
 }
@@ -82,10 +82,10 @@ export function startBatch(user: User, projectId: string, body: Record<string, u
   }
   // The screen shows the total first and sends it back, so the member never pays more than they saw.
   if (typeof body.expectedTotal === "number" && body.expectedTotal < quote.total) {
-    throw new ApiError(409, "price_changed", `El precio ahora es de ${formatCredits(quote.total)} créditos. Revisalo y probá de nuevo.`);
+    throw new ApiError(409, "price_changed", "Algo cambió en este pedido. Revisalo y probá de nuevo.");
   }
   if (!quote.affordable) {
-    throw new ApiError(402, "insufficient_credits", `Esto necesita ${formatCredits(quote.total)} créditos y tenés ${formatCredits(Math.max(0, quote.balance))}.`);
+    throw new ApiError(402, "insufficient_credits", "Esta cuenta no tiene cupo para esto.");
   }
   const id = newId("cbt");
   const now = Date.now();

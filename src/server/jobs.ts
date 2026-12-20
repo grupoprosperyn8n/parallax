@@ -4,7 +4,7 @@ import { MAX_BATCH, formatCredits, planOf } from "@/config/economy";
 import { assetRef, catalogEndpoint, getModel, quoteJob, resolveValues, visibleSlots, type Filled, type Kind, type MediaRef, type MediaType, type ModelDef, type Values } from "@/registry";
 import { assetsOfJobs, ownedAsset, removeAsset, toAsset, type Asset, type AssetRow } from "./assets";
 import type { User } from "./auth";
-import { balance, hold, release } from "./credits";
+import { balance, creditsEnforced, hold, release } from "./credits";
 import { all, get, newId, parseJson, run, tx, type Param } from "./db";
 import { ApiError, badRequest, notFound } from "./errors";
 import { tregMode } from "./treg";
@@ -209,14 +209,14 @@ export function submitJobs(user: User, input: SubmitInput): Job[] {
   const quote = quoteJob(model, { prompt, values, media, filled, count: model.batch.native ? asked : Math.min(asked, MAX_BATCH) });
   if (!catalogEndpoint(quote.request.endpoint)) throw new ApiError(409, "model_unavailable", `${model.name} no está disponible ahora.`);
 
-  const have = balance(user.id);
+  const have = creditsEnforced() ? balance(user.id) : Infinity;
   if (have < quote.millicredits) {
-    throw new ApiError(402, "insufficient_credits", `Esto necesita ${formatCredits(quote.millicredits)} créditos y tenés ${formatCredits(Math.max(0, have))}.`);
+    throw new ApiError(402, "insufficient_credits", "Esta cuenta no tiene cupo para esta generación.");
   }
 
   const plan = planOf(user.plan);
   if (activeCount(user.id) + quote.jobs > plan.concurrency) {
-    throw new ApiError(429, "too_many_jobs", `Podés correr ${plan.concurrency} a la vez en el plan ${plan.name}. Esperá a que termine uno.`);
+    throw new ApiError(429, "too_many_jobs", `Podés correr ${plan.concurrency} a la vez. Esperá a que termine uno.`);
   }
 
   if (tregMode() === "live") {
@@ -259,7 +259,7 @@ export function submitJobs(user: User, input: SubmitInput): Job[] {
         metaText.length <= 4000 ? metaText : "{}",
         now + i, // keeps a batch in a stable order
       );
-      hold(user.id, id, quote.perJob, model.name);
+      if (creditsEnforced()) hold(user.id, id, quote.perJob, model.name);
     }
   });
 

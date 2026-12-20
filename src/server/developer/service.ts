@@ -5,7 +5,7 @@ import { formatCredits, planOf } from "@/config/economy";
 import { getModel, models, quoteJob, resolveValues, visibleControls, visibleSlots, type Filled, type Kind, type ModelDef } from "@/registry";
 import { listAssets, ownedAsset, saveAsset, UPLOAD_LIMIT, type AssetRow } from "../assets";
 import type { User } from "../auth";
-import { balance } from "../credits";
+import { balance, creditsEnforced } from "../credits";
 import { get, parseJson, run } from "../db";
 import { ApiError, badRequest, notFound } from "../errors";
 import { getJob, listJobs, removeJob, submitJobs, type Job } from "../jobs";
@@ -99,7 +99,7 @@ export function quoteDraft(user: User, body: Record<string, unknown>) {
     missingInputs: missing,
     promptMissing: Boolean(model.prompt?.required && !prompt),
     balance: have,
-    affordable: have >= q.millicredits,
+    affordable: !creditsEnforced() || have >= q.millicredits,
   };
 }
 
