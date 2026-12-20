@@ -1,3 +1,4 @@
+import { signupAvailable, signupClosed } from "@/server/access";
 import { AccountError, createGuest, endSession, logIn, publicUser, signUp, startSession, type User } from "@/server/auth";
 import { balance } from "@/server/credits";
 import { badRequest, clientKey, notFound, publicRoute, rateLimit, readJson } from "@/server/http";
@@ -17,6 +18,7 @@ export const POST = publicRoute<{ action: string }>(async ({ req, user, params }
   try {
     switch (params.action) {
       case "signup":
+        if (!signupAvailable()) throw signupClosed();
         rateLimit(`signup:${who}`, 10, HOUR);
         body = await readJson(req);
         next = signUp({ email: body.email, password: body.password, name: body.name }, user);
@@ -27,6 +29,7 @@ export const POST = publicRoute<{ action: string }>(async ({ req, user, params }
         next = logIn({ email: body.email, password: body.password });
         break;
       case "guest":
+        if (!user && !signupAvailable()) throw signupClosed();
         if (!user) rateLimit(`guest:${who}`, 10, HOUR);
         next = user ?? createGuest();
         break;
@@ -42,5 +45,5 @@ export const POST = publicRoute<{ action: string }>(async ({ req, user, params }
     throw err;
   }
   if (next && next.id !== user?.id) await startSession(next.id);
-  return { user: next ? publicUser(next) : null, balance: next ? balance(next.id) : 0 };
+  return { user: next ? publicUser(next) : null, balance: next ? balance(next.id) : 0, openSignup: signupAvailable() };
 });

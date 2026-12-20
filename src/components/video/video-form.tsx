@@ -42,6 +42,7 @@ import {
   cn,
 } from "@/ui";
 import { Segmented } from "./segmented";
+import { JoinText } from "@/components/entry/if-signup";
 
 /** The talking-presenter model: the registry lists it on both the video and avatar surfaces. */
 export const isAvatar = (m: ModelDef | undefined) =>
@@ -605,7 +606,7 @@ function Problem({ studio }: { studio: Studio }) {
           variant="lime"
           size="xs"
         >
-          {t.createAccount}
+          <JoinText>{t.createAccount}</JoinText>
         </ButtonLink>
       ) : null}
       <button

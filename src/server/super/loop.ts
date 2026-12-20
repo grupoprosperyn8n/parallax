@@ -10,6 +10,7 @@ import { runHermesTurn } from "./hermes";
 import { listMemories, ownedProject, usableSkills } from "./library";
 import { llm, type LlmBlock, type LlmMessage } from "./llm";
 import { dueSchedules, markRan } from "./schedules";
+import { requireMember } from "../access";
 import { toolsFor, runTool, type Answer, type ToolCtx } from "./tools";
 import { addRow, chatById, createChat, llmHistory, ownedChat, pushLlm, setChatState, updateRow, type ChatRow } from "./transcript";
 import { clip, summarizeInput } from "./util";
@@ -136,6 +137,7 @@ export interface PostInput {
 const MAX_QUEUED = 5;
 
 export function postMessage(user: User, chatId: string, input: PostInput, origin: string) {
+  requireMember(user);
   const chat = ownedChat(user.id, chatId);
   const files = input.fileIds.map((id) => toAsset(ownedAsset(user.id, id)));
   const queued = get<{ n: number }>("SELECT COUNT(*) AS n FROM super_turns WHERE chat_id = ? AND status = 'queued'", chatId)!.n;

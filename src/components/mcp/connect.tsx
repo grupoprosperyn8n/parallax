@@ -50,14 +50,14 @@ export function ClientPicker({ value, onChange }: { value: ClientId; onChange: (
 }
 
 function KeyStep() {
-  const { member, loading } = useSession();
-  const href = member || loading ? routes.developer : `${routes.join}?next=${encodeURIComponent(routes.developer)}`;
+  const { member, loading, signupOpen } = useSession();
+  const href = member || loading ? routes.developer : `${signupOpen ? routes.join : routes.login}?next=${encodeURIComponent(routes.developer)}`;
   return (
     <div className="flex flex-col gap-3">
       <p className="text-sm leading-5 text-[#FFFFFF80]">{connect.step1Body}</p>
       <ButtonLink href={href} variant="white" size="sm" className="self-start">
         <KeyRound className="size-4" strokeWidth={1.5} aria-hidden />
-        {member || loading ? connect.step1Cta : "Crear una cuenta"}
+        {member || loading ? connect.step1Cta : signupOpen ? "Crear una cuenta" : "Iniciar sesión"}
       </ButtonLink>
     </div>
   );

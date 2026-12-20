@@ -14,6 +14,7 @@ import { STREAM_DOWN, notificationStream, useLiveStream } from "@/lib/live";
 import { useSession } from "@/lib/session";
 import { Button, ButtonLink, Switch, cn, iconButtonClass } from "@/ui";
 import { LoginDialog } from "./login-dialog";
+import { IfSignup } from "@/components/entry/if-signup";
 
 export interface Notice {
   id: string;
@@ -109,9 +110,11 @@ function SignedOut() {
         <Button variant="tint" size="md" onClick={() => setOpen(true)}>
           {c.signIn}
         </Button>
-        <ButtonLink href={`${routes.join}?next=${encodeURIComponent(routes.notifications)}`} variant="lime" size="md">
-          {c.join}
-        </ButtonLink>
+        <IfSignup>
+          <ButtonLink href={`${routes.join}?next=${encodeURIComponent(routes.notifications)}`} variant="lime" size="md">
+            {c.join}
+          </ButtonLink>
+        </IfSignup>
       </div>
       <LoginDialog open={open} onOpenChange={setOpen} mode="login" />
     </section>

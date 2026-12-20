@@ -8,6 +8,7 @@ import { Logo } from "@/components/brand/logo";
 import { navWords } from "@/content/shell";
 import { navPrimary, navStudios, type NavId, type NavLink } from "@/content/site";
 import { useSession } from "@/lib/session";
+import { IfSignup } from "@/components/entry/if-signup";
 import { cn } from "@/ui";
 import { AccountPanel } from "./account-menu";
 import { NavTagged } from "./parts";
@@ -84,13 +85,15 @@ export function MobileMenu({ active, onAsk, size }: { active?: NavId; onAsk: (mo
               >
                 {navWords.login}
               </button>
-              <button
-                type="button"
-                onClick={() => ask("join")}
-                className="flex h-10 flex-1 items-center justify-center rounded-lg bg-brand text-sm leading-5 font-semibold text-text-inverse transition-colors duration-150 hover:bg-brand-glow"
-              >
-                {navWords.join}
-              </button>
+              <IfSignup>
+                <button
+                  type="button"
+                  onClick={() => ask("join")}
+                  className="flex h-10 flex-1 items-center justify-center rounded-lg bg-brand text-sm leading-5 font-semibold text-text-inverse transition-colors duration-150 hover:bg-brand-glow"
+                >
+                  {navWords.join}
+                </button>
+              </IfSignup>
             </div>
           )}
 

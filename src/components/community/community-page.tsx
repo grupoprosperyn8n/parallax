@@ -14,6 +14,7 @@ import { FeedEmpty, FeedFilterBar, PagedGrid, SectionHeading, feedUrl, usePagedP
 import { PublishDialog } from "./publish-dialog";
 import { CommunitySubNav, viewHref } from "./sub-nav";
 import type { Author } from "./types";
+import { JoinText } from "@/components/entry/if-signup";
 
 const START: FeedFilters = { tab: "trending", period: "week", kind: null, model: null, tag: null };
 
@@ -36,7 +37,7 @@ function SignInInvite({ text, view }: { text: string; view: CommunityView }) {
       text={text}
       action={
         <ButtonLink href={`${routes.join}?next=${encodeURIComponent(viewHref(view))}`} variant="lime" size="md">
-          {w.createAccount}
+          <JoinText>{w.createAccount}</JoinText>
         </ButtonLink>
       }
     />

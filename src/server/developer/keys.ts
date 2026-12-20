@@ -76,7 +76,7 @@ export function cleanScopes(raw: unknown): Scope[] {
 }
 
 function requireAccount(user: User) {
-  if (user.isGuest) throw new ApiError(403, "account_required", "Creá una cuenta para usar claves de API.");
+  if (user.isGuest) throw new ApiError(403, "account_required", "Iniciá sesión con una cuenta para usar claves de API.");
 }
 
 export function listKeys(userId: string): ApiKey[] {

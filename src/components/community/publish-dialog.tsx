@@ -11,6 +11,7 @@ import { useSession } from "@/lib/session";
 import { Button, ButtonLink, Dialog, DialogContent, Spinner, Switch, cn } from "@/ui";
 import { postHref } from "./bits";
 import type { Post } from "./types";
+import { JoinText } from "@/components/entry/if-signup";
 
 const field =
   "w-full rounded-lg border border-border-subtle bg-surface-field px-3 py-2 text-sm leading-5 text-text-primary placeholder:text-text-tertiary outline-none transition-colors duration-150 focus:border-border-strong";
@@ -147,7 +148,7 @@ export function PublishDialog({ open, onOpenChange }: { open: boolean; onOpenCha
           <div className="flex flex-col items-start gap-4 p-6">
             <p className="text-sm leading-5 text-text-secondary">{w.publish.signIn}</p>
             <ButtonLink href={`${routes.join}?next=${encodeURIComponent(routes.community)}`} variant="lime" size="md">
-              {w.createAccount}
+              <JoinText>{w.createAccount}</JoinText>
             </ButtonLink>
           </div>
         ) : done ? (

@@ -11,6 +11,7 @@ import { useSession } from "@/lib/session";
 import { jobsKey } from "@/lib/studio";
 import { ButtonLink, Dialog, DialogContent, cn } from "@/ui";
 import { ratioOf } from "./history";
+import { JoinText } from "@/components/entry/if-signup";
 
 const action =
   "inline-flex h-8 shrink-0 items-center gap-[6px] rounded-md bg-border-subtle px-3 text-xs leading-4 font-medium whitespace-nowrap text-text-primary transition-colors duration-150 hover:bg-border-default disabled:pointer-events-none disabled:opacity-40";
@@ -278,7 +279,7 @@ export function VideoDetail({
                   size="xs"
                   className="self-start"
                 >
-                  {t.createAccount}
+                  <JoinText>{t.createAccount}</JoinText>
                 </ButtonLink>
               ) : null}
             </div>

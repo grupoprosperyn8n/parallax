@@ -137,7 +137,11 @@ export function SuperHome() {
   const top = useRef<HTMLDivElement>(null);
 
   const send = async (input: SendInput) => {
-    await ensureSession();
+    try {
+      await ensureSession();
+    } catch {
+      return false; // closed site: the sign-in window is open
+    }
     try {
       const { chat } = await api<{ chat: Chat }>("/api/super/chats", {
         method: "POST",

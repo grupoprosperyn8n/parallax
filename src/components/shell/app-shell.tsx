@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import type { NavId } from "@/content/site";
+import { GlobalSignIn } from "@/components/entry/global-sign-in";
 import { cn } from "@/ui";
 import { CompactNav } from "./compact-nav";
 import { FullNav } from "./full-nav";
@@ -39,6 +40,7 @@ export function AppShell({
       {nav === "full" ? <FullNav active={active} /> : <CompactNav active={active} />}
       <main className="relative flex min-h-0 flex-1 flex-col">{children}</main>
       {footer && !fixed ? <SiteFooter /> : null}
+      <GlobalSignIn />
     </div>
   );
 }

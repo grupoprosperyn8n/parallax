@@ -125,7 +125,7 @@ export const accountWords = {
   loggingOut: "Cerrando sesión…",
   logOutFailed: "No se pudo cerrar sesión. Probá de nuevo.",
   guest: "Invitado",
-  guestNote: "Creá una cuenta para guardar lo que hacés.",
+  guestNote: "Iniciá sesión para guardar lo que hacés.",
   createAccount: "Crear cuenta",
 } as const;
 

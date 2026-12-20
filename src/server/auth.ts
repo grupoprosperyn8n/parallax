@@ -3,6 +3,7 @@ import "server-only";
 import { createHash, randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
 import { cookies, headers } from "next/headers";
 import { GUEST_CREDITS, MILLI, SIGNUP_CREDITS } from "@/config/economy";
+import { signupAvailable, signupClosed } from "./access";
 import { grant } from "./credits";
 import { get, newId, run, tx } from "./db";
 
@@ -138,6 +139,8 @@ export function signUp(input: { email: unknown; password: unknown; name?: unknow
   const password = cleanPassword(input.password);
   const name = cleanName(input.name, email.split("@")[0]);
   return tx(() => {
+    // Inside the same IMMEDIATE transaction as the insert, so two requests cannot both be the first owner.
+    if (!signupAvailable()) throw signupClosed();
     if (get("SELECT 1 FROM users WHERE email = ?", email)) throw new AccountError("Ya existe una cuenta con ese correo.");
     const hash = hashPassword(password);
     if (guest?.isGuest) {

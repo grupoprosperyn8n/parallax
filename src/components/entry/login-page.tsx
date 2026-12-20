@@ -2,26 +2,32 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { loginCopy } from "@/content/entry";
 import { routes } from "@/content/site";
 import { useQueryParam } from "@/lib/browser";
 import { useSession } from "@/lib/session";
-import { buttonClass } from "@/ui";
+import { buttonClass, cn } from "@/ui";
 import { LoginForm, LoginHeading, SmallPrint, safeNext, type LoginMode } from "./login-form";
 
 /** /login and /join: the sign-in window as a page, for direct links. Honours ?next=<path>. */
 export function LoginPage({ mode: initial }: { mode: LoginMode }) {
   const router = useRouter();
-  const [mode, setMode] = useState<LoginMode>(initial);
+  const { member, signupOpen, loading } = useSession();
+  const [picked, setMode] = useState<LoginMode>(initial);
+  const mode: LoginMode = signupOpen ? picked : "login";
   const next = safeNext(useQueryParam("next"));
-  const { member } = useSession();
+
+  // /join means nothing on a closed site: go to /login with the same ?next.
+  useEffect(() => {
+    if (!loading && !signupOpen && initial === "join") router.replace(`${routes.login}${next ? `?next=${encodeURIComponent(next)}` : ""}`);
+  }, [loading, signupOpen, initial, next, router]);
 
   return (
     <div className="flex flex-1 items-start justify-center px-4 py-10 sm:items-center">
       <section
         aria-labelledby="entry-heading"
-        className="flex w-full max-w-[464px] flex-col rounded-4xl bg-surface-glass px-5 pt-16 backdrop-blur-[40px] sm:min-h-[676px] sm:px-16 sm:pt-[72px]"
+        className={cn("flex w-full max-w-[464px] flex-col rounded-4xl bg-surface-glass px-5 pt-16 backdrop-blur-[40px] sm:px-16 sm:pt-[72px]", signupOpen ? "sm:min-h-[676px]" : "sm:min-h-[500px]")}
       >
         <LoginHeading mode={mode} as="h1" id="entry-heading" />
         <div className="mt-8">

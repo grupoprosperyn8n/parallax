@@ -4,6 +4,7 @@ import { MAX_BATCH, formatCredits, planOf } from "@/config/economy";
 import { assetRef, catalogEndpoint, getModel, quoteJob, resolveValues, visibleSlots, type Filled, type Kind, type MediaRef, type MediaType, type ModelDef, type Values } from "@/registry";
 import { assetsOfJobs, ownedAsset, removeAsset, toAsset, type Asset, type AssetRow } from "./assets";
 import type { User } from "./auth";
+import { requireMember } from "./access";
 import { balance, creditsEnforced, hold, release } from "./credits";
 import { all, get, newId, parseJson, run, tx, type Param } from "./db";
 import { ApiError, badRequest, notFound } from "./errors";
@@ -172,6 +173,7 @@ export interface SubmitInput {
  * one per result, or a single job when the model returns several results per call.
  */
 export function submitJobs(user: User, input: SubmitInput): Job[] {
+  requireMember(user);
   const model = getModel(typeof input.modelId === "string" ? input.modelId : null);
   if (!model) throw badRequest("Elegí un modelo primero.");
   if (model.status !== "available") throw new ApiError(409, "model_unavailable", model.statusNote ?? `${model.name} no está disponible ahora.`);

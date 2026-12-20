@@ -94,7 +94,7 @@ export const imageCopy = {
     cancel: "Cancelar",
     done: "Publicada.",
     view: "Ver publicación",
-    guest: "Creá una cuenta para compartir tu trabajo con la comunidad.",
+    guest: "Iniciá sesión para compartir tu trabajo con la comunidad.",
     join: "Crear cuenta",
   },
 } as const;

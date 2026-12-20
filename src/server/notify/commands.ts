@@ -1,5 +1,6 @@
 import "server-only";
 
+import { openSignup } from "@/server/access";
 import { primaryNav } from "@/config/brand";
 import { matchOf } from "./search";
 
@@ -47,7 +48,9 @@ export function commands(signedIn: boolean, rawQuery = ""): Command[] {
   const nav = primaryNav.map((n, i) =>
     c({ id: `go-${n.href.replace(/^\//, "") || "home"}`, type: "go", group: "Ir a", label: n.label, hint: n.blurb, href: n.href, shortcut: i < 9 ? `G ${i + 1}` : null }),
   );
-  const list = [...nav, ...OWN].filter((x) => x.audience === "all" || (x.audience === "member") === signedIn);
+  const list = [...nav, ...OWN].filter((x) => x.audience === "all" || (x.audience === "member") === signedIn)
+    // "Try without an account" only exists while guests do.
+    .filter((x) => x.id !== "try-as-guest" || openSignup());
   const q = rawQuery.trim().toLowerCase();
   if (!q) return list;
   const order = new Map(list.map((x, i) => [x.id, i]));

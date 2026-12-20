@@ -15,6 +15,7 @@ import { Stage } from "./stage";
 import { CinemaProvider, useCinema } from "./state";
 import { Storyboard } from "./storyboard";
 import { Takes } from "./takes";
+import { JoinText } from "@/components/entry/if-signup";
 
 const c = cinema.composer;
 
@@ -29,7 +30,7 @@ function Problem() {
       <span className="min-w-0 flex-1">{problem.message}</span>
       {needsAccount && !session.member ? (
         <button type="button" onClick={() => setLogin(true)} className="shrink-0 rounded-md bg-brand px-3 py-1 text-xs leading-4 font-semibold text-ink">
-          {cinema.account.join}
+          <JoinText>{cinema.account.join}</JoinText>
         </button>
       ) : null}
       <button

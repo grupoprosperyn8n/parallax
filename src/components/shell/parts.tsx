@@ -3,6 +3,7 @@
 import { Languages, Search } from "lucide-react";
 import { useState } from "react";
 import { SearchDialog } from "@/components/entry/search-dialog";
+import { useSession } from "@/lib/session";
 import type { NavLink } from "@/content/site";
 import { navWords } from "@/content/shell";
 import { MenuItem, MenuLabel, Popover, PopoverContent, PopoverTrigger, Tag, cn } from "@/ui";
@@ -74,6 +75,8 @@ export function LoginButton({ onClick }: { onClick: () => void }) {
 }
 
 export function JoinButton({ onClick, className }: { onClick: () => void; className?: string }) {
+  const { signupOpen } = useSession();
+  if (!signupOpen) return null;
   return (
     <button
       type="button"

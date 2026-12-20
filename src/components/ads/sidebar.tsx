@@ -9,6 +9,7 @@ import { routes } from "@/content/site";
 import { useSession } from "@/lib/session";
 import { MenuItem, Popover, PopoverContent, PopoverTrigger, Spinner, cn } from "@/ui";
 import type { Campaign } from "./data";
+import { IfSignup } from "@/components/entry/if-signup";
 
 const row =
   "relative flex h-8 w-full min-w-0 items-center rounded-lg pr-2 pl-[34px] text-left text-sm leading-5 font-medium text-text-primary transition-colors duration-150 hover:bg-border-subtle";
@@ -264,12 +265,14 @@ export function SidebarBody(p: SidebarProps) {
         )}
 
         {user && !member ? (
+          <IfSignup>
           <div className="mx-2 flex flex-col gap-2 rounded-lg bg-surface-secondary p-3">
             <p className="text-xs leading-4 text-text-secondary">{ads.sidebar.guest}</p>
             <button type="button" onClick={() => setLogin(true)} className="self-start text-xs leading-4 font-semibold text-brand hover:underline">
               {ads.sidebar.createAccount}
             </button>
           </div>
+          </IfSignup>
         ) : null}
       </nav>
       <LoginDialog open={login} onOpenChange={setLogin} mode="join" next={routes.ads} />

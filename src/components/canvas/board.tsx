@@ -651,6 +651,7 @@ export function CanvasBoard() {
             setStarting(true);
             void ensureSession()
               .then(() => router.replace(`${routes.canvas}/board?new=1`))
+              .catch(() => {})
               .finally(() => setStarting(false));
           }}
         >

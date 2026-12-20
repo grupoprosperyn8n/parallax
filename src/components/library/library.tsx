@@ -17,6 +17,7 @@ import { formatBytes, refreshLibrary, type Folder, type Summary } from "./data";
 import { ElementsView } from "./elements";
 import { FolderList, FolderMenu } from "./folders";
 import { TrashView } from "./trash";
+import { IfSignup } from "@/components/entry/if-signup";
 
 const SECTIONS: SectionId[] = ["all", "folders", "favourites", "elements", "trash", "image", "video", "audio", "uploads"];
 
@@ -157,9 +158,11 @@ export function Library() {
             <Button variant="lime" size="md" onClick={() => setLoginOpen(true)}>
               {library.signedOut.cta}
             </Button>
-            <ButtonLink href={`${routes.join}?next=${encodeURIComponent(routes.library)}`} variant="outline" size="md">
-              {library.signedOut.join}
-            </ButtonLink>
+            <IfSignup>
+              <ButtonLink href={`${routes.join}?next=${encodeURIComponent(routes.library)}`} variant="outline" size="md">
+                {library.signedOut.join}
+              </ButtonLink>
+            </IfSignup>
           </div>
         </div>
         <LoginDialog open={loginOpen} onOpenChange={setLoginOpen} mode="login" next={routes.library} />
@@ -250,12 +253,14 @@ export function Library() {
 
       <section className={cn(PANEL, "relative flex min-h-0 min-w-0 flex-1 flex-col p-[15px]")}>
         {user?.isGuest ? (
+          <IfSignup>
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-brand-tint px-3 py-2 text-sm leading-5 text-text-primary">
             <span className="min-w-0">{library.guest.note}</span>
             <Link href={`${routes.join}?next=${encodeURIComponent(routes.library)}`} className="font-semibold text-brand hover:underline">
               {library.guest.cta}
             </Link>
           </div>
+          </IfSignup>
         ) : null}
         {uploadProblem ? (
           <div className="mb-3">

@@ -124,9 +124,9 @@ function Skeleton() {
 
 /** One line for visitors and guests, above whatever is on the right. */
 function AccountNote() {
-  const { user, member, loading } = useSession();
+  const { user, member, loading, signupOpen } = useSession();
   const [open, setOpen] = useState(false);
-  if (loading || member) return null;
+  if (loading || member || (user && !signupOpen)) return null;
   return (
     <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 rounded-xl border border-border-subtle bg-surface-shell px-4 py-2">
       <p className="min-w-0 text-xs leading-[18px] text-text-secondary">{user ? audioCopy.guestNote : audioCopy.visitorNote}</p>

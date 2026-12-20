@@ -1,3 +1,4 @@
+import { signupAvailable } from "@/server/access";
 import { publicUser, userById } from "@/server/auth";
 import { balance } from "@/server/credits";
 import { publicRoute } from "@/server/http";
@@ -7,6 +8,7 @@ import { publicRoute } from "@/server/http";
  * clients; nothing on screen shows it.
  */
 export const GET = publicRoute(({ user }) => {
-  if (!user) return { user: null, balance: 0 };
-  return { user: publicUser(userById(user.id) ?? user), balance: balance(user.id) };
+  const openSignup = signupAvailable();
+  if (!user) return { user: null, balance: 0, openSignup };
+  return { user: publicUser(userById(user.id) ?? user), balance: balance(user.id), openSignup };
 });

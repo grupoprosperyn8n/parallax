@@ -14,6 +14,7 @@ import { isActive } from "@/lib/studio";
 import { Artwork, ButtonLink, Spinner, Tag, cn } from "@/ui";
 import { ControlInput, FieldInput, InputTile, Row, Thumb, panel } from "./form-parts";
 import type { AppDetail, AppRun, FieldValue, Price } from "./types";
+import { JoinText } from "@/components/entry/if-signup";
 
 type Values = Record<string, FieldValue>;
 
@@ -364,7 +365,7 @@ export function AppRunner({ id }: { id: string }) {
                 <p className="text-sm leading-5 text-danger">{problem.message}</p>
                 {problem.member ? (
                   <ButtonLink href={`${routes.join}?next=${encodeURIComponent(`${routes.apps}/${app.id}`)}`} variant="lime" size="sm">
-                    {appCopy.createAccount}
+                    <JoinText>{appCopy.createAccount}</JoinText>
                   </ButtonLink>
                 ) : null}
               </div>

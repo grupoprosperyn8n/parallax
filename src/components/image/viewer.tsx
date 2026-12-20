@@ -12,6 +12,7 @@ import type { Studio } from "@/lib/studio";
 import { getModel, type ModelDef } from "@/registry";
 import { Button, ButtonLink, Dialog, DialogContent, IconButton, MenuItem, Popover, PopoverContent, PopoverTrigger, Switch, buttonClass, cn } from "@/ui";
 import type { Shot, Workspace } from "./use-workspace";
+import { JoinText } from "@/components/entry/if-signup";
 
 const v = imageCopy.viewer;
 const p = imageCopy.publish;
@@ -60,7 +61,7 @@ function Publish({ asset, onDone }: { asset: Asset; onDone: () => void }) {
       <div className="flex flex-col gap-3 rounded-xl bg-border-subtle p-3">
         <p className="text-xs leading-4 text-text-secondary">{p.guest}</p>
         <Button variant="lime" size="sm" onClick={() => setJoinOpen(true)}>
-          {p.join}
+          <JoinText>{p.join}</JoinText>
         </Button>
         <LoginDialog open={joinOpen} onOpenChange={setJoinOpen} mode="join" next={routes.image} />
       </div>

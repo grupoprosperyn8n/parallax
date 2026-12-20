@@ -1,5 +1,6 @@
 "use client";
 
+import { ApiError } from "@/lib/api";
 import { LayoutGrid, Plus, Search, Trash2, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -118,8 +119,9 @@ export function CanvasHome() {
       // A first-time visitor becomes a guest; the board page makes the canvas once it knows them.
       await ensureSession();
       router.push(`${routes.canvas}/board?new=1${template ? `&template=${template}` : ""}`);
-    } catch {
-      setLogin(true);
+    } catch (e) {
+      // `ensureSession` already opened the sign-in window on a closed site.
+      if (!(e instanceof ApiError && e.code === "signin_required")) setLogin(true);
     } finally {
       setStarting(false);
     }

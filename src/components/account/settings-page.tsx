@@ -14,6 +14,7 @@ import { refreshSession, setSession, useSession } from "@/lib/session";
 import { Button, ButtonLink, Popover, PopoverContent, PopoverTrigger, Spinner, Tag, cn } from "@/ui";
 import { AccountFrame } from "./frame";
 import { Card, FIELD, FieldRow, GuestBanner, LoadError, LoadingCard, ROW_LINE, SignInCard, Status, formatDate, formatDateTime } from "./parts";
+import { IfSignup } from "@/components/entry/if-signup";
 
 export interface Preferences {
   defaultPrivacy: "private" | "public";
@@ -338,9 +339,11 @@ function SignInDetailsCard({ user, hasPassword, onSaved }: { user: SessionUser; 
       ) : (
         <div className={cn("flex flex-col items-start gap-3 py-3 sm:flex-row sm:items-center", ROW_LINE)}>
           <p className="min-w-0 grow text-sm leading-5 text-text-secondary">{signInCopy.guest}</p>
-          <ButtonLink href={`${routes.join}?next=${encodeURIComponent(routes.settings)}`} variant="lime" size="sm">
-            {gate.join}
-          </ButtonLink>
+          <IfSignup>
+            <ButtonLink href={`${routes.join}?next=${encodeURIComponent(routes.settings)}`} variant="lime" size="sm">
+              {gate.join}
+            </ButtonLink>
+          </IfSignup>
         </div>
       )}
     </Card>

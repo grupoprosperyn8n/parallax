@@ -4,6 +4,8 @@ import { X } from "lucide-react";
 import { Dialog as D } from "radix-ui";
 import { useState } from "react";
 import { loginCopy } from "@/content/entry";
+import { cn } from "@/ui";
+import { useSession } from "@/lib/session";
 import { LoginForm, LoginHeading, SmallPrint, type LoginMode } from "./login-form";
 
 export interface LoginDialogProps {
@@ -37,11 +39,17 @@ export function LoginDialog({ open, onOpenChange, mode = "login", next }: LoginD
 }
 
 function LoginWindow({ initial, next, onClose }: { initial: LoginMode; next?: string; onClose: () => void }) {
-  const [mode, setMode] = useState<LoginMode>(initial);
+  const { signupOpen } = useSession();
+  const [picked, setMode] = useState<LoginMode>(initial);
+  const mode: LoginMode = signupOpen ? picked : "login";
   return (
     <D.Content
       aria-describedby={undefined}
-      className="fixed top-1/2 left-1/2 z-50 flex max-h-[calc(100dvh-32px)] w-[min(464px,calc(100vw-32px))] -translate-x-1/2 -translate-y-1/2 animate-fade-in flex-col overflow-y-auto rounded-4xl bg-surface-glass text-text-primary outline-none backdrop-blur-[40px] scroll-quiet desktop:h-[676px] sm:min-h-[676px]"
+      className={cn(
+        "fixed top-1/2 left-1/2 z-50 flex max-h-[calc(100dvh-32px)] w-[min(464px,calc(100vw-32px))] -translate-x-1/2 -translate-y-1/2 animate-fade-in flex-col overflow-y-auto rounded-4xl bg-surface-glass text-text-primary outline-none backdrop-blur-[40px] scroll-quiet",
+        // Without the switch to "create account" the window is shorter, so no empty band is left.
+        signupOpen ? "desktop:h-[676px] sm:min-h-[676px]" : "desktop:h-[500px] sm:min-h-[500px]",
+      )}
     >
       <D.Title className="sr-only">{loginCopy[mode].title}</D.Title>
       <div className="mx-auto flex w-full max-w-[336px] flex-1 flex-col px-0 pt-[72px] max-sm:px-5 max-sm:pt-16">

@@ -12,6 +12,7 @@ import { Button, buttonClass, cn, Dialog, DialogContent, IconButton } from "@/ui
 import { AssetMedia, ErrorLine } from "./common";
 import { bulk, formatBytes, formatDuration, type Asset, type Folder } from "./data";
 import { MoveMenu } from "./selection-bar";
+import { IfSignup } from "@/components/entry/if-signup";
 
 const words = library.viewer;
 
@@ -234,9 +235,11 @@ function ViewerBody({ asset, folders, onClose, onPrev, onNext }: { asset: Asset;
             ) : !member ? (
               <p className="text-center text-xs leading-4 text-text-secondary">
                 {words.publishMember}{" "}
-                <Link href={`${routes.join}?next=${encodeURIComponent(routes.library)}`} className="text-brand hover:underline">
-                  {library.guest.cta}
-                </Link>
+                <IfSignup>
+                  <Link href={`${routes.join}?next=${encodeURIComponent(routes.library)}`} className="text-brand hover:underline">
+                    {library.guest.cta}
+                  </Link>
+                </IfSignup>
               </p>
             ) : publishing ? (
               <form

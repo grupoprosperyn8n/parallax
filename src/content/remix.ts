@@ -53,7 +53,7 @@ export const remixCopy = {
     emptyTitle: "Todavía no hay remixes",
     emptyBody: "Agregá una foto a la izquierda, dale una dirección y presioná Generar.",
     signedOutTitle: "Tus remixes viven acá",
-    signedOutBody: "Hacé el primero como invitado, o iniciá sesión para ver los remixes que hiciste antes.",
+    signedOutBody: "Iniciá sesión para ver los remixes que hiciste antes.",
     signIn: "Iniciar sesión",
     guestNote: "Estás probando Remix como invitado. Creá una cuenta para guardarlos.",
     createAccount: "Crear cuenta",

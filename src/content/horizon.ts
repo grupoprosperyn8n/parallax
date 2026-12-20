@@ -28,8 +28,8 @@ export const horizonCopy = {
     on: "Te enterás primero",
     onHint: "Las novedades del producto están activadas. Podés desactivarlas cuando quieras en la configuración.",
     turnOff: "Desactivar",
-    guestHint: "Creá una cuenta así sabemos a dónde mandarte las novedades.",
-    signedOutHint: "Iniciá sesión o creá una cuenta para recibir las novedades.",
+    guestHint: "Iniciá sesión con tu cuenta para recibir las novedades.",
+    signedOutHint: "Iniciá sesión para recibir las novedades.",
     retry: "Intentá de nuevo",
   },
 

@@ -74,5 +74,5 @@ export const audioCopy = {
   createAccount: "Crear cuenta",
   signIn: "Iniciar sesión",
   dismiss: "Descartar",
-  needAccount: "Creá una cuenta para seguir.",
+  needAccount: "Iniciá sesión para seguir.",
 } as const;

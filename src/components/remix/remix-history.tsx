@@ -19,6 +19,7 @@ import { useNow } from "@/lib/browser";
 import { useSession } from "@/lib/session";
 import { jobsKey } from "@/lib/studio";
 import { Button, Dialog, DialogContent, Spinner, cn } from "@/ui";
+import { IfSignup } from "@/components/entry/if-signup";
 
 const copy = remixCopy.history;
 const tile =
@@ -449,6 +450,7 @@ export function RemixHistory({
   return (
     <div className="flex flex-col gap-3 px-3 pt-2 pb-6">
       {!member ? (
+        <IfSignup>
         <div className="flex flex-wrap items-center gap-3 rounded-xl bg-border-subtle px-3 py-2 text-xs leading-4 text-text-secondary">
           <span className="min-w-0 flex-1">{copy.guestNote}</span>
           <Button variant="tint" size="xs" onClick={() => setJoin(true)}>
@@ -461,6 +463,7 @@ export function RemixHistory({
             next={routes.remix}
           />
         </div>
+        </IfSignup>
       ) : null}
       {problem ? (
         <p role="alert" className="text-xs leading-4 text-danger">

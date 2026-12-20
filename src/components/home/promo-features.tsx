@@ -22,10 +22,12 @@ const LIME_BUTTON =
 
 /** The pink card that invites a visitor to start making things. */
 function StartCard() {
-  const { member } = useSession();
+  const { member, signupOpen } = useSession();
   const words = member
     ? { body: startCard.memberBody, cta: startCard.memberCta, href: routes.image }
-    : { body: startCard.body, cta: startCard.cta, href: routes.join };
+    : signupOpen
+      ? { body: startCard.body, cta: startCard.cta, href: routes.join }
+      : { body: startCard.closedBody, cta: startCard.closedCta, href: routes.login };
 
   return (
     <div className="relative w-full lg:w-[640px] lg:shrink-0">

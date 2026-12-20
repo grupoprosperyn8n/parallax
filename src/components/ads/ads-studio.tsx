@@ -15,6 +15,7 @@ import { AvatarsDialog, BrandsDialog, HowDialog, ProductDialog, ProductsDialog }
 import { Player } from "./player";
 import { SidebarBody, type CampaignActions } from "./sidebar";
 import { Trending } from "./trending";
+import { JoinText } from "@/components/entry/if-signup";
 
 interface Notice {
   tone: "info" | "error";
@@ -323,7 +324,7 @@ export function AdsStudio() {
                       <span className="min-w-0">{notice.text}</span>
                       {notice.join ? (
                         <button type="button" onClick={() => setLogin(true)} className="shrink-0 rounded-full bg-brand px-3 py-1 text-xs leading-4 font-semibold text-ink">
-                          {ads.sidebar.createAccount}
+                          <JoinText>{ads.sidebar.createAccount}</JoinText>
                         </button>
                       ) : null}
                       <button type="button" aria-label="Cerrar" onClick={() => setNotice(null)} className="flex size-6 shrink-0 items-center justify-center rounded-full text-text-secondary hover:bg-border-subtle hover:text-text-primary">

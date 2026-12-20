@@ -6,6 +6,7 @@ import { common, gate } from "@/content/account";
 import { routes } from "@/content/site";
 import { LoginDialog } from "@/components/entry/login-dialog";
 import { Button, ButtonLink, cn } from "@/ui";
+import { IfSignup, JoinText } from "@/components/entry/if-signup";
 
 /** The hairline between rows inside a card, as on the account menu's credits card. */
 export const ROW_LINE = "border-t border-[#FFFFFF14]";
@@ -155,7 +156,7 @@ export function SignInCard({ title, body, next }: { title: string; body: string;
             setOpen(true);
           }}
         >
-          {gate.join}
+          <JoinText>{gate.join}</JoinText>
         </Button>
         <Button
           variant="outline"
@@ -176,6 +177,7 @@ export function SignInCard({ title, body, next }: { title: string; body: string;
 /** A guest's banner: their work is kept for now, an account keeps it for good. */
 export function GuestBanner({ next }: { next: string }) {
   return (
+    <IfSignup>
     <div className="flex flex-col gap-3 rounded-2xl border border-brand-chip bg-brand-tint p-3 sm:flex-row sm:items-center">
       <div className="flex min-w-0 grow flex-col">
         <p className="text-sm leading-5 font-medium text-text-primary">{gate.guestTitle}</p>
@@ -185,6 +187,7 @@ export function GuestBanner({ next }: { next: string }) {
         {gate.join}
       </ButtonLink>
     </div>
+    </IfSignup>
   );
 }
 

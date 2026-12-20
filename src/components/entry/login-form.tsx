@@ -43,7 +43,7 @@ export function LoginHeading({ mode, as: Tag = "h2", id }: { mode: LoginMode; as
  * `onDone` runs after the server accepted; when `next` is a safe path the form goes there.
  */
 export function LoginForm({
-  mode,
+  mode: askedMode,
   onModeChange,
   next,
   onDone,
@@ -56,8 +56,10 @@ export function LoginForm({
   autoFocus?: boolean;
 }) {
   const router = useRouter();
-  const { user } = useSession();
-  const guest = !!user?.isGuest;
+  const { user, signupOpen } = useSession();
+  // A closed site has one side only: signing in.
+  const mode: LoginMode = signupOpen ? askedMode : "login";
+  const guest = !!user?.isGuest && signupOpen;
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [show, setShow] = useState(false);
@@ -144,23 +146,27 @@ export function LoginForm({
         </button>
       </div>
 
-      <div className="my-5 flex h-4 items-center gap-4" aria-hidden>
-        <span className="h-px flex-1 bg-border-subtle" />
-        <span className="text-sm leading-4 font-medium text-text-secondary">{c.divider}</span>
-        <span className="h-px flex-1 bg-border-subtle" />
-      </div>
+      {signupOpen ? (
+        <>
+          <div className="my-5 flex h-4 items-center gap-4" aria-hidden>
+            <span className="h-px flex-1 bg-border-subtle" />
+            <span className="text-sm leading-4 font-medium text-text-secondary">{c.divider}</span>
+            <span className="h-px flex-1 bg-border-subtle" />
+          </div>
 
-      <button
-        type="button"
-        onClick={() => {
-          setProblem(null);
-          onModeChange(mode === "join" ? "login" : "join");
-        }}
-        className={cn(row, "justify-center gap-1 bg-border-subtle text-text-primary hover:bg-border-default")}
-      >
-        <span className="hidden font-medium text-text-secondary sm:inline">{words.switchPrompt}</span>
-        {words.switchLabel}
-      </button>
+          <button
+            type="button"
+            onClick={() => {
+              setProblem(null);
+              onModeChange(mode === "join" ? "login" : "join");
+            }}
+            className={cn(row, "justify-center gap-1 bg-border-subtle text-text-primary hover:bg-border-default")}
+          >
+            <span className="hidden font-medium text-text-secondary sm:inline">{words.switchPrompt}</span>
+            {words.switchLabel}
+          </button>
+        </>
+      ) : null}
 
       {guest ? (
         <p data-guest-note className="mt-4 flex items-start justify-center gap-2 px-2 text-center text-sm leading-4 font-medium text-brand">

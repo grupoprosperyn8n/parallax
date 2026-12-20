@@ -15,6 +15,7 @@ import { IconPlate } from "./icons";
 import { SuperShell, } from "./shell";
 import type { SideId } from "./sidebar";
 import type { Chat, Memory, Project, Schedule, Skill } from "./types";
+import { JoinText } from "@/components/entry/if-signup";
 
 const input =
   "w-full rounded-lg border border-border-default bg-surface-field px-3 text-sm leading-5 text-text-primary outline-none placeholder:text-text-tertiary focus:border-border-strong";
@@ -50,7 +51,7 @@ function SignedOut() {
       <p className="text-sm leading-5 text-text-secondary">{copy.signedOut.body}</p>
       <div className="flex gap-2">
         <ButtonLink href={`${routes.join}?next=${encodeURIComponent(superRoutes.home)}`} variant="lime" size="md">
-          {copy.signedOut.cta}
+          <JoinText>{copy.signedOut.cta}</JoinText>
         </ButtonLink>
         <ButtonLink href={superRoutes.home} variant="outline" size="md">
           {copy.nav.newChat}

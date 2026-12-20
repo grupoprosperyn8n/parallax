@@ -15,7 +15,7 @@ export const DAY = 86_400_000;
 
 /** Guest accounts may like, save and hide, but anything others read under their name needs a full account. */
 export function requireAccount(user: User, doing: string) {
-  if (user.isGuest) throw new ApiError(403, "account_required", `Creá una cuenta para ${doing}.`);
+  if (user.isGuest) throw new ApiError(403, "account_required", `Iniciá sesión para ${doing}.`);
 }
 
 /**

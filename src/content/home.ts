@@ -40,6 +40,9 @@ export const startCard = {
   /** For someone who already has an account. */
   memberBody: "Todos los estudios están abiertos para vos: imágenes, video, voces y música.",
   memberCta: "Empezá a crear",
+  /** Signed out, on a site that takes no new accounts. */
+  closedBody: "Iniciá sesión para entrar a los estudios: imágenes, video, voces y música en un solo lugar.",
+  closedCta: "Iniciar sesión",
 };
 
 export interface FeatureTile {
@@ -272,5 +275,5 @@ export const exploreWords = {
     line: "Nadie de los que seguís compartió nada todavía. Buscá miembros que te gusten en Tendencias.",
     cta: "Ver las tendencias",
   },
-  signInToLike: "Creá una cuenta para dar me gusta y guardar trabajos.",
+  signInToLike: "Iniciá sesión para dar me gusta y guardar trabajos.",
 };

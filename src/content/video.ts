@@ -87,7 +87,7 @@ export const videoCopy = {
     confirm: "Eliminar",
     keep: "Conservarlo",
     noPrompt: "Sin indicación",
-    membersOnly: "Creá una cuenta para publicar tus videos en la comunidad.",
+    membersOnly: "Iniciá sesión para publicar tus videos en la comunidad.",
   },
 } as const;
 

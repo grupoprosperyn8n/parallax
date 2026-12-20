@@ -11,6 +11,7 @@ import { useSession } from "@/lib/session";
 import { Dialog, DialogContent, Spinner, cn } from "@/ui";
 import { LIME_BUTTON } from "./styles";
 import type { ShortsStudio } from "./use-shorts";
+import { IfSignup, JoinText } from "@/components/entry/if-signup";
 
 const copy = shortsCopy.form;
 const BACK = `${routes.join}?next=${encodeURIComponent(routes.shorts)}`;
@@ -125,7 +126,7 @@ export function CreateDialog({
                 <span className="min-w-0 flex-1">{shorts.error}</span>
                 {needsAccount ? (
                   <button type="button" onClick={() => setJoin(true)} className="shrink-0 font-semibold text-brand hover:underline">
-                    {copy.join}
+                    <JoinText>{copy.join}</JoinText>
                   </button>
                 ) : null}
                 <button
@@ -140,12 +141,14 @@ export function CreateDialog({
             ) : null}
 
             {user && !member ? (
-              <p className="text-xs leading-4 text-text-secondary">
-                {copy.guest}{" "}
-                <Link href={BACK} className="font-medium text-brand hover:underline">
-                  {copy.join}
-                </Link>
-              </p>
+              <IfSignup>
+                <p className="text-xs leading-4 text-text-secondary">
+                  {copy.guest}{" "}
+                  <Link href={BACK} className="font-medium text-brand hover:underline">
+                    {copy.join}
+                  </Link>
+                </p>
+              </IfSignup>
             ) : null}
 
             <div className="flex items-center justify-end gap-4">

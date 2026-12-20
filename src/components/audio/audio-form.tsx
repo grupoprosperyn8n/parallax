@@ -8,6 +8,7 @@ import { routes } from "@/content/site";
 import type { Studio } from "@/lib/studio";
 import { cn } from "@/ui";
 import { BatchRow, ControlRow, ModelRow, ScriptBox } from "./form-parts";
+import { JoinText } from "@/components/entry/if-signup";
 
 const NEEDS_ACCOUNT = new Set(["unauthorized", "forbidden", "members_only", "guest_limit"]);
 
@@ -48,7 +49,7 @@ function Problem({ studio }: { studio: Studio }) {
             onClick={() => setLogin(true)}
             className="inline-flex h-7 w-fit items-center rounded-md bg-brand px-3 text-xs leading-4 font-semibold text-ink transition-colors duration-150 hover:bg-brand-pressed"
           >
-            {audioCopy.createAccount}
+            <JoinText>{audioCopy.createAccount}</JoinText>
           </button>
         ) : null}
       </div>
