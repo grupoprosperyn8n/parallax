@@ -2,7 +2,7 @@ import "server-only";
 
 import { assertPublic, readCapped, TregUnreachable, type TregReply, type TregTask } from "../treg";
 import { remember, scrub } from "../scrub";
-import { isWaveSpeedEndpoint } from "@/registry";
+import { OMNI_MODEL, VEO_RETIRED_NOTE, isOmniEndpoint, isWaveSpeedEndpoint } from "@/registry";
 import { keyOf } from "../providers/keys";
 const googleKeyOf = (userId: string) => keyOf(userId, "google");
 
@@ -126,15 +126,12 @@ const refused = (code: string, message: string): TregReply => failed(400, { code
 
 /* ----------------------------- which jobs go here ---------------------------- */
 
-const GOOGLE_VIDEO = new Set(["openrouter.x.google-veo-3-1", "openrouter.x.google-veo-3-1-fast", "openrouter.x.google-veo-3-1-lite"]);
-/**
- * Google shut the Veo 3.1 preview models down in the Gemini API on 2026-10-22 and names
- * gemini-omni-1.2-flash as the replacement, so every Veo entry runs on it with a member's own key.
- */
-const OMNI = "gemini-omni-1.2-flash";
+/** The Veo 3.1 entries. Google retired Veo 3.1 from the Gemini API, so a member with a Google key is told so and nothing is sent. */
+const VEO_RETIRED = new Set(["openrouter.x.google-veo-3-1", "openrouter.x.google-veo-3-1-fast", "openrouter.x.google-veo-3-1-lite"]);
+const OMNI = OMNI_MODEL;
 
 const isImage = (endpointId: string) => endpointId.startsWith("google-ai.image-gen.");
-export const isGoogleEndpoint = (endpointId: string) => isImage(endpointId) || GOOGLE_VIDEO.has(endpointId);
+export const isGoogleEndpoint = (endpointId: string) => isImage(endpointId) || isOmniEndpoint(endpointId) || VEO_RETIRED.has(endpointId);
 
 /** True when this member's job at this endpoint goes to Google (they have a key, readable or not). */
 export function usesOwnKey(userId: string, endpointId: string): boolean {
@@ -158,6 +155,7 @@ export async function googleCall(endpointId: string, userId: string, opts: { bod
   if (held.state === "unreadable") {
     return refused("google_key_unreadable", "No pudimos abrir tu clave de Google guardada. Volvé a pegarla en Configuración › Clave de Google.");
   }
+  if (VEO_RETIRED.has(endpointId)) return refused("google_model_retired", VEO_RETIRED_NOTE);
   try {
     return isImage(endpointId) ? await image(held.key, opts) : await video(held.key, opts.body);
   } catch (err) {

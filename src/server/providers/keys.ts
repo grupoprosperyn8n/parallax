@@ -81,3 +81,9 @@ export function keyOf(userId: string, provider: Provider): KeyState {
     return { state: "unreadable" };
   }
 }
+
+/** Which providers this member has a key for (readable or not): what decides which models they can use. */
+export function keysHeld(userId: string): Record<Provider, boolean> {
+  const all = allKeyStatus(userId);
+  return { google: all.google.connected, wavespeed: all.wavespeed.connected };
+}

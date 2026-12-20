@@ -63,7 +63,7 @@ for (const model of models) {
           else if (allowed.length && !allowed.includes(sent)) problems.push(`header "${name}: ${sent}" not accepted by ${q.request.endpoint}: ${where}`);
         }
         if (!catalogEndpoint(q.request.endpoint)) problems.push(`unknown endpoint ${q.request.endpoint}: ${where}`);
-        else if (catalogEndpoint(q.request.endpoint)?.provider === "wavespeed") {
+        else if (["wavespeed", "google"].includes(catalogEndpoint(q.request.endpoint)?.provider ?? "")) {
           /* called on the member's own key: there is no catalogue price */
         } else if (!q.exact) problems.push(`no price row on ${q.request.endpoint}: ${where}`);
         else if (!(q.usdPerJob > 0)) problems.push(`zero price on ${q.request.endpoint}: ${where}`);

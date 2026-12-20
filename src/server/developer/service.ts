@@ -2,13 +2,13 @@ import "server-only";
 
 import { createHash } from "node:crypto";
 import { formatCredits, planOf } from "@/config/economy";
-import { getModel, models, quoteJob, resolveValues, visibleControls, visibleSlots, type Filled, type Kind, type ModelDef } from "@/registry";
+import { accessNote, getModel, models, quoteJob, resolveValues, visibleControls, visibleSlots, type Filled, type Kind, type ModelDef } from "@/registry";
 import { listAssets, ownedAsset, saveAsset, UPLOAD_LIMIT, type AssetRow } from "../assets";
 import type { User } from "../auth";
 import { balance } from "../credits";
 import { get, parseJson, run } from "../db";
 import { ApiError, badRequest, notFound } from "../errors";
-import { keyOf } from "../providers/keys";
+import { keysHeld } from "../providers/keys";
 import { getJob, listJobs, removeJob, submitJobs, type Job } from "../jobs";
 
 /**
@@ -27,8 +27,9 @@ const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === "obj
  * Configuración, until they save that key. The response shapes do not change.
  */
 export function seenBy(m: ModelDef, userId?: string): ModelDef {
-  if (!m.requires || !userId || m.status !== "available" || keyOf(userId, m.requires).state !== "none") return m;
-  return { ...m, status: "offline", statusNote: "Necesita tu clave de WaveSpeed. Guardala en Configuración › Claves de IA." };
+  if (!userId || m.status !== "available" || (!m.requires && !m.retiredWithKey)) return m;
+  const note = accessNote(m, keysHeld(userId));
+  return note ? { ...m, status: "offline", statusNote: note } : m;
 }
 
 export function modelSummary(m: ModelDef) {

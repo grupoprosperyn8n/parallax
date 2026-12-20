@@ -397,12 +397,12 @@ check("invalid key: failed with a plain message about the key", bad.get("status"
 C.call("DELETE", "/api/account/ai-keys/google")
 
 # ------------------------------------------------------------------ video
-v_job = A.generate("veo-3.1-lite", "a drone over the sea")
+v_job = A.generate("google-omni-flash", "a drone over the sea")
 v_done = A.wait(v_job, 120)
 inter = [c for c in google_for(KEY_A) if c["path"].startswith("/v1beta/interactions")]
 body = json.loads(inter[0]["body"]) if inter else {}
 check("video: started once on Google with A's key", len(inter) == 1 and "key=" not in inter[0]["path"], str(len(inter)))
-check("video: request translated (model, duration, resolution, aspect, uri delivery)", body.get("model") == "gemini-omni-1.2-flash" and body.get("response_format", {}).get("duration") == "4s" and body.get("response_format", {}).get("resolution") == "720p" and body.get("response_format", {}).get("aspect_ratio") in ("16:9", "9:16") and body.get("response_format", {}).get("delivery") == "uri", json.dumps(body)[:300])
+check("video: request translated (model, duration, resolution, aspect, uri delivery)", body.get("model") == "gemini-omni-1.2-flash" and body.get("response_format", {}).get("duration") == "5s" and body.get("response_format", {}).get("resolution") == "720p" and body.get("response_format", {}).get("aspect_ratio") in ("16:9", "9:16") and body.get("response_format", {}).get("delivery") == "uri", json.dumps(body)[:300])
 polls = [c for c in google_for(KEY_A) if re.match(r"^/v1beta/files/v\d+$", c["path"])]
 check("video: polled the file until ready", len(polls) >= 2, str(len(polls)))
 dl = [c for c in google_for(KEY_A) if ":download" in c["path"]]
@@ -413,14 +413,29 @@ check("video: followed the redirect, and the key never reached the other host", 
 check("video: succeeded with a video file", v_done.get("status") == "succeeded" and len(v_done.get("assets", [])) == 1 and v_done["assets"][0].get("kind") == "video", f"{v_done.get('status')} {v_done.get('error')}")
 check("video: job request had no gateway call", not any("veo" in c["path"] for c in GW["calls"]))
 
-bad_sound = A.call("POST", "/api/jobs", {"modelId": "veo-3.1-lite", "prompt": "silent", "values": {"audio": False}})
-s_job = A.wait(bad_sound[1]["jobs"][0]["id"]) if bad_sound[0] == 200 else {}
-check("video: a control Google cannot honour fails before any call", s_job.get("status") == "failed" and re.search(r"sonido", s_job.get("error", {}).get("message", ""), re.I) and G["interactions"] == 1, str(s_job.get("error")))
+gw_before = gateway_count()
+sc, sout, sraw = A.call("POST", "/api/jobs", {"modelId": "veo-3.1-lite", "prompt": "old name"})
+check("Veo with a Google key: refused before any call, says Google retired it and names the new model", sc == 409 and re.search(r"retir", sraw) and "Gemini Omni Flash" in sraw and G["interactions"] == 1 and gateway_count() == gw_before, f"{sc} {sraw[:200]}")
+sc, sout, sraw = A.call("POST", "/api/jobs", {"modelId": "google-omni-flash", "prompt": "long", "values": {"duration": 99, "audio": False}})
+long_job = A.wait(sout["jobs"][0]["id"]) if sc == 200 else {}
+long_body = json.loads([c for c in google_for(KEY_A) if c["path"].startswith("/v1beta/interactions")][-1]["body"])
+check("Omni: duration is held to Google's 15 s and there is no sound switch to misuse", long_job.get("status") == "succeeded" and long_body["response_format"]["duration"] == "15s" and "generate_audio" not in json.dumps(long_body), json.dumps(long_body)[:200])
+s, out, _ = Member().call("GET", "/api/v1/models", headers={"Authorization": f"Bearer {pxk_a}"})
+la = {m["id"]: m for m in out.get("models", [])}
+s, out, _ = Member().call("GET", "/api/v1/models", headers={"Authorization": f"Bearer {pxk_d}"})
+ld = {m["id"]: m for m in out.get("models", [])}
+check("API list, member with a Google key: Omni available, Veo offline with the reason", la["google-omni-flash"]["status"] == "available" and la["veo-3.1-lite"]["status"] == "offline" and "retir" in (la["veo-3.1-lite"]["statusNote"] or ""), str(la.get("veo-3.1-lite")))
+check("API list, member without one: Omni offline pointing to settings, Veo as before", ld["google-omni-flash"]["status"] == "offline" and "Configuración" in (ld["google-omni-flash"]["statusNote"] or "") and ld["veo-3.1-lite"]["status"] == "available", str(ld.get("google-omni-flash")))
+sc, sout, sraw = D.call("POST", "/api/jobs", {"modelId": "google-omni-flash", "prompt": "no key"})
+check("Omni without a key: refused with a pointer to settings", sc == 403 and sout["error"]["code"] == "provider_key_required", sraw[:200])
+gw_before = gateway_count()
+sc, sout, sraw = D.call("POST", "/api/jobs", {"modelId": "veo-3.1-lite", "prompt": "as today"})
+check("Veo without a key: unchanged, goes to the gateway", sc == 200 and (D.wait(sout["jobs"][0]["id"], 60) or True) and gateway_count() > gw_before, f"{sc}")
 
 # ------------------------------------------------------------------ restart during polling never starts a second video
 with lock:
     G["hold_files"] = True
-r_job = A.generate("veo-3.1-lite", "a long restart shot")
+r_job = A.generate("google-omni-flash", "a long restart shot")
 deadline = time.time() + 60
 call_id = None
 while time.time() < deadline:

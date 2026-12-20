@@ -1,13 +1,13 @@
 import "server-only";
 
 import { MAX_BATCH, formatCredits, planOf } from "@/config/economy";
-import { assetRef, catalogEndpoint, getModel, quoteJob, resolveValues, visibleSlots, type Filled, type Kind, type MediaRef, type MediaType, type ModelDef, type Values } from "@/registry";
+import { accessNote, assetRef, catalogEndpoint, getModel, quoteJob, resolveValues, visibleSlots, type Filled, type Kind, type MediaRef, type MediaType, type ModelDef, type Values } from "@/registry";
 import { assetsOfJobs, ownedAsset, removeAsset, toAsset, type Asset, type AssetRow } from "./assets";
 import type { User } from "./auth";
 import { balance, hold, release } from "./credits";
 import { all, get, newId, parseJson, run, tx, type Param } from "./db";
 import { ApiError, badRequest, notFound } from "./errors";
-import { PROVIDER_NAMES, keyOf } from "./providers/keys";
+import { PROVIDER_NAMES, keysHeld } from "./providers/keys";
 import { tregMode } from "./treg";
 import { kick, outputOf } from "./worker";
 
@@ -176,9 +176,15 @@ export function submitJobs(user: User, input: SubmitInput): Job[] {
   const model = getModel(typeof input.modelId === "string" ? input.modelId : null);
   if (!model) throw badRequest("Elegí un modelo primero.");
   if (model.status !== "available") throw new ApiError(409, "model_unavailable", model.statusNote ?? `${model.name} no está disponible ahora.`);
-  // A model that runs on the member's own provider key is not for members who have not saved one.
-  if (model.requires && tregMode() === "live" && keyOf(user.id, model.requires).state === "none") {
-    throw new ApiError(403, "provider_key_required", `${model.name} usa tu propia clave de ${PROVIDER_NAMES[model.requires]}. Guardala en Configuración › Claves de IA.`);
+  // Models that run on the member's own provider key are not for members without it, and Veo 3.1 is
+  // retired in Google's API: say so before anything is sent or held.
+  if (tregMode() === "live" && (model.requires || model.retiredWithKey)) {
+    const held = keysHeld(user.id);
+    const note = accessNote(model, held);
+    if (note && model.requires && !held[model.requires]) {
+      throw new ApiError(403, "provider_key_required", `${model.name} usa tu propia clave de ${PROVIDER_NAMES[model.requires]}. Guardala en Configuración › Claves de IA.`);
+    }
+    if (note) throw new ApiError(409, "model_unavailable", note);
   }
 
   let prompt = typeof input.prompt === "string" ? input.prompt.trim() : "";
