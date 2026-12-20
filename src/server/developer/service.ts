@@ -1,7 +1,7 @@
 import "server-only";
 
 import { createHash } from "node:crypto";
-import { formatCredits, planOf } from "@/config/economy";
+import { SITE_ACCESS, concurrencyLimit, formatCredits } from "@/config/economy";
 import { accessNote, getModel, models, quoteJob, resolveValues, visibleControls, visibleSlots, type Filled, type Kind, type ModelDef } from "@/registry";
 import { listAssets, ownedAsset, saveAsset, UPLOAD_LIMIT, type AssetRow } from "../assets";
 import type { User } from "../auth";
@@ -262,6 +262,5 @@ export function cancelGeneration(userId: string, id: string) {
 
 export function balanceOut(user: User) {
   const b = balance(user.id);
-  const plan = planOf(user.plan);
-  return { balance: b, credits: formatCredits(Math.max(0, b)), plan: { id: plan.id, name: plan.name, concurrency: plan.concurrency } };
+  return { balance: b, credits: formatCredits(Math.max(0, b)), plan: { ...SITE_ACCESS, concurrency: concurrencyLimit() } };
 }

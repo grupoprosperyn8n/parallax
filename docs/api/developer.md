@@ -495,7 +495,7 @@ Returns the file's bytes with its own content type. `Range` is honoured, so vide
 **200**
 
 ```json
-{ "balance": 149900, "credits": "149.9", "plan": { "id": "free", "name": "Free", "concurrency": 4 } }
+{ "balance": 149900, "credits": "149.9", "plan": { "id": "full", "name": "Acceso completo", "concurrency": 16 } }
 ```
 
 ### GET /api/v1/openapi.json (no key)

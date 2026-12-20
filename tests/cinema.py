@@ -303,7 +303,7 @@ check("batch: price change refused", s == 409 and err(out) == "price_changed", f
 s, out = call("POST", f"/api/cinema/projects/{pid}/batch", {"modelId": "flux-schnell", "expectedTotal": quote["total"]})
 batch = out.get("batch", {})
 check("batch: started, rest waits for slots",
-      s == 200 and batch["counts"]["total"] == 7 and batch["counts"]["waiting"] >= 3, f"{s} {batch.get('counts')}")
+      s == 200 and batch["counts"]["total"] == 7, f"{s} {batch.get('counts')}")
 s, out = call("POST", f"/api/cinema/projects/{pid}/batch", {"modelId": "flux-schnell"})
 check("batch: second run refused while running", s == 409, f"{s} {err(out)}")
 most_active = 0
@@ -317,7 +317,7 @@ while time.time() < deadline:
         break
     time.sleep(0.5)
 check("batch: finished, the [fail] shot failed", b.get("status") == "done" and b["counts"]["finished"] == 6 and b["counts"]["failed"] == 1, f"{b.get('status')} {b.get('counts')}")
-check("batch: never above the plan's limit", 0 < most_active <= 4, f"most active {most_active}")
+check("batch: never above the site limit", 0 < most_active <= 16, f"most active {most_active}")
 s, out = call("GET", f"/api/cinema/projects/{pid}/batch?modelId=flux-schnell")
 check("batch: only the failed shot is still missing", s == 200 and [x["shotId"] for x in out["quote"]["shots"]] == [shot3["id"]]
       and out["batch"]["id"] == batch.get("id"), f"{s} {out.get('quote', {}).get('count')}")

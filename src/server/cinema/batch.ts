@@ -1,6 +1,6 @@
 import "server-only";
 
-import { formatCredits, planOf } from "@/config/economy";
+import { concurrencyLimit, formatCredits } from "@/config/economy";
 import { userById, type User } from "@/server/auth";
 import { balance, creditsEnforced } from "@/server/credits";
 import { all, get, newId, run, tx } from "@/server/db";
@@ -70,7 +70,7 @@ export function quoteBatch(user: User, projectId: string, modelId?: unknown) {
     total,
     balance: have,
     affordable: !creditsEnforced() || have >= total,
-    concurrency: planOf(user.plan).concurrency,
+    concurrency: concurrencyLimit(),
   };
 }
 
@@ -168,7 +168,7 @@ function pumpBatch(b: BatchRow) {
   if (!user || !get("SELECT 1 FROM cinema_projects WHERE id = ?", b.project_id)) {
     for (const it of waiting) setItem(it.id, "canceled", null);
   } else {
-    let free = planOf(user.plan).concurrency - activeJobs(user.id);
+    let free = concurrencyLimit() - activeJobs(user.id);
     for (const it of waiting) {
       if (free <= 0) break;
       const shot = get<ShotRow>("SELECT * FROM cinema_shots WHERE id = ? AND user_id = ?", it.shot_id, user.id);

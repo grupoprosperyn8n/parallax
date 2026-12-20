@@ -193,7 +193,7 @@ its = items_of(camp)
 running = [i for i in its if i["status"] == "running"]
 waiting = [i for i in its if i["status"] == "waiting"]
 check("run: started", s == 200 and camp.get("status") == "running" and len(its) == 8, f"{s} {str(out)[:300]}")
-check("run: respects the limit on jobs at once", 0 < len(running) <= 4 and len(waiting) >= 4, f"running={len(running)} waiting={len(waiting)}")
+check("run: respects the limit on jobs at once", 0 < len(running) <= 16 and len(running) + len(waiting) == 8, f"running={len(running)} waiting={len(waiting)}")
 s, out = call("POST", f"/api/ads/campaigns/{cid}/run", {})
 check("run: second run refused", s == 409 and err(out) == "already_ran", f"{s}")
 

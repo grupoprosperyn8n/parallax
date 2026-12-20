@@ -169,16 +169,18 @@ s, out = call("POST", "/api/jobs", {"modelId": "hailuo-2.3-fast", "prompt": "x"}
 check("validation: missing required image", s == 400, f"{s} {out.get('error', {}).get('message')}")
 
 # --- concurrency limit and cancel -----------------------------------------------
-s, out = call("POST", "/api/jobs", {"modelId": "flux-schnell", "prompt": "one", "count": 4})
-first = out.get("jobs", [])
-s2, out2 = call("POST", "/api/jobs", {"modelId": "nano-banana-2-lite", "prompt": "two", "count": 4})
-second = out2.get("jobs", [])
-# A free plan runs 4 at once. The first request is one native batch job, so 4 more is one too many.
-check("limit: too many at once", s == 200 and len(first) == 1 and s2 == 429 and out2.get("error", {}).get("code") == "too_many_jobs", f"first={s}/{len(first)} second={s2} {out2.get('error', {}).get('message', '')[:80]}")
-s3, out3 = call("POST", "/api/jobs", {"modelId": "nano-banana-2-lite", "prompt": "three", "count": 3})
-third = out3.get("jobs", [])
-check("limit: fills the last slots", s3 == 200 and len(third) == 3, f"third={s3}/{len(third)}")
-wait_jobs([j["id"] for j in first + second + third], 90)
+# One site-wide limit: 16 at once for every account (no plans). Four requests of four fill it, the fifth is one too many.
+accepted = []
+refused = None
+for n in range(6):
+    s, out = call("POST", "/api/jobs", {"modelId": "nano-banana-2-lite", "prompt": f"fill {n}", "count": 4})
+    if s == 200:
+        accepted += out.get("jobs", [])
+    else:
+        refused = (s, out)
+        break
+check("limit: 16 at once, the 17th is refused", len(accepted) == 16 and refused is not None and refused[0] == 429 and refused[1].get("error", {}).get("code") == "too_many_jobs" and "16" in refused[1]["error"]["message"], f"accepted={len(accepted)} refused={refused and refused[0]}")
+wait_jobs([j["id"] for j in accepted], 120)
 
 s, before = call("GET", "/api/auth/me")
 s, out = call("POST", "/api/jobs", {"modelId": "seedance-1-lite", "prompt": "to cancel"})

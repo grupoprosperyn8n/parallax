@@ -1,6 +1,6 @@
 import "server-only";
 
-import { MAX_BATCH, formatCredits, planOf } from "@/config/economy";
+import { MAX_BATCH, concurrencyLimit, formatCredits } from "@/config/economy";
 import { accessNote, assetRef, catalogEndpoint, getModel, quoteJob, resolveValues, visibleSlots, type Filled, type Kind, type MediaRef, type MediaType, type ModelDef, type Values } from "@/registry";
 import { assetsOfJobs, ownedAsset, removeAsset, toAsset, type Asset, type AssetRow } from "./assets";
 import type { User } from "./auth";
@@ -231,9 +231,9 @@ export function submitJobs(user: User, input: SubmitInput): Job[] {
     throw new ApiError(402, "insufficient_credits", "Esta cuenta no tiene cupo para esta generación.");
   }
 
-  const plan = planOf(user.plan);
-  if (activeCount(user.id) + quote.jobs > plan.concurrency) {
-    throw new ApiError(429, "too_many_jobs", `Podés correr ${plan.concurrency} a la vez. Esperá a que termine uno.`);
+  const most = concurrencyLimit();
+  if (activeCount(user.id) + quote.jobs > most) {
+    throw new ApiError(429, "too_many_jobs", `Podés correr ${most} a la vez. Esperá a que termine uno.`);
   }
 
   const ownProvider = ownKeyProvider(user.id, quote.request.endpoint);

@@ -355,13 +355,13 @@ A shot is **missing a still** when it has no still take that finished, is queued
     "shots": [{ "shotId": "csh_…", "millicredits": 2100 }],
     "count": 7, "total": 14700,
     "balance": 52000, "affordable": true,
-    "concurrency": 4
+    "concurrency": 16
   },
   "batch": Batch | null
 }
 ```
 
-`shots` are in storyboard order. `concurrency` is how many jobs the member's plan runs at
+`shots` are in storyboard order. `concurrency` is how many jobs an account runs at
 once. `batch` is the project's most recent batch (for showing progress after a reload).
 
 ### `POST /api/cinema/projects/:id/batch`

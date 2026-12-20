@@ -244,7 +244,7 @@ interface Wallet {
 interface Plan {
   id: string;             // "free" | "plus" | "pro" | "studio"
   name: string;           // "Free", "Plus", "Pro", "Studio"
-  concurrency: number;    // jobs the account may have queued or running at once (4, 6, 10, 16)
+  concurrency: number;    // jobs the account may have queued or running at once (16 for every account)
   monthlyCredits: number; // WHOLE credits per month (0, 400, 1200, 3600)
   priceUsd: number;       // 0, 19, 49, 129
 }
@@ -483,7 +483,7 @@ Errors, in the order they are checked:
 | 400 | `invalid_request` | A file of the wrong kind. "\"<label>\" takes an image, not a video." (kinds read "an image", "a video", "an audio file", joined by "or") |
 | 409 | `model_unavailable` | The model has no price entry. "<name> is not available right now." |
 | 402 | `insufficient_credits` | Balance is below the total price. "This needs 2.4 credits and you have 1." Nothing is queued. |
-| 429 | `too_many_jobs` | Queued + running jobs plus the new ones would pass the plan's `concurrency` (4 on Free). "You can run 4 at once on the Free plan. Wait for one to finish." Nothing is queued, even when part of the batch would fit. |
+| 429 | `too_many_jobs` | Queued + running jobs plus the new ones would pass the site's `concurrency` (16 for every account). "Podés correr 16 a la vez. Esperá a que termine uno." Nothing is queued, even when part of the batch would fit. |
 | 503 | `model_unavailable` | The server's daily provider budget is used up. "Generation is paused for today. Try again tomorrow." |
 
 A request is all or nothing: on any error no job is queued and no credit is held.

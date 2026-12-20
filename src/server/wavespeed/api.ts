@@ -107,7 +107,7 @@ export function failureFrom(status: number, json: unknown): Failure {
   if (status === 408 || status === 500 || status === 502 || status === 504 || code === 5000 || code === 5004) {
     return { code: "wavespeed_unknown_outcome", message: "WaveSpeed respondió con un error y no sabemos si llegó a hacer la generación. No se reintentó para no cobrarte dos veces: revisá tu historial en WaveSpeed antes de probar de nuevo.", retry: false };
   }
-  if (status === 429) return { code: "wavespeed_rate_limited", message: "WaveSpeed está limitando los pedidos de tu cuenta (los planes básicos admiten pocos a la vez). Se reintenta solo.", retry: true };
+  if (status === 429) return { code: "wavespeed_rate_limited", message: "WaveSpeed está limitando los pedidos de tu cuenta (las cuentas nuevas admiten pocos a la vez). Se reintenta solo.", retry: true };
   if (code === 5003 || status === 503) return { code: "wavespeed_unavailable", message: "WaveSpeed no está disponible ahora. Probá de nuevo en un rato.", retry: true };
   if (status === 404) return { code: "wavespeed_model_unavailable", message: "Este modelo no está disponible en WaveSpeed ahora.", retry: false };
   if (status === 400 || code === 1400 || code === 1401) return { code: "wavespeed_bad_request", message: `WaveSpeed rechazó este pedido${why ? `: ${why}` : ""}. Probá con otros ajustes.`, retry: false };

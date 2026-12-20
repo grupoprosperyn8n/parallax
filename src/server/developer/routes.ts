@@ -151,7 +151,7 @@ export const ROUTES = {
     path: "/v1/balance",
     scope: "read",
     summary: "Balance y límites de la cuenta",
-    response: obj({ balance: int("Milésimas de unidad."), credits: str("El balance formateado en unidades enteras."), plan: obj({ id: str("Id del plan"), name: str("Nombre del plan"), concurrency: int("Generaciones que pueden correr a la vez.") }) }),
+    response: obj({ balance: int("Milésimas de unidad."), credits: str("El balance formateado en unidades enteras."), plan: obj({ id: str("Id del nivel de acceso"), name: str("Nombre del nivel de acceso"), concurrency: int("Generaciones que pueden correr a la vez.") }) }),
   },
 } satisfies Record<string, RouteSpec>;
 

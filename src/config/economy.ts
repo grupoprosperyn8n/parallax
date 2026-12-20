@@ -32,26 +32,20 @@ export function formatCredits(millicredits: number): string {
   return credits.toLocaleString("en-US", { minimumFractionDigits: digits, maximumFractionDigits: digits });
 }
 
-export interface Plan {
-  id: string;
-  name: string;
-  /** Jobs a member may have queued or running at once. */
-  concurrency: number;
-  /** Credits granted each month, in whole credits. Informational until billing exists. */
-  monthlyCredits: number;
-  priceUsd: number;
+/**
+ * Jobs one account may have queued or running at once. There are no plans: this site is for its
+ * owner and their shop, so every real account gets the same, highest value. It is also the technical
+ * ceiling for the worker and the batch feeders. `PARALLAX_MAX_CONCURRENT` can lower it (never raise it).
+ */
+export const SITE_CONCURRENCY = 16;
+
+export function concurrencyLimit(): number {
+  const n = Number(process.env.PARALLAX_MAX_CONCURRENT);
+  return Number.isInteger(n) && n >= 1 && n < SITE_CONCURRENCY ? n : SITE_CONCURRENCY;
 }
 
-export const PLANS: Record<string, Plan> = {
-  free: { id: "free", name: "Free", concurrency: 4, monthlyCredits: 0, priceUsd: 0 },
-  plus: { id: "plus", name: "Plus", concurrency: 6, monthlyCredits: 400, priceUsd: 19 },
-  pro: { id: "pro", name: "Pro", concurrency: 10, monthlyCredits: 1200, priceUsd: 49 },
-  studio: { id: "studio", name: "Studio", concurrency: 16, monthlyCredits: 3600, priceUsd: 129 },
-};
-
-export function planOf(id: string | null | undefined): Plan {
-  return PLANS[id ?? "free"] ?? PLANS.free;
-}
+/** What the REST balance answers under `plan`. The shape stays for older clients; there is only one level. */
+export const SITE_ACCESS = { id: "full", name: "Acceso completo" } as const;
 
 /** Credits a new account starts with, in whole credits. */
 export const SIGNUP_CREDITS = 150;

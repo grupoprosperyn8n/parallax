@@ -194,7 +194,7 @@ s, out = api(KEY_A, "GET", "/v1/models/no-such-model")
 check("models: unknown is 404", s == 404, f"{s}")
 
 s, bal0 = api(KEY_A, "GET", "/v1/balance")
-check("balance: read", s == 200 and isinstance(bal0.get("balance"), int) and bal0["plan"]["id"], f"{s} {bal0}")
+check("balance: read", s == 200 and isinstance(bal0.get("balance"), int) and bal0["plan"]["id"] and bal0["plan"]["concurrency"] == 16 and bal0["plan"]["name"] not in ("Free", "Plus", "Pro", "Studio"), f"{s} {bal0}")
 s, q = api(KEY_A_RO, "POST", "/v1/quote", {"modelId": "flux-schnell", "prompt": "a red kite", "count": 2})
 check("quote: priced with a read key", s == 200 and q["credits"] > 0 and q["generations"] * q["resultsPerGeneration"] == 2 and q["affordable"] is True, f"{s} {str(q)[:160]}")
 s, bal1 = api(KEY_A, "GET", "/v1/balance")

@@ -1,6 +1,6 @@
 import "server-only";
 
-import { formatCredits, planOf } from "@/config/economy";
+import { concurrencyLimit, formatCredits } from "@/config/economy";
 import { getModel, quoteJob, resolveValues, type Filled } from "@/registry";
 import { assetsOfJobs } from "@/server/assets";
 import { userById, type User } from "@/server/auth";
@@ -351,7 +351,7 @@ function submit(user: User, it: ItemRow, format: AdFormat, step: "speech" | "mai
  * items in while job slots are free. Synchronous, so two calls never interleave.
  */
 export function pump(user: User) {
-  const limit = planOf(user.plan).concurrency;
+  const limit = concurrencyLimit();
   const live = all<ItemRow>("SELECT * FROM ad_items WHERE user_id = ? AND status IN ('waiting', 'running') ORDER BY seq", user.id);
   for (const it of live) {
     const format = getFormat(it.format_id);
