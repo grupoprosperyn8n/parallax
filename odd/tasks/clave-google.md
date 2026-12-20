@@ -17,11 +17,18 @@ Not in scope: the credit check (another branch owns it), push, deploy, any real 
 - Google TTS and Lyria stay on the gateway: the TTS request shape changed (`speech_metadata`) and no
   doc confirmed Lyria's method, so routing them would be a guess.
 
+- WaveSpeed: submit POST /api/v3/{model}, poll GET /api/v3/predictions/{id}/result, files uploaded with
+  its ticket + PUT flow (no key to the storage host), results downloaded without the key, https only.
+  The docs show no cost field, so jobs.provider_cost_micro stays empty for these jobs.
+- Models with `requires: "wavespeed"` are refused (403 provider_key_required) for members without the
+  key, and show as offline with a pointer to settings in the public API and MCP.
+
 ## Tasks
 - [x] T1 Encrypted per-member key store, settings routes, «Claves de IA» section
 - [x] T2 Google routing: images (generateContent), video (Omni, uri delivery, file poll, header download)
 - [x] T3 Tests against a fake Google and a fake gateway: `tests/google_key.py`
-- [ ] T4 WaveSpeed (see below)
+- [x] T4 WaveSpeed: three models (Seedream 5.5, MiniMax H3, Wan 3.0), one id each, run only on the member's own key
+- [x] T5 Tests: `tests/wavespeed_key.py` (shop sequence over /api/v1, restart safety, errors, key never to the file host)
 
 ## Checks
 - `npm run typecheck`, `npm run lint`, `npm run build`
@@ -29,4 +36,4 @@ Not in scope: the credit check (another branch owns it), push, deploy, any real 
 
 ## Evidence
 - RED: first run before any code: 404 on the key routes, missing table.
-- GREEN: `66/66 checks passed` (Google part).
+- GREEN: `66/66 checks passed` (Google), `63/63 checks passed` (WaveSpeed; written after the code, so no RED run).

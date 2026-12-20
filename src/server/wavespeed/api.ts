@@ -1,0 +1,263 @@
+import "server-only";
+
+import { isWaveSpeedEndpoint, catalogEndpoint } from "@/registry";
+import { ownedAsset, readAsset } from "../assets";
+import { keyOf } from "../providers/keys";
+import { remember } from "../scrub";
+import { assertPublic, readCapped, tidy, TregUnreachable, type TregReply, type TregTask } from "../treg";
+
+/**
+ * A member's own WaveSpeed key, used directly (there is no gateway route for these models).
+ * Endpoints, fields and error codes are in the docs listed at the top of `registry/wavespeed.ts`.
+ *
+ * Rules this file keeps:
+ *  - Only https://api.wavespeed.ai gets the key, in the `Authorization` header. A test-only override
+ *    exists, and it works only with PARALLAX_ALLOW_TEST_GOOGLE=1 and a loopback address.
+ *  - Files are handed over through WaveSpeed's own upload (ticket, then PUT to the URL it names, with
+ *    no key). A member's picture never gets a public link of ours.
+ *  - Result files live on other hosts. They are downloaded without the key, over https only, to a
+ *    public address, with size and time caps. WaveSpeed keeps them about 7 days, so the worker saves
+ *    them in Parallax's own storage the moment the job finishes.
+ *  - A failure says it was WaveSpeed's, and why. It never switches to another provider.
+ */
+
+const HOST = "https://api.wavespeed.ai";
+const MB = 1_000_000;
+const ID = /^[A-Za-z0-9_-]{1,100}$/;
+
+class Refused extends Error {}
+
+function overrideBase(): string | null {
+  const raw = (process.env.PARALLAX_WAVESPEED_BASE_URL ?? "").trim();
+  if (!raw || process.env.PARALLAX_ALLOW_TEST_GOOGLE !== "1") return null;
+  let url: URL;
+  try {
+    url = new URL(raw);
+  } catch {
+    throw new Refused("La dirección de WaveSpeed configurada no es válida.");
+  }
+  if (!["127.0.0.1", "localhost", "[::1]"].includes(url.hostname)) throw new Refused("La dirección de WaveSpeed configurada no está permitida.");
+  return url.origin;
+}
+const base = () => overrideBase() ?? HOST;
+const testing = () => overrideBase() !== null;
+const loopback = (u: URL) => ["127.0.0.1", "localhost", "[::1]"].includes(u.hostname);
+
+interface Answer {
+  status: number;
+  json: unknown;
+}
+const obj = (v: unknown): Record<string, unknown> => (v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : {});
+
+async function call(key: string, method: "GET" | "POST", path: string, body?: unknown, timeoutMs = 60_000): Promise<Answer> {
+  remember(key);
+  const headers: Record<string, string> = { Authorization: `Bearer ${key}`, Accept: "application/json" };
+  const init: RequestInit = { method, headers, redirect: "error", signal: AbortSignal.timeout(timeoutMs) };
+  if (body !== undefined) {
+    headers["Content-Type"] = "application/json";
+    init.body = JSON.stringify(body);
+  }
+  let res: Response;
+  try {
+    res = await fetch(base() + path, init);
+  } catch (err) {
+    if (err instanceof Refused) throw err;
+    throw new TregUnreachable("wavespeed network error");
+  }
+  const raw = await readCapped(res, 4 * MB);
+  let json: unknown;
+  try {
+    json = raw.length ? JSON.parse(raw.toString("utf8")) : undefined;
+  } catch {
+    json = undefined;
+  }
+  return { status: res.status, json };
+}
+
+/* --------------------------------- failures -------------------------------- */
+
+export interface Failure {
+  code: string;
+  message: string;
+  retry: boolean;
+}
+
+/** The text WaveSpeed gave, safe to show, or "". */
+function said(json: unknown): string {
+  const o = obj(json);
+  const d = obj(o.data);
+  const text = [o.message, o.error, d.error].find((v) => typeof v === "string" && v && !/^success$/i.test(v as string));
+  return typeof text === "string" ? tidy(text, 160) : "";
+}
+
+export function failureFrom(status: number, json: unknown): Failure {
+  const o = obj(json);
+  const d = obj(o.data);
+  const code = Number(o.code ?? d.code ?? 0);
+  const why = said(json);
+  if (status === 401) return { code: "wavespeed_invalid_key", message: "WaveSpeed no reconoce tu clave. Revisala o pegá una nueva en Configuración › Claves de IA.", retry: false };
+  if (status === 403) return { code: "wavespeed_forbidden", message: "WaveSpeed no dejó usar tu clave: revisá que la cuenta esté en orden y que la clave no tenga restringidas las direcciones IP.", retry: false };
+  if (status === 402 || code === 1407) return { code: "wavespeed_no_balance", message: "A tu cuenta de WaveSpeed le falta saldo. Cargalo en WaveSpeed y probá de nuevo.", retry: false };
+  if (code === 1200) return { code: "wavespeed_moderation", message: "WaveSpeed rechazó este contenido por sus reglas de moderación. Probá reformularlo.", retry: false };
+  if (code === 1402) return { code: "wavespeed_media", message: "WaveSpeed no pudo leer una de las imágenes. Probá subirla de nuevo.", retry: false };
+  if (status === 429) return { code: "wavespeed_rate_limited", message: "WaveSpeed está limitando los pedidos de tu cuenta (los planes básicos admiten pocos a la vez). Se reintenta solo.", retry: true };
+  if (code === 5003 || status === 503) return { code: "wavespeed_unavailable", message: "WaveSpeed no está disponible ahora. Probá de nuevo en un rato.", retry: true };
+  if (status === 404) return { code: "wavespeed_model_unavailable", message: "Este modelo no está disponible en WaveSpeed ahora.", retry: false };
+  if (status === 400 || code === 1400 || code === 1401) return { code: "wavespeed_bad_request", message: `WaveSpeed rechazó este pedido${why ? `: ${why}` : ""}. Probá con otros ajustes.`, retry: false };
+  return { code: "wavespeed_error", message: `WaveSpeed no pudo completar esta generación${why ? `: ${why}` : ""}. Probá de nuevo.`, retry: false };
+}
+
+const replyOf = (p: Partial<TregReply> & Pick<TregReply, "status" | "ok">): TregReply => ({ callId: null, costMicro: null, isAsync: false, tregError: false, contentType: "application/json", json: undefined, bytes: null, ...p });
+const failed = (status: number, f: Failure): TregReply => replyOf({ status, ok: false, providerFailure: f });
+
+/* ---------------------------------- the call --------------------------------- */
+
+export async function wavespeedCall(endpointId: string, userId: string, opts: { body?: unknown }): Promise<TregReply | null> {
+  if (!isWaveSpeedEndpoint(endpointId)) return null;
+  const path = catalogEndpoint(endpointId)?.path;
+  const held = keyOf(userId, "wavespeed");
+  if (!path) return failed(404, { code: "wavespeed_model_unavailable", message: "Este modelo no está disponible en WaveSpeed ahora.", retry: false });
+  if (held.state !== "ready") {
+    return failed(400, { code: "wavespeed_no_key", message: "Para este modelo hace falta tu clave de WaveSpeed. Guardala en Configuración › Claves de IA.", retry: false });
+  }
+  try {
+    const body = await withUploads(held.key, userId, opts.body ?? {});
+    const a = await call(held.key, "POST", path, body, 120_000);
+    const data = obj(obj(a.json).data);
+    if (a.status < 200 || a.status >= 300 || (obj(a.json).code !== undefined && Number(obj(a.json).code) !== 200)) {
+      return failed(a.status, failureFrom(a.status, a.json));
+    }
+    const id = typeof data.id === "string" && ID.test(data.id) ? data.id : null;
+    if (!id) return failed(200, { code: "wavespeed_error", message: "WaveSpeed no devolvió un número de seguimiento. Revisá tu historial en WaveSpeed antes de reintentar.", retry: false });
+    // The prediction id is the whole job from here on: the worker saves it before polling, so a restart polls it and never starts a second one.
+    return replyOf({ status: 200, ok: true, isAsync: true, callId: `wsp:${id}` });
+  } catch (err) {
+    if (err instanceof Refused) return failed(400, { code: "wavespeed_refused", message: err.message, retry: false });
+    throw err;
+  }
+}
+
+/* --------------------------------- uploads --------------------------------- */
+
+const PLACEHOLDER = /(?<![-\w])asset:(ast_[A-Za-z0-9]{16})/g;
+
+/** Each `asset:<id>` in the body becomes the address WaveSpeed gives for that file after it has been uploaded to WaveSpeed. */
+async function withUploads(key: string, userId: string, body: unknown): Promise<unknown> {
+  const text = JSON.stringify(body);
+  const ids = new Set([...text.matchAll(PLACEHOLDER)].map((m) => m[1]));
+  if (ids.size === 0) return body;
+  const urls = new Map<string, string>();
+  for (const id of ids) {
+    const row = ownedAsset(userId, id); // refuses anything the member does not own
+    if (row.bytes > 30 * MB) throw new Refused("Ese archivo de referencia es demasiado grande. Usá uno de menos de 30 MB.");
+    urls.set(id, await upload(key, await readAsset(row), row.mime, `${id}.${row.mime.split("/")[1]?.replace(/[^a-z0-9]/gi, "") || "bin"}`));
+  }
+  return JSON.parse(text.replace(PLACEHOLDER, (_all, id: string) => JSON.stringify(urls.get(id)!).slice(1, -1)));
+}
+
+async function upload(key: string, bytes: Buffer, mime: string, filename: string): Promise<string> {
+  const a = await call(key, "POST", "/api/v3/media/uploads", { filename, size: bytes.length, content_type: mime }, 30_000);
+  const data = obj(obj(a.json).data);
+  const ticket = obj(data.upload);
+  const download = typeof data.download_url === "string" ? data.download_url : "";
+  if (a.status < 200 || a.status >= 300 || typeof ticket.url !== "string" || !/^https?:\/\//.test(download)) {
+    throw new TregUnreachable(`wavespeed upload ${a.status}`, a.status);
+  }
+  const target = new URL(ticket.url);
+  if (!(testing() && loopback(target))) {
+    if (target.protocol !== "https:") throw new TregUnreachable("refused upload address");
+    await assertPublic(target);
+  }
+  const headers: Record<string, string> = {};
+  for (const [k, v] of Object.entries(obj(ticket.headers))) if (typeof v === "string" && /^[A-Za-z0-9-]{1,64}$/.test(k) && !/^(authorization|host|content-length)$/i.test(k)) headers[k] = v;
+  headers["Content-Type"] ??= mime;
+  // The upload address is WaveSpeed's storage, not their API: it never receives the key.
+  let res: Response;
+  try {
+    res = await fetch(target, { method: String(ticket.method ?? "PUT").toUpperCase() === "POST" ? "POST" : "PUT", headers, body: new Uint8Array(bytes), redirect: "error", signal: AbortSignal.timeout(120_000) });
+  } catch {
+    throw new TregUnreachable("wavespeed upload network error");
+  }
+  if (!res.ok) throw new TregUnreachable(`wavespeed upload put ${res.status}`, res.status);
+  return download;
+}
+
+/* ----------------------------- polling and files ----------------------------- */
+
+const taskOf = (callId: string, extra: Partial<TregTask>): TregTask => ({
+  call_id: callId, endpoint_id: "wavespeed", task_id: null, state: null, status: null, response: null, result: null, result_url: null, fetch_command: null, retry_after: null, error: null, ...extra,
+});
+
+export async function wavespeedPoll(callId: string, userId: string): Promise<TregTask> {
+  const id = callId.slice("wsp:".length);
+  if (!ID.test(id)) return taskOf(callId, { state: "failed", error: "No pudimos seguir esta generación en WaveSpeed." });
+  const held = keyOf(userId, "wavespeed");
+  if (held.state !== "ready") return taskOf(callId, { state: "failed", error: "Ya no hay una clave de WaveSpeed guardada para terminar esta generación." });
+  let a: Answer;
+  try {
+    a = await call(held.key, "GET", `/api/v3/predictions/${id}/result`, undefined, 30_000);
+  } catch (err) {
+    if (err instanceof Refused) return taskOf(callId, { state: "failed", error: err.message });
+    throw err;
+  }
+  if (a.status === 404) throw new TregUnreachable("wavespeed prediction not found", 404);
+  if (a.status === 429 || a.status >= 500) throw new TregUnreachable(`wavespeed result ${a.status}`, a.status);
+  if (a.status < 200 || a.status >= 300) return taskOf(callId, { state: "failed", error: failureFrom(a.status, a.json).message });
+  const data = obj(obj(a.json).data ?? a.json);
+  const status = String(data.status ?? "").toLowerCase();
+  if (["failed", "cancelled", "timeout", "deleted"].includes(status)) {
+    const f = failureFrom(200, { code: data.code, data });
+    return taskOf(callId, { state: "failed", error: f.code === "wavespeed_error" && status === "timeout" ? "WaveSpeed tardó demasiado y cortó la generación." : f.message });
+  }
+  if (status !== "completed") return taskOf(callId, { state: "running", retry_after: 5 });
+  const outputs = Array.isArray(data.outputs) ? data.outputs.filter((o): o is string => typeof o === "string") : [];
+  if (outputs.length === 0) return taskOf(callId, { state: "failed", error: "WaveSpeed terminó, pero no devolvió ningún archivo." });
+  return taskOf(callId, { state: "succeeded", result: await download(outputs[0]) });
+}
+
+/** Result files come from other hosts. No key goes along, only https (or a loopback address while testing), and only public addresses. */
+async function download(link: string): Promise<Buffer> {
+  let url = new URL(link);
+  for (let hop = 0; hop < 4; hop++) {
+    if (!(testing() && loopback(url))) {
+      if (url.protocol !== "https:") throw new TregUnreachable("refused result address");
+      await assertPublic(url);
+    }
+    let res: Response;
+    try {
+      res = await fetch(url, { redirect: "manual", signal: AbortSignal.timeout(300_000) });
+    } catch {
+      throw new TregUnreachable("wavespeed download network error");
+    }
+    if (res.status >= 300 && res.status < 400) {
+      const next = res.headers.get("location");
+      if (!next) break;
+      url = new URL(next, url);
+      continue;
+    }
+    if (!res.ok) throw new TregUnreachable(`wavespeed download ${res.status}`, res.status);
+    return readCapped(res, 400 * MB);
+  }
+  throw new TregUnreachable("wavespeed download redirected too often");
+}
+
+/* ------------------------------- the test button ----------------------------- */
+
+/** Free: reads the account balance. It is money in the member's WaveSpeed account, not Parallax credits. */
+export async function testWaveSpeedKey(key: string): Promise<{ ok: boolean; message: string }> {
+  let a: Answer;
+  try {
+    a = await call(key, "GET", "/api/v3/balance", undefined, 20_000);
+  } catch (err) {
+    if (err instanceof Refused) return { ok: false, message: err.message };
+    return { ok: false, message: "No pudimos hablar con WaveSpeed ahora. Probá de nuevo en un rato." };
+  }
+  if (a.status >= 200 && a.status < 300) {
+    const balance = Number(obj(obj(a.json).data).balance);
+    if (Number.isFinite(balance)) {
+      return { ok: true, message: `WaveSpeed aceptó la clave. Saldo en tu cuenta de WaveSpeed: US$ ${balance.toFixed(2)} (es dinero de tu cuenta en WaveSpeed, no créditos de Parallax).` };
+    }
+    return { ok: true, message: "WaveSpeed aceptó la clave, pero no informó el saldo." };
+  }
+  return { ok: false, message: failureFrom(a.status, a.json).message };
+}

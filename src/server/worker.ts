@@ -1,7 +1,7 @@
 import "server-only";
 
 import { usdToMillicredits } from "@/config/economy";
-import { catalogEndpoint, getModel, type MediaType } from "@/registry";
+import { catalogEndpoint, getModel, isWaveSpeedEndpoint, type MediaType } from "@/registry";
 import { assetsOfJobs, ownedAsset, readAsset, removeAsset, saveAsset, type AssetRow } from "./assets";
 import { grant, release, settle } from "./credits";
 import { all, get, parseJson, run, tx } from "./db";
@@ -9,7 +9,7 @@ import { ApiError } from "./errors";
 import { ResultError, mediaFromReply, mediaFromTask } from "./extract";
 import type { JobRow } from "./jobs";
 import { mockDelayMs, mockMedia, mockShouldFail } from "./mock";
-import { inlineAssetRefs, usesOwnKey } from "./google/api";
+import { inlineAssetRefs, neverReplay, usesOwnKey } from "./google/api";
 import { TregUnreachable, classify, redact, taskFailure, taskOutcome, tregCall, tregMode, tregTask, tregUploadMedia, type TregTask } from "./treg";
 
 /**
@@ -140,7 +140,7 @@ function sweep(minAgeMs: number) {
  * Google's routes are never answered from a stored copy, so sending twice could charge twice.
  * That includes any job running on a member's own Google key, whatever its endpoint is called.
  */
-const replayable = (job: JobRow) => !job.endpoint.startsWith("google-ai.") && !usesOwnKey(job.user_id, job.endpoint);
+const replayable = (job: JobRow) => !job.endpoint.startsWith("google-ai.") && !neverReplay(job.user_id, job.endpoint);
 
 /* --------------------------------- submit --------------------------------- */
 
@@ -161,7 +161,8 @@ async function start(job: JobRow) {
   try {
     // With the member's own Google key their pictures go to Google as bytes, not through the gateway.
     const ask = usesOwnKey(job.user_id, job.endpoint) ? inlineAssetRefs(stored.body ?? {}) : (stored.body ?? {});
-    body = await fillAssets(job.user_id, ask);
+    // WaveSpeed jobs carry their own pictures: they are uploaded to WaveSpeed itself, never to the gateway.
+    body = isWaveSpeedEndpoint(job.endpoint) ? ask : await fillAssets(job.user_id, ask);
   } catch (err) {
     if (err instanceof ApiError) return fail(job.id, "invalid_request", "Se eliminó un archivo que usa esta generación.");
     if (err instanceof TregUnreachable) return retryOrFail(job, attempts); // nothing was sent yet

@@ -74,7 +74,7 @@ const TOOLS: Tool[] = [
     scope: "read",
     readOnly: true,
     inputSchema: { type: "object", properties: { kind: { type: "string", enum: ["image", "video", "audio", "music"] } } },
-    run: (_a, args) => ({ out: { models: listModels({ kind: optStr(args.kind), available: true }) } }),
+    run: (a, args) => ({ out: { models: listModels({ kind: optStr(args.kind), available: true }, a.user.id) } }),
   },
   {
     name: "get_model",
@@ -83,7 +83,7 @@ const TOOLS: Tool[] = [
     scope: "read",
     readOnly: true,
     inputSchema: { type: "object", properties: { modelId: s("El id del modelo.") }, required: ["modelId"] },
-    run: (_a, args) => ({ out: { model: modelDetail(findModel(args.modelId)) } }),
+    run: (a, args) => ({ out: { model: modelDetail(findModel(args.modelId), a.user.id) } }),
   },
   {
     name: "quote",

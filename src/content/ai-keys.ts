@@ -36,4 +36,11 @@ export const providerCards: ProviderCopy[] = [
     getKey: "Conseguí una clave en Google AI Studio",
     getKeyUrl: "https://aistudio.google.com/apikey",
   },
+  {
+    id: "wavespeed",
+    name: "WaveSpeed",
+    about: "Habilita los modelos «· WaveSpeed» (Seedream, MiniMax H3 y Wan) para imagen y video. WaveSpeed los cobra a tu cuenta; con Probar ves el saldo de dinero que tenés en WaveSpeed.",
+    getKey: "Conseguí una clave en WaveSpeed",
+    getKeyUrl: "https://wavespeed.ai/accesskey",
+  },
 ];

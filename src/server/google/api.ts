@@ -2,6 +2,7 @@ import "server-only";
 
 import { assertPublic, readCapped, TregUnreachable, type TregReply, type TregTask } from "../treg";
 import { remember, scrub } from "../scrub";
+import { isWaveSpeedEndpoint } from "@/registry";
 import { keyOf } from "../providers/keys";
 const googleKeyOf = (userId: string) => keyOf(userId, "google");
 
@@ -120,7 +121,7 @@ function replyOf(partial: Partial<TregReply> & Pick<TregReply, "status" | "ok">)
   return { callId: null, costMicro: null, isAsync: false, tregError: false, contentType: "application/json", json: undefined, bytes: null, ...partial };
 }
 
-const failed = (status: number, f: Failure): TregReply => replyOf({ status, ok: false, googleFailure: f });
+const failed = (status: number, f: Failure): TregReply => replyOf({ status, ok: false, providerFailure: f });
 const refused = (code: string, message: string): TregReply => failed(400, { code, message, retry: false });
 
 /* ----------------------------- which jobs go here ---------------------------- */
@@ -139,6 +140,9 @@ export const isGoogleEndpoint = (endpointId: string) => isImage(endpointId) || G
 export function usesOwnKey(userId: string, endpointId: string): boolean {
   return isGoogleEndpoint(endpointId) && googleKeyOf(userId).state !== "none";
 }
+
+/** Runs of a provider that cannot be replayed: sending twice could start, and charge, twice. */
+export const neverReplay = (userId: string, endpointId: string) => usesOwnKey(userId, endpointId) || isWaveSpeedEndpoint(endpointId);
 
 /** `asset:<id>` becomes `asset-b64:<id>`, so a member's picture goes to Google as bytes, not through the gateway's public links. */
 export function inlineAssetRefs<T>(body: T): T {

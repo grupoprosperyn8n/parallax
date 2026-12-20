@@ -4,6 +4,7 @@ import { lookup } from "node:dns/promises";
 import net from "node:net";
 import { catalogEndpoint } from "@/registry/quote";
 import { googleCall, googlePoll } from "./google/api";
+import { wavespeedCall, wavespeedPoll } from "./wavespeed/api";
 import { scrub } from "./scrub";
 
 /**
@@ -67,8 +68,8 @@ export interface TregReply {
   json: unknown;
   /** The raw body when it is anything else (an image, a clip, speech). */
   bytes: Buffer | null;
-  /** Set when a member's own Google key was used and Google said no. `message` is fit for the member. */
-  googleFailure?: { code: string; message: string; retry: boolean };
+  /** Set when a member's own provider key was used and the provider said no. `message` is fit for the member. */
+  providerFailure?: { code: string; message: string; retry: boolean };
 }
 
 export interface CallOptions {
@@ -157,9 +158,9 @@ const RESERVED_HEADER = /^(x-treg-.*|idempotency-key|authorization|cookie|host|c
 
 /** Calls one catalog endpoint. Throws `TregUnreachable` only when no answer came back. */
 export async function tregCall(endpointId: string, opts: CallOptions = {}): Promise<TregReply> {
-  // A member with their own Google key: Google answers, charges that key, and the gateway is never asked.
+  // A member with their own provider key: the provider answers, charges that key, and the gateway is never asked.
   if (opts.customer) {
-    const own = await googleCall(endpointId, opts.customer, { body: opts.body, query: opts.query });
+    const own = (await googleCall(endpointId, opts.customer, { body: opts.body, query: opts.query })) ?? (await wavespeedCall(endpointId, opts.customer, { body: opts.body }));
     if (own) return own;
   }
   const method = (catalogEndpoint(endpointId)?.method ?? "POST").toUpperCase();
@@ -258,8 +259,8 @@ export function providerMessage(body: unknown): string | null {
 
 /** Sorts a failed reply into what the worker should do about it. */
 export function classify(reply: TregReply): TregFailure {
-  if (reply.googleFailure) {
-    const g = reply.googleFailure;
+  if (reply.providerFailure) {
+    const g = reply.providerFailure;
     return { kind: g.retry ? "retry" : "customer", code: g.code, message: g.message, detail: `google ${reply.status} ${g.code}` };
   }
   const body = reply.json as Record<string, unknown> | undefined;
@@ -308,6 +309,10 @@ export interface TregTask {
 
 /** Reads the status of an asynchronous call. Polling is free. */
 export async function tregTask(callId: string, opts: { customer?: string } = {}): Promise<TregTask> {
+  if (callId.startsWith("wsp:")) {
+    if (!opts.customer) throw new TregUnreachable("wavespeed task without an owner");
+    return wavespeedPoll(callId, opts.customer);
+  }
   if (callId.startsWith("gfile:")) {
     if (!opts.customer) throw new TregUnreachable("google task without an owner");
     return googlePoll(callId, opts.customer);
