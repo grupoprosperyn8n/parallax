@@ -1,5 +1,5 @@
 /**
- * Words for the member's own pages: settings, notification settings, wallet and invites.
+ * Words for the member's own pages: settings and notification settings.
  * Layout and style come from the design; every word here is Parallax's own.
  */
 import { brand } from "@/config/brand";
@@ -14,18 +14,13 @@ export const accountNav = {
     { id: "delete", label: "Eliminar cuenta", anchor: "delete" },
   ],
   notifications: "Notificaciones",
-  wallet: "Billetera",
-  invite: "Invitar amigos",
   guestPlan: "Invitado",
-  planSuffix: "plan",
 } as const;
 
 export const gate = {
   signedOut: {
     settings: { title: "Tus ajustes están acá", body: "Iniciá sesión para cambiar tu perfil, tu contraseña, tus dispositivos y tus preferencias." },
     notifications: { title: "Elegí de qué querés enterarte", body: "Iniciá sesión para elegir qué avisos te llegan." },
-    wallet: { title: "Tus créditos, en un solo lugar", body: "Iniciá sesión para ver tu saldo, cargar créditos y revisar tu historial." },
-    invite: { title: "Traé a un amigo y los dos ganan créditos", body: "Iniciá sesión para obtener tu propio link de invitación." },
   },
   signIn: "Iniciar sesión",
   join: "Crear cuenta",
@@ -42,7 +37,6 @@ export const common = {
   showMore: "Ver más",
   loadingMore: "Cargando…",
   end: "Eso es todo.",
-  demoNote: "Demo: no se cobra nada.",
 } as const;
 
 export const profileCopy = {
@@ -129,7 +123,7 @@ export const languageNames: Record<string, string> = {
 export const deleteCopy = {
   title: "Eliminar cuenta",
   hint: "Esto no se puede deshacer",
-  body: `Esto borra tu cuenta y todo lo que hay en ella: archivos, trabajos, créditos, plan, comprobantes e invitaciones. Los créditos no se reembolsan.`,
+  body: `Esto borra tu cuenta y todo lo que hay en ella: archivos, trabajos y todo lo demás. Esto no se puede recuperar.`,
   typeLabel: "Escribí DELETE para confirmar",
   word: "DELETE",
   password: "Contraseña actual",
@@ -145,79 +139,4 @@ export const notifyCopy = {
   savedOn: (label: string) => `${label}: activado.`,
   savedOff: (label: string) => `${label}: desactivado.`,
   inbox: "Abrir notificaciones",
-} as const;
-
-export const walletCopy = {
-  title: "Billetera",
-  balance: "Créditos",
-  left: "disponibles",
-  balanceHelp: "Los créditos pagan cada generación. No vencen nunca.",
-  plan: "Plan",
-  planFree: "Plan Gratis: sin créditos mensuales.",
-  renews: (date: string) => `Se renueva el ${date}`,
-  ends: (date: string) => `Termina el ${date} y pasás al plan Gratis`,
-  changesTo: (name: string, date: string) => `Cambia a ${name} el ${date}`,
-  nextGrant: (amount: string, date: string) => `${amount} créditos llegan el ${date}`,
-  perMonth: "créditos por mes",
-  jobsAtOnce: "trabajos a la vez",
-  nextCharge: (price: string) => `Próximo cobro: ${price}`,
-  changePlan: "Cambiar de plan",
-  seePlans: "Ver planes",
-  cancel: "Cancelar el plan",
-  resume: "Mantener mi plan",
-  packs: "Recargar créditos",
-  packsHint: "Se acreditan al instante",
-  packCredits: (n: string) => `${n} créditos`,
-  add: "Agregar",
-  adding: "Agregando…",
-  added: (n: string) => `Se acreditaron ${n} créditos.`,
-  packsClosed: "Las recargas todavía no están abiertas.",
-  promo: "Código de promoción",
-  promoPlaceholder: "Ingresá un código",
-  promoApply: "Aplicar",
-  promoDone: (code: string, n: string) => `${code}: se acreditaron ${n} créditos.`,
-  usage: "Uso",
-  usageHint: "Últimos 30 días",
-  spent: "Gastado",
-  added30: "Acreditado",
-  generations: "Creadas",
-  failed: "Fallidas",
-  noUsage: "No se creó nada en los últimos 30 días.",
-  startMaking: "Empezá a crear",
-  history: "Historial",
-  historyHint: "Créditos que entran y salen",
-  noHistory: "Todavía no se movió ningún crédito.",
-  kinds: { grant: "Regalo", topup: "Recarga", hold: "En curso", charge: "Gasto", refund: "Reembolso", adjust: "Ajuste" } as Record<string, string>,
-  receipts: "Comprobantes",
-  receiptsHint: "Cobros del plan",
-  noReceipts: "Todavía no hay comprobantes. Aparecen cuando se cobra un plan.",
-  demoReceipt: "Demo",
-} as const;
-
-export const inviteCopy = {
-  title: "Invitar amigos",
-  lead: (n: string) => `Compartí tu link. Cuando un amigo cree una cuenta con él, cada uno recibe ${n} créditos.`,
-  link: "Tu link de invitación",
-  copy: "Copiar",
-  copied: "Copiado",
-  copyFailed: "No se pudo copiar. Seleccioná el link y copialo a mano.",
-  code: "Código",
-  youGet: "Vos recibís",
-  theyGet: "Tu amigo recibe",
-  perInvite: "créditos por invitación",
-  onJoin: "créditos cuando se suma",
-  sofar: "Hasta ahora",
-  invited: "Amigos que se sumaron",
-  earned: "Créditos ganados",
-  limit: (n: number) => `Se pagan hasta ${n} invitaciones.`,
-  limitReached: "Llegaste al límite de invitaciones. Tus amigos igual reciben sus créditos.",
-  noneYet: "Todavía nadie se sumó con tu link. Mandáselo a un amigo.",
-  listNote: "Los nombres de las personas que invitaste se mantienen en privado.",
-  claim: "¿Tenés un código de invitación?",
-  claimHint: "De otra persona",
-  claimPlaceholder: "Su código",
-  claimButton: "Canjear",
-  claimed: (n: string) => `Listo. Se acreditaron ${n} créditos para los dos.`,
-  alreadyClaimed: "Ya te sumaste con una invitación. Gracias por venir.",
-  guestClaim: "Creá una cuenta para canjear un código de invitación.",
 } as const;

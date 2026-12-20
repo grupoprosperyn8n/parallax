@@ -1,13 +1,13 @@
 "use client";
 
-import { Building2, Crown, Folder, Gift, Languages, Search } from "lucide-react";
+import { Folder, Languages, Search } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { LogoMark } from "@/components/brand/logo";
 import { LoginDialog } from "@/components/entry/login-dialog";
 import { SearchDialog } from "@/components/entry/search-dialog";
 import { brand } from "@/config/brand";
-import { navPrimary, navStudios, pricingBadge, routes, type NavId, type NavLink } from "@/content/site";
+import { navPrimary, navStudios, routes, type NavId, type NavLink } from "@/content/site";
 import { useSession } from "@/lib/session";
 import { AccountMenu } from "./account-menu";
 import { Bell } from "./bell";
@@ -31,9 +31,6 @@ function NavItem({ link, active }: { link: NavLink; active: boolean }) {
   );
 }
 
-/* No display class here on purpose: each use sets its own, because nothing merges classes. */
-const quietLink = "h-6 shrink-0 items-center gap-[6px] rounded-md text-sm leading-5 font-medium whitespace-nowrap transition-colors duration-150";
-
 /** Opens the search window over the page. */
 function SearchButton() {
   const [open, setOpen] = useState(false);
@@ -44,27 +41,6 @@ function SearchButton() {
       </button>
       <SearchDialog open={open} onOpenChange={setOpen} />
     </>
-  );
-}
-
-function EnterpriseLink() {
-  return (
-    <Link href={routes.enterprise} className={cn(quietLink, "hidden text-text-idle hover:text-text-tab lg:inline-flex")}>
-      <Building2 className="size-[14px]" strokeWidth={1.5} aria-hidden />
-      Enterprise
-    </Link>
-  );
-}
-
-function PlansLink({ label }: { label: string }) {
-  return (
-    <Link href={routes.pricing} className={cn(quietLink, "inline-flex text-brand hover:opacity-80")}>
-      <Crown className="size-[14px] fill-current" strokeWidth={1.5} aria-hidden />
-      <span className="flex items-center gap-1">
-        {label}
-        {pricingBadge ? <span>{pricingBadge}</span> : null}
-      </span>
-    </Link>
   );
 }
 
@@ -99,10 +75,6 @@ function VisitorCluster({ active }: { active?: NavId }) {
       <div className="flex items-center gap-3">
         <SearchButton />
         <LanguageButton />
-        <EnterpriseLink />
-        <span className="hidden min-[900px]:inline-flex">
-          <PlansLink label="Precios" />
-        </span>
       </div>
       <div className="flex items-center gap-1">
         <Button variant="tint" size="xs" onClick={() => ask("login")}>
@@ -129,14 +101,6 @@ function MemberCluster({ active }: { active?: NavId }) {
         <Link href={routes.library} aria-label="Biblioteca" className={iconButtonClass(24, "dim")}>
           <Folder className="size-4 fill-current" strokeWidth={1.5} aria-hidden />
         </Link>
-        <Link href={routes.invite} aria-label="Invitá a un amigo, ganá créditos" className={iconButtonClass(28, "lime", "relative")}>
-          <Gift className="size-4" strokeWidth={1.5} aria-hidden />
-          <span aria-hidden className="absolute top-[3px] right-[3px] size-[6px] rounded-full bg-brand ring-2 ring-page" />
-        </Link>
-      </span>
-      <EnterpriseLink />
-      <span className="hidden min-[900px]:inline-flex">
-        <PlansLink label="Mejorar plan" />
       </span>
       <AccountMenu size={24} />
       <MobileMenu active={active} onAsk={() => {}} size={24} />

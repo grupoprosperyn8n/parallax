@@ -1,6 +1,6 @@
 /**
  * Everything on screen that is ours rather than the design system's: page addresses, nav
- * labels, promo wording, hero copy and pictures. The layout, type, colour and spacing come
+ * labels, hero copy and pictures. The layout, type, colour and spacing come
  * from the design; the words and images here are original. Change the product's voice
  * in this one file.
  */
@@ -30,17 +30,13 @@ export const routes = {
   canvas: "/canvas",
   apps: "/apps",
   library: "/library",
-  pricing: "/pricing",
-  enterprise: "/enterprise",
   guide: "/guide",
   login: "/login",
   join: "/join",
-  wallet: "/wallet",
   settings: "/settings",
   notifications: "/notifications",
   whatsNew: "/whats-new",
   search: "/search",
-  invite: "/invite",
 } as const;
 
 export type NavId =
@@ -59,9 +55,7 @@ export type NavId =
   | "supercomputer"
   | "canvas"
   | "apps"
-  | "library"
-  | "pricing"
-  | "enterprise";
+  | "library";
 
 export interface NavLink {
   id: NavId;
@@ -92,34 +86,6 @@ export const navStudios: NavLink[] = [
   { id: "shorts", href: routes.shorts, label: "Shorts", tag: { label: "Nuevo", tone: "neutral" } },
   { id: "ads", href: routes.ads, label: "Estudio de Anuncios" },
 ];
-
-/**
- * Shown beside "Pricing" and "Upgrade". It is the real saving from paying yearly
- * (ten months charged for twelve, see src/server/account/plans.ts). Empty hides it.
- */
-export const pricingBadge = "-17%";
-
-/**
- * The strip above the nav. It counts down to `endsAt` and removes itself after that.
- * Set `enabled` to false to drop it.
- *
- * Keep it true. The countdown is real: the code below is seeded by
- * migrations/100_launch.sql with the same end time, and the server refuses it afterwards.
- * To run a new offer, add a migration with the new code and change `id`, `code` and `endsAt`.
- */
-export const promo = {
-  enabled: true,
-  /** Change this when the offer changes, so people who closed the last one see the new one. */
-  id: "launch-week-2026-11",
-  endsAt: "2026-11-20T08:00:00Z",
-  code: "LAUNCH-WEEK",
-  countdownLabel: "La oferta termina en",
-  /** Reads as: "Launch week: code LAUNCH-WEEK adds 100 free credits on [logo] Parallax". */
-  text: "Semana de lanzamiento: el código LAUNCH-WEEK suma 100 créditos gratis en",
-  cta: { label: "Creá tu cuenta gratis", href: routes.join },
-  /** For someone who already has an account: straight to the code field in their wallet. */
-  memberCta: { label: "Ingresá tu código", href: `${routes.wallet}#promo` },
-} as const;
 
 /** The empty state of each create page: four tiles, two lines, one sentence. */
 export const heroes = {

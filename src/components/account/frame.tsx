@@ -1,19 +1,18 @@
 "use client";
 
-import { Bell, ChevronRight, CircleHelp, Coins, Gift, KeyRound, LogOut, MonitorSmartphone, SlidersHorizontal, Trash2, UserRound, Wallet, type LucideIcon } from "lucide-react";
+import { Bell, ChevronRight, KeyRound, LogOut, MonitorSmartphone, SlidersHorizontal, Trash2, UserRound, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { Avatar } from "@/components/shell/parts";
-import { SIGNUP_CREDITS, formatCredits, planOf } from "@/config/economy";
-import { accountNav, walletCopy } from "@/content/account";
+import { accountNav } from "@/content/account";
 import { routes } from "@/content/site";
 import { errorMessage } from "@/lib/api";
 import { logOut, useSession } from "@/lib/session";
 import { cn } from "@/ui";
-import { PANEL, ROW_LINE, Skeleton, Status, dots } from "./parts";
+import { PANEL, ROW_LINE, Skeleton, Status } from "./parts";
 
-export type AccountPage = "settings" | "notifications" | "wallet" | "invite";
+export type AccountPage = "settings" | "notifications";
 
 interface Item {
   key: string;
@@ -41,8 +40,6 @@ const settingsItems: Item[] = accountNav.sections.map((s) => ({
 
 const pageItems: Item[] = [
   { key: "notifications", href: `${routes.settings}/notifications`, label: accountNav.notifications, icon: Bell, page: "notifications" },
-  { key: "wallet", href: routes.wallet, label: accountNav.wallet, icon: Wallet, page: "wallet" },
-  { key: "invite", href: routes.invite, label: accountNav.invite, icon: Gift, page: "invite" },
 ];
 
 /** Settings rows first, but Delete account goes last, under the pages. */
@@ -71,55 +68,13 @@ function Row({ item, page }: { item: Item; page: AccountPage }) {
   );
 }
 
-function CreditsCard() {
-  const { member, user, balance } = useSession();
-  const plan = planOf(user?.plan);
-  const allowance = (plan.monthlyCredits > 0 ? plan.monthlyCredits : SIGNUP_CREDITS) * 1000;
-  const pct = Math.max(0, Math.min(100, Math.round((balance / allowance) * 100)));
-  return (
-    <section aria-label={walletCopy.balance} className="flex flex-col rounded-2xl bg-border-subtle px-3 pt-3 pb-1">
-      <Link href={routes.wallet} className="flex h-5 shrink-0 items-center gap-[6px] rounded-sm">
-        <span className="text-sm leading-5 font-medium text-text-primary">{walletCopy.balance}</span>
-        <span title={walletCopy.balanceHelp} className="flex text-text-secondary">
-          <CircleHelp className="size-[14px]" strokeWidth={1.5} aria-hidden />
-        </span>
-        <span className="grow" />
-        <span className="text-sm leading-5 text-text-secondary tabular-nums">
-          {formatCredits(balance)} {walletCopy.left}
-        </span>
-        <ChevronRight className="size-3 shrink-0 text-text-secondary" strokeWidth={1.5} aria-hidden />
-      </Link>
-      <div role="meter" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} aria-label={`${pct}%`} className="flex items-center pt-[10px] pb-3">
-        <div className="h-[5px] rounded-full" style={{ width: `${pct}%`, background: dots("#D1FE17") }} />
-        <div className="h-[5px] grow rounded-full" style={{ background: dots("#FFFFFF1A") }} />
-      </div>
-      <Link href={routes.wallet} className={cn("group flex h-[41px] shrink-0 items-center gap-[10px] text-sm leading-5 font-medium text-text-primary", ROW_LINE)}>
-        <Coins className="size-4 shrink-0 text-brand" strokeWidth={1.5} aria-hidden />
-        <span className="min-w-0 grow truncate">{walletCopy.packs}</span>
-        <span className="flex h-[23px] w-[41px] shrink-0 items-center justify-center rounded-full bg-brand text-xs leading-4 font-semibold text-text-inverse transition-colors duration-150 group-hover:bg-brand-glow">
-          Ir
-        </span>
-      </Link>
-      {member ? (
-        <Link href={routes.invite} className={cn("group flex h-[41px] shrink-0 items-center gap-[10px] text-sm leading-5 font-medium text-text-primary", ROW_LINE)}>
-          <Gift className="size-4 shrink-0 text-brand" strokeWidth={1.5} aria-hidden />
-          <span className="min-w-0 grow truncate">{accountNav.invite}</span>
-          <span className="flex h-[23px] w-[41px] shrink-0 items-center justify-center rounded-full bg-brand text-xs leading-4 font-semibold text-text-inverse transition-colors duration-150 group-hover:bg-brand-glow">
-            Ir
-          </span>
-        </Link>
-      ) : null}
-    </section>
-  );
-}
-
 function SidePanel({ page }: { page: AccountPage }) {
   const { user, loading } = useSession();
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const name = user ? user.name || user.handle || user.email || "" : "";
-  const planLabel = user ? (user.isGuest ? accountNav.guestPlan : `${planOf(user.plan).name} ${accountNav.planSuffix}`) : "";
+  const planLabel = user ? (user.isGuest ? accountNav.guestPlan : user.handle ? `@${user.handle}` : user.email) : "";
 
   const out = async () => {
     setBusy(true);
@@ -156,7 +111,6 @@ function SidePanel({ page }: { page: AccountPage }) {
           <ChevronRight className="size-4 shrink-0 text-text-secondary" strokeWidth={1.5} aria-hidden />
         </Link>
       ) : null}
-      {user ? <CreditsCard /> : null}
       <nav aria-label={accountNav.label} className="flex flex-col pt-[2px]">
         {allItems.map((item) => (
           <Row key={item.key} item={item} page={page} />
