@@ -720,6 +720,10 @@ check("cinema: a new project starts on the key's models", s in (200, 201) and pr
 with lock:
     gw_before = len(GATEWAY["calls"])
     ws_before = len(api_calls("/api/v3/google/nano-banana-pro/edit"))
+s, app_q, _ = E.call("POST", "/api/apps/restyle/price", {"fields": {}, "inputs": {"photo": [img_a]}})
+s, app_q_gw, _ = F.call("POST", "/api/apps/restyle/price", {"fields": {}, "inputs": {"photo": [img_a]}})
+app_price = app_q.get("price", {})
+app_price_gw = app_q_gw.get("price", {})
 s, run, raw = E.call("POST", "/api/apps/restyle/run", {"fields": {}, "inputs": {"photo": [img_a]}})
 if s == 200:
     for j in run.get("run", {}).get("jobs", []):
@@ -728,6 +732,17 @@ with lock:
     app_calls = len(api_calls("/api/v3/google/nano-banana-pro/edit")) - ws_before
     gw_app = len(GATEWAY["calls"]) - gw_before
 check("apps: an app that ran on a gateway model runs on the WaveSpeed twin for a member with the key", s == 200 and app_calls == 1 and gw_app == 0, f"{s} ws={app_calls} gateway={gw_app} {raw[:160]}")
+
+app_jobs = (run.get("run", {}).get("jobs", []) if s == 200 else [])
+dbq = sqlite3.connect(f"{DATA}/parallax.db", timeout=5)
+app_est = [dbq.execute("SELECT est_usd FROM jobs WHERE id = ?", (j["id"],)).fetchone()[0] for j in app_jobs]
+dbq.close()
+check("apps: the quoted price is the WaveSpeed twin's, the same as the job's cost, and cheaper than the gateway model's",
+      len(app_jobs) == 1 and app_price.get("millicredits") == app_jobs[0]["cost"] and app_price_gw.get("millicredits", 0) > app_price.get("millicredits", 0),
+      f"quote={app_price} gateway={app_price_gw} job={[j.get('cost') for j in app_jobs]}")
+check("apps: the quote carries the US$ estimate of the twin, equal to what the job reserved; the gateway quote has none",
+      len(app_est) == 1 and app_est[0] > 0 and app_price.get("estimatedUsd") == app_est[0] and "estimatedUsd" not in app_price_gw,
+      f"quote={app_price} reserved={app_est} gateway={app_price_gw}")
 
 # ads: a campaign format on a gateway model runs on the WaveSpeed twin, never the gateway
 s, out, _ = E.call("POST", "/api/ads/products", {"name": "Key lamp", "imageIds": [img_a]})
@@ -757,6 +772,16 @@ check("ads: a campaign format on a gateway model runs on the WaveSpeed twin for 
       s == 200 and len(ad_items) == 1 and ad_items[0]["status"] == "succeeded"
       and (ad_items[0].get("job") or {}).get("modelId") == "wavespeed-gpt-image-2" and ad_ws == 1 and ad_gw == 0,
       f"{s} {[(i['status'], (i.get('job') or {}).get('modelId'), i.get('cost')) for i in ad_items]} ws={ad_ws} gateway={ad_gw} {raw[:120]}")
+
+ad_job_ids = [(i.get("job") or {}).get("id") for i in ad_items]
+dbq = sqlite3.connect(f"{DATA}/parallax.db", timeout=5)
+ad_est = [dbq.execute("SELECT est_usd FROM jobs WHERE id = ?", (jid,)).fetchone()[0] for jid in ad_job_ids if jid]
+dbq.close()
+check("ads: the quote, the stored cost of the ad and the job's cost are all the twin's price",
+      len(ad_items) == 1 and ad_quote.get("total") == ad_items[0].get("cost") == (ad_items[0].get("job") or {}).get("cost"),
+      f"quote={ad_quote.get('total')} item={[i.get('cost') for i in ad_items]} job={[(i.get('job') or {}).get('cost') for i in ad_items]}")
+check("ads: the quote carries the US$ estimate of the twin, equal to what the job reserved",
+      len(ad_est) == 1 and ad_est[0] > 0 and ad_quote.get("estimatedUsd") == ad_est[0], f"quote={ad_quote} reserved={ad_est}")
 
 # ------------------------------------------------------------------ errors name the provider and say why; no switching
 gw0 = len(GATEWAY["calls"])
