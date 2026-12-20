@@ -179,7 +179,7 @@ def boot(log, **extra):
     env = {k: v for k, v in os.environ.items() if not k.endswith(("_API_KEY", "_TOKEN"))}
     env.pop("PARALLAX_SECRETS_KEY", None)
     env.update(
-        TREG_MODE="live", TREG_TOKEN="gateway-secret-token", TREG_BASE_URL=f"http://127.0.0.1:{GATEWAY_PORT}", TREG_DAILY_BUDGET_USD="100000",
+        TREG_MODE="live", TREG_TOKEN="gateway-secret-token", TREG_BASE_URL=f"http://127.0.0.1:{GATEWAY_PORT}", TREG_DAILY_BUDGET_USD="100000", PARALLAX_OPEN_SIGNUP="1",
         PARALLAX_GOOGLE_BASE_URL=f"http://127.0.0.1:{GOOGLE_PORT}", PARALLAX_ALLOW_TEST_GOOGLE="1",
         PARALLAX_DATA_DIR=DATA, PARALLAX_DEMO_BILLING="1", SUPER_MODE="mock",
     )
@@ -256,8 +256,6 @@ def member(account=False):
         s, out, _ = m.call("POST", "/api/auth/signup", {"email": f"gk-{os.urandom(4).hex()}@example.com", "password": "correct horse battery", "name": "Test Maker"})
     else:
         s, out, _ = m.call("POST", "/api/auth/guest")
-    assert s == 200, out
-    s, out, _ = m.call("POST", "/api/wallet/topup", {"packId": "pack-500"})
     assert s == 200, out
     return m
 
@@ -510,8 +508,10 @@ check("8 parallel requests against a limit of 3: exactly 3 pass", codes.count(20
 s, out, raw = L.call("GET", "/api/account/ai-keys")
 check("card shows today's usage", out["providers"]["google"]["usage"]["images"] == 3, raw[:200])
 s, out, raw = L.call("POST", "/api/jobs", {"modelId": "google-omni-flash", "prompt": "v1"})
+if s == 200:
+    L.wait(out["jobs"][0]["id"])  # the four-at-once limit answers 429 too: only an idle member proves the daily one
 s2, out2, raw2 = L.call("POST", "/api/jobs", {"modelId": "google-omni-flash", "prompt": "v2"})
-check("videos are counted apart: one passes, the second is refused", s == 200 and s2 == 429 and "videos" in out2["error"]["message"], f"{s} {s2}")
+check("videos are counted apart: one passes, the second is refused", s == 200 and s2 == 429 and out2["error"]["code"] == "daily_limit" and "videos" in out2["error"]["message"], f"{s} {s2} {raw2[:160]}")
 s, out, raw = Member().call("POST", "/api/v1/generations", {"modelId": "nano-banana-2", "prompt": "shop"}, headers={"Authorization": f"Bearer {pxk_l}"})
 check("the shop gets the same 429 with the existing error shape", s == 429 and set(out.get("error", {})) >= {"code", "message"} and out["error"]["code"] == "daily_limit", raw[:300])
 check("gateway budget ignores own-key jobs", gateway_count() == gw_before)

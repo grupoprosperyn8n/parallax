@@ -195,7 +195,7 @@ def boot(log, **extra):
     env = {k: v for k, v in os.environ.items() if not k.endswith(("_API_KEY", "_TOKEN"))}
     env.pop("PARALLAX_SECRETS_KEY", None)
     env.update(
-        TREG_MODE="live", TREG_TOKEN="gateway-secret-token", TREG_BASE_URL=f"http://127.0.0.1:{GATEWAY_PORT}", TREG_DAILY_BUDGET_USD="100000",
+        TREG_MODE="live", TREG_TOKEN="gateway-secret-token", TREG_BASE_URL=f"http://127.0.0.1:{GATEWAY_PORT}", TREG_DAILY_BUDGET_USD="100000", PARALLAX_OPEN_SIGNUP="1",
         PARALLAX_GOOGLE_BASE_URL=f"http://127.0.0.1:{GOOGLE_PORT}", PARALLAX_WAVESPEED_BASE_URL=f"http://127.0.0.1:{WS_PORT}", PARALLAX_ALLOW_TEST_GOOGLE="1",
         PARALLAX_DATA_DIR=DATA, PARALLAX_DEMO_BILLING="1", SUPER_MODE="mock",
     )
@@ -274,8 +274,6 @@ def member(account=True):
         s, out, _ = m.call("POST", "/api/auth/signup", {"email": f"ws-{uuid.uuid4().hex[:8]}@example.com", "password": "correct horse battery", "name": "Test Maker"})
     else:
         s, out, _ = m.call("POST", "/api/auth/guest")
-    assert s == 200, out
-    s, out, _ = m.call("POST", "/api/wallet/topup", {"packId": "pack-500"})
     assert s == 200, out
     return m
 

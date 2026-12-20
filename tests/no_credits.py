@@ -34,6 +34,9 @@ ALLOWED = [
     ("server/ads/", r"pric|precio", "Ads Studio: the advertiser's own product price in the ad text, and a developer check that a format has a fixed recipe"),
     ("server/apps/check.ts", r"price", "developer check run by scripts, never shown"),
     ("server/developer/openapi.ts", r"insufficient_credits", "the error code is part of the public REST contract an external shop depends on"),
+    ("content/ai-keys.ts", r"tu cuenta|la cuenta de esa clave", "own provider key: the member must know that Google or WaveSpeed bills them, not Parallax"),
+    ("server/google/api.ts", r"tu proyecto de google|no se reintent", "a message about the member's own Google account"),
+    ("server/wavespeed/api.ts", r"wavespeed", "a message about the member's own WaveSpeed account"),
 ]
 
 failures = []
