@@ -379,6 +379,9 @@ for model in ("wavespeed-seedream-5.5", "wavespeed-minimax-h3", "wavespeed-wan-3
         ok = ok and {"aspect", "audio"} <= set(ctl) and "9:16" in [o["value"] for o in ctl["aspect"]["options"]]
     check(f"API model {model}: slots and control ids as the shop expects", ok, raw[:200])
 
+_, mm, _ = shop.call("GET", "/api/v1/models/wavespeed-minimax-h3", headers=H)
+check("MiniMax H3 says in its text that a first frame sets the shape and the chosen aspect does not apply", "no se aplica" in mm["model"]["tagline"] and "formato de esa imagen" in mm["model"]["tagline"], mm["model"]["tagline"][:160])
+
 # ------------------------------------------------------------------ the shop's sequence: image with refs
 def sequence(model, slot, values, kind, expect_path, expect_in_body, ctype_prefix):
     s, out, raw = shop.call("GET", "/api/v1/models", headers=H)
