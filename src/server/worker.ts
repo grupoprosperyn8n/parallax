@@ -160,7 +160,8 @@ async function start(job: JobRow) {
   let body: unknown;
   try {
     // With the member's own Google key their pictures go to Google as bytes, not through the gateway.
-    const ask = job.own_key === 1 || usesOwnKey(job.user_id, job.endpoint) ? inlineAssetRefs(stored.body ?? {}) : (stored.body ?? {});
+    const toGoogle = !isWaveSpeedEndpoint(job.endpoint) && (job.own_key === 1 || usesOwnKey(job.user_id, job.endpoint));
+    const ask = toGoogle ? inlineAssetRefs(stored.body ?? {}) : (stored.body ?? {});
     // WaveSpeed jobs carry their own pictures: they are uploaded to WaveSpeed itself, never to the gateway.
     body = isWaveSpeedEndpoint(job.endpoint) ? ask : await fillAssets(job.user_id, ask);
   } catch (err) {
