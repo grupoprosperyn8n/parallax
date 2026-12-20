@@ -1,0 +1,32 @@
+# Claves de IA: Google (y WaveSpeed)
+
+Goal: a member pastes their own provider key in Configuración › Claves de IA, and the images and
+videos they make with that provider's models are made with, and charged to, that key.
+
+Authorized scope: settings section, per-member encrypted key storage, routing inside `tregCall`.
+Not in scope: the credit check (another branch owns it), push, deploy, any real provider call.
+
+## Decisions
+- One store for all providers: `member_provider_keys` (member + provider), AES-256-GCM, member and
+  provider in the AAD. Master secret from `PARALLAX_SECRETS_KEY` or `<data dir>/secrets.key` (0600).
+- Routing is inside `tregCall` / `tregTask`: callers are unchanged. No key means the gateway, as before.
+  A member with a key never silently falls back to the gateway.
+- Veo 3.1 preview models were shut down in the Gemini API on 2026-10-22; Google names
+  `gemini-omni-1.2-flash` as the replacement. The three Veo entries therefore run on Omni with a
+  member's own Google key (single constant `OMNI` in `src/server/google/api.ts`).
+- Google TTS and Lyria stay on the gateway: the TTS request shape changed (`speech_metadata`) and no
+  doc confirmed Lyria's method, so routing them would be a guess.
+
+## Tasks
+- [x] T1 Encrypted per-member key store, settings routes, «Claves de IA» section
+- [x] T2 Google routing: images (generateContent), video (Omni, uri delivery, file poll, header download)
+- [x] T3 Tests against a fake Google and a fake gateway: `tests/google_key.py`
+- [ ] T4 WaveSpeed (see below)
+
+## Checks
+- `npm run typecheck`, `npm run lint`, `npm run build`
+- `python3 tests/run.py tests/google_key.py`
+
+## Evidence
+- RED: first run before any code: 404 on the key routes, missing table.
+- GREEN: `66/66 checks passed` (Google part).
