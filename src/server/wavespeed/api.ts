@@ -3,7 +3,9 @@ import "server-only";
 import { isWaveSpeedEndpoint, catalogEndpoint } from "@/registry";
 import { ownedAsset, readAsset } from "../assets";
 import { keyOf } from "../providers/keys";
-import { remember } from "../scrub";
+import { remember, scrub } from "../scrub";
+import { safeRequest } from "../safe-http";
+import { testBase } from "../test-base";
 import { assertPublic, readCapped, tidy, TregUnreachable, type TregReply, type TregTask } from "../treg";
 
 /**
@@ -28,8 +30,8 @@ const ID = /^[A-Za-z0-9_-]{1,100}$/;
 class Refused extends Error {}
 
 function overrideBase(): string | null {
-  const raw = (process.env.PARALLAX_WAVESPEED_BASE_URL ?? "").trim();
-  if (!raw || process.env.PARALLAX_ALLOW_TEST_GOOGLE !== "1") return null;
+  const raw = testBase("PARALLAX_WAVESPEED_BASE_URL");
+  if (!raw) return null;
   let url: URL;
   try {
     url = new URL(raw);
@@ -67,7 +69,8 @@ async function call(key: string, method: "GET" | "POST", path: string, body?: un
   const raw = await readCapped(res, 4 * MB);
   let json: unknown;
   try {
-    json = raw.length ? JSON.parse(raw.toString("utf8")) : undefined;
+    // Whatever WaveSpeed says, the key in use never survives in it.
+    json = raw.length ? JSON.parse(scrub(raw.toString("utf8"), [key])) : undefined;
   } catch {
     json = undefined;
   }
@@ -87,7 +90,7 @@ function said(json: unknown): string {
   const o = obj(json);
   const d = obj(o.data);
   const text = [o.message, o.error, d.error].find((v) => typeof v === "string" && v && !/^success$/i.test(v as string));
-  return typeof text === "string" ? tidy(text, 160) : "";
+  return typeof text === "string" ? tidy(scrub(text), 160) : "";
 }
 
 export function failureFrom(status: number, json: unknown): Failure {
@@ -100,6 +103,10 @@ export function failureFrom(status: number, json: unknown): Failure {
   if (status === 402 || code === 1407) return { code: "wavespeed_no_balance", message: "A tu cuenta de WaveSpeed le falta saldo. Cargalo en WaveSpeed y probá de nuevo.", retry: false };
   if (code === 1200) return { code: "wavespeed_moderation", message: "WaveSpeed rechazó este contenido por sus reglas de moderación. Probá reformularlo.", retry: false };
   if (code === 1402) return { code: "wavespeed_media", message: "WaveSpeed no pudo leer una de las imágenes. Probá subirla de nuevo.", retry: false };
+  // 429 and 503 are refusals before anything was accepted. Any other server-side error may have run, and been charged.
+  if (status === 408 || status === 500 || status === 502 || status === 504 || code === 5000 || code === 5004) {
+    return { code: "wavespeed_unknown_outcome", message: "WaveSpeed respondió con un error y no sabemos si llegó a hacer la generación. No se reintentó para no cobrarte dos veces: revisá tu historial en WaveSpeed antes de probar de nuevo.", retry: false };
+  }
   if (status === 429) return { code: "wavespeed_rate_limited", message: "WaveSpeed está limitando los pedidos de tu cuenta (los planes básicos admiten pocos a la vez). Se reintenta solo.", retry: true };
   if (code === 5003 || status === 503) return { code: "wavespeed_unavailable", message: "WaveSpeed no está disponible ahora. Probá de nuevo en un rato.", retry: true };
   if (status === 404) return { code: "wavespeed_model_unavailable", message: "Este modelo no está disponible en WaveSpeed ahora.", retry: false };
@@ -164,21 +171,19 @@ async function upload(key: string, bytes: Buffer, mime: string, filename: string
     throw new TregUnreachable(`wavespeed upload ${a.status}`, a.status);
   }
   const target = new URL(ticket.url);
-  if (!(testing() && loopback(target))) {
-    if (target.protocol !== "https:") throw new TregUnreachable("refused upload address");
-    await assertPublic(target);
-  }
+  const local = testing() && loopback(target);
+  if (!local && target.protocol !== "https:") throw new TregUnreachable("refused upload address");
   const headers: Record<string, string> = {};
   for (const [k, v] of Object.entries(obj(ticket.headers))) if (typeof v === "string" && /^[A-Za-z0-9-]{1,64}$/.test(k) && !/^(authorization|host|content-length)$/i.test(k)) headers[k] = v;
   headers["Content-Type"] ??= mime;
-  // The upload address is WaveSpeed's storage, not their API: it never receives the key.
-  let res: Response;
+  // The upload address is WaveSpeed's storage, not their API: it never receives the key, and the socket refuses private addresses.
+  let answer;
   try {
-    res = await fetch(target, { method: String(ticket.method ?? "PUT").toUpperCase() === "POST" ? "POST" : "PUT", headers, body: new Uint8Array(bytes), redirect: "error", signal: AbortSignal.timeout(120_000) });
+    answer = await safeRequest(target, { method: String(ticket.method ?? "PUT").toUpperCase() === "POST" ? "POST" : "PUT", headers, body: bytes, maxBytes: MB, timeoutMs: 120_000, loopback: local });
   } catch {
     throw new TregUnreachable("wavespeed upload network error");
   }
-  if (!res.ok) throw new TregUnreachable(`wavespeed upload put ${res.status}`, res.status);
+  if (answer.status < 200 || answer.status >= 300) throw new TregUnreachable(`wavespeed upload put ${answer.status}`, answer.status);
   return download;
 }
 
@@ -219,24 +224,24 @@ export async function wavespeedPoll(callId: string, userId: string): Promise<Tre
 async function download(link: string): Promise<Buffer> {
   let url = new URL(link);
   for (let hop = 0; hop < 4; hop++) {
-    if (!(testing() && loopback(url))) {
+    const local = testing() && loopback(url);
+    if (!local) {
       if (url.protocol !== "https:") throw new TregUnreachable("refused result address");
       await assertPublic(url);
     }
-    let res: Response;
+    let answer;
     try {
-      res = await fetch(url, { redirect: "manual", signal: AbortSignal.timeout(300_000) });
+      answer = await safeRequest(url, { maxBytes: 400 * MB, timeoutMs: 300_000, loopback: local });
     } catch {
       throw new TregUnreachable("wavespeed download network error");
     }
-    if (res.status >= 300 && res.status < 400) {
-      const next = res.headers.get("location");
-      if (!next) break;
-      url = new URL(next, url);
+    if (answer.status >= 300 && answer.status < 400) {
+      if (!answer.location) break;
+      url = new URL(answer.location, url);
       continue;
     }
-    if (!res.ok) throw new TregUnreachable(`wavespeed download ${res.status}`, res.status);
-    return readCapped(res, 400 * MB);
+    if (answer.status < 200 || answer.status >= 300) throw new TregUnreachable(`wavespeed download ${answer.status}`, answer.status);
+    return answer.body;
   }
   throw new TregUnreachable("wavespeed download redirected too often");
 }

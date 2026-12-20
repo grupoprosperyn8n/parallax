@@ -2,6 +2,8 @@ import "server-only";
 
 import { assertPublic, readCapped, TregUnreachable, type TregReply, type TregTask } from "../treg";
 import { remember, scrub } from "../scrub";
+import { safeRequest } from "../safe-http";
+import { testBase } from "../test-base";
 import { OMNI_MODEL, VEO_RETIRED_NOTE, isOmniEndpoint, isWaveSpeedEndpoint } from "@/registry";
 import { keyOf } from "../providers/keys";
 const googleKeyOf = (userId: string) => keyOf(userId, "google");
@@ -32,8 +34,8 @@ const MB = 1_000_000;
 export class GoogleRefused extends Error {}
 
 function overrideBase(): string | null {
-  const raw = (process.env.PARALLAX_GOOGLE_BASE_URL ?? "").trim();
-  if (!raw || process.env.PARALLAX_ALLOW_TEST_GOOGLE !== "1") return null;
+  const raw = testBase("PARALLAX_GOOGLE_BASE_URL");
+  if (!raw) return null;
   let url: URL;
   try {
     url = new URL(raw);
@@ -77,7 +79,8 @@ async function call(key: string, method: "GET" | "POST", path: string, opts: { b
   const raw = await readCapped(res, opts.maxBytes);
   let json: unknown;
   try {
-    json = raw.length ? JSON.parse(raw.toString("utf8")) : undefined;
+    // Whatever Google says, the key in use never survives in it.
+    json = raw.length ? JSON.parse(scrub(raw.toString("utf8"), [key])) : undefined;
   } catch {
     json = undefined;
   }
@@ -99,7 +102,7 @@ export function failureFrom(status: number, json: unknown): Failure {
   const text = scrub(`${String(err.status ?? "")} ${String(err.message ?? "")} ${JSON.stringify(err.details ?? "")}`);
   const invalid = /API_KEY_INVALID|API key not valid|API key expired|key not found/i.test(text);
   const billing = /billing|free tier|FAILED_PRECONDITION|prepayment|credits are depleted/i.test(text);
-  if (invalid) return { code: "google_invalid_key", message: "Google no reconoce tu clave. Revisala o pegá una nueva en Configuración › Clave de Google.", retry: false };
+  if (invalid) return { code: "google_invalid_key", message: "Google no reconoce tu clave. Revisala o pegá una nueva en Configuración › Claves de IA.", retry: false };
   if (status === 429 && !billing) {
     return { code: "google_quota", message: "Google dice que llegaste al límite de cuota de tu clave, o que tu proyecto no tiene facturación activa para este modelo. Revisá tu cuota y tu facturación en Google AI Studio.", retry: false };
   }
@@ -111,8 +114,10 @@ export function failureFrom(status: number, json: unknown): Failure {
   }
   if (status === 404) return { code: "google_model_unavailable", message: "Este modelo no está disponible para tu clave de Google.", retry: false };
   if (status === 400) return { code: "google_bad_request", message: "Google rechazó este pedido. Probá con otros ajustes.", retry: false };
-  if (status === 408 || status === 500 || status === 503 || status === 504) {
-    return { code: "google_unavailable", message: "Google no responde ahora. Probá de nuevo en un rato.", retry: true };
+  // Only a 503 proves nothing ran. Any other server-side error may have run, and may have been charged.
+  if (status === 503) return { code: "google_unavailable", message: "Google no responde ahora. Probá de nuevo en un rato.", retry: true };
+  if (status === 408 || status === 500 || status === 502 || status === 504) {
+    return { code: "google_unknown_outcome", message: "Google respondió con un error y no sabemos si llegó a hacer la generación. No se reintentó para no cobrarte dos veces: revisá tu cuenta de Google antes de probar de nuevo.", retry: false };
   }
   return { code: "google_error", message: "Google no pudo completar esta generación. Probá de nuevo.", retry: false };
 }
@@ -138,6 +143,12 @@ export function usesOwnKey(userId: string, endpointId: string): boolean {
   return isGoogleEndpoint(endpointId) && googleKeyOf(userId).state !== "none";
 }
 
+/** The provider whose own key pays for this job, or null when it goes through the gateway. */
+export function ownKeyProvider(userId: string, endpointId: string): "google" | "wavespeed" | null {
+  if (isWaveSpeedEndpoint(endpointId)) return "wavespeed";
+  return usesOwnKey(userId, endpointId) ? "google" : null;
+}
+
 /** Runs of a provider that cannot be replayed: sending twice could start, and charge, twice. */
 export const neverReplay = (userId: string, endpointId: string) => usesOwnKey(userId, endpointId) || isWaveSpeedEndpoint(endpointId);
 
@@ -153,7 +164,7 @@ export async function googleCall(endpointId: string, userId: string, opts: { bod
   const held = googleKeyOf(userId);
   if (held.state === "none") return null;
   if (held.state === "unreadable") {
-    return refused("google_key_unreadable", "No pudimos abrir tu clave de Google guardada. Volvé a pegarla en Configuración › Clave de Google.");
+    return refused("google_key_unreadable", "No pudimos abrir tu clave de Google guardada. Volvé a pegarla en Configuración › Claves de IA.");
   }
   if (VEO_RETIRED.has(endpointId)) return refused("google_model_retired", VEO_RETIRED_NOTE);
   try {
@@ -188,10 +199,24 @@ function withInlineData(body: unknown): unknown {
   return walk(body);
 }
 
+/** Pictures go to Google inside the request. Keep the total small enough to send safely. */
+const MAX_INLINE_BYTES = 18 * MB;
+const TOO_BIG = "Las imágenes de referencia suman más de 18 MB, que es lo máximo que mandamos con tu clave de Google. Usá imágenes más livianas.";
+
+function inlineBytes(v: unknown): number {
+  if (Array.isArray(v)) return v.reduce((n: number, x) => n + inlineBytes(x), 0);
+  if (!v || typeof v !== "object") return 0;
+  const o = v as Record<string, unknown>;
+  const own = typeof asObject(o.inlineData).data === "string" ? Math.floor((String(asObject(o.inlineData).data).length * 3) / 4) : 0;
+  return own + Object.values(o).reduce((n: number, x) => n + inlineBytes(x), 0);
+}
+
 async function image(key: string, opts: { body?: unknown; query?: Record<string, string | number | boolean | undefined> }): Promise<TregReply> {
   const model = String(opts.query?.model ?? "");
   if (!/^[a-z0-9][a-z0-9._-]{1,80}$/.test(model)) return refused("google_bad_request", "Este modelo no está disponible para tu clave de Google.");
-  const a = await call(key, "POST", `/v1beta/models/${model}:generateContent`, { body: withInlineData(opts.body), timeoutMs: 180_000, maxBytes: 64 * MB });
+  const body = withInlineData(opts.body);
+  if (inlineBytes(body) > MAX_INLINE_BYTES) return refused("google_too_big", TOO_BIG);
+  const a = await call(key, "POST", `/v1beta/models/${model}:generateContent`, { body, timeoutMs: 180_000, maxBytes: 64 * MB });
   if (a.status < 200 || a.status >= 300) return failed(a.status, failureFrom(a.status, a.json));
   return replyOf({ status: a.status, ok: true, json: a.json });
 }
@@ -233,6 +258,7 @@ async function video(key: string, rawBody: unknown): Promise<TregReply> {
     const data = String(asObject(first.image_url).url ?? "");
     const mime = /^https?:/i.test(data) ? null : sniffImage(data);
     if (!mime) return refused("google_unsupported_control", "El fotograma inicial tiene que ser una imagen PNG, JPG o WebP de tu biblioteca.");
+    if (Math.floor((data.length * 3) / 4) > MAX_INLINE_BYTES) return refused("google_too_big", TOO_BIG);
     input = [{ type: "image", data, mime_type: mime }, { type: "text", text: prompt }];
   }
 
@@ -270,9 +296,9 @@ export async function googlePoll(callId: string, userId: string): Promise<TregTa
   const a = await call(held.key, "GET", `/v1beta/files/${id}`, { timeoutMs: 30_000, maxBytes: 2 * MB });
   if (a.status === 404) throw new TregUnreachable("google file not found", 404);
   if (a.status < 200 || a.status >= 300) {
-    const f = failureFrom(a.status, a.json);
-    if (f.retry || a.status === 429) throw new TregUnreachable(`google file ${a.status}`, a.status);
-    return taskOf(callId, { state: "failed", error: f.message });
+    // Asking again how a video is doing is always safe, so server-side trouble just waits.
+    if (a.status === 408 || a.status === 429 || a.status >= 500) throw new TregUnreachable(`google file ${a.status}`, a.status);
+    return taskOf(callId, { state: "failed", error: failureFrom(a.status, a.json).message });
   }
   const state = String(asObject(a.json).state ?? "").toUpperCase();
   if (state === "FAILED") return taskOf(callId, { state: "failed", error: "Google no pudo terminar este video. Probá de nuevo." });
@@ -292,20 +318,25 @@ async function downloadFile(key: string, id: string): Promise<Buffer> {
       if (url.protocol !== "https:") throw new TregUnreachable("refused download address");
       await assertPublic(url);
     }
-    let res: Response;
+    let answer: { status: number; location: string | null; body: Buffer };
     try {
-      res = await fetch(url, { headers: own ? { "x-goog-api-key": key } : {}, redirect: "manual", signal: AbortSignal.timeout(300_000) });
+      if (own) {
+        const res = await fetch(url, { headers: { "x-goog-api-key": key }, redirect: "manual", signal: AbortSignal.timeout(300_000) });
+        answer = { status: res.status, location: res.headers.get("location"), body: res.status >= 200 && res.status < 300 ? await readCapped(res, 400 * MB) : Buffer.alloc(0) };
+      } else {
+        // Another host: no key, and the socket refuses private addresses at connect time.
+        answer = await safeRequest(url, { maxBytes: 400 * MB, timeoutMs: 300_000, loopback: testing() && loopback(url) });
+      }
     } catch {
       throw new TregUnreachable("google download network error");
     }
-    if (res.status >= 300 && res.status < 400) {
-      const next = res.headers.get("location");
-      if (!next) break;
-      url = new URL(next, url);
+    if (answer.status >= 300 && answer.status < 400) {
+      if (!answer.location) break;
+      url = new URL(answer.location, url);
       continue;
     }
-    if (!res.ok) throw new TregUnreachable(`google download ${res.status}`, res.status);
-    return readCapped(res, 400 * MB);
+    if (answer.status < 200 || answer.status >= 300) throw new TregUnreachable(`google download ${answer.status}`, answer.status);
+    return answer.body;
   }
   throw new TregUnreachable("google download redirected too often");
 }

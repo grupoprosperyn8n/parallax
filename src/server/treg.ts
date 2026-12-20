@@ -5,6 +5,8 @@ import net from "node:net";
 import { catalogEndpoint } from "@/registry/quote";
 import { googleCall, googlePoll } from "./google/api";
 import { wavespeedCall, wavespeedPoll } from "./wavespeed/api";
+import { isPrivateAddress } from "./developer/netguard";
+import { safeRequest } from "./safe-http";
 import { scrub } from "./scrub";
 
 /**
@@ -389,14 +391,7 @@ function firstUrl(v: unknown, depth = 0): string | null {
   return null;
 }
 
-function privateAddress(ip: string): boolean {
-  if (net.isIPv4(ip)) {
-    const [a, b] = ip.split(".").map(Number);
-    return a === 0 || a === 10 || a === 127 || (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 100 && b >= 64 && b <= 127) || a >= 224;
-  }
-  const v6 = ip.toLowerCase();
-  return v6 === "::1" || v6 === "::" || v6.startsWith("fc") || v6.startsWith("fd") || v6.startsWith("fe80") || v6.startsWith("::ffff:");
-}
+const privateAddress = isPrivateAddress;
 
 /** Result URLs come from providers. Only fetch public web hosts, whatever they say. */
 export async function assertPublic(url: URL) {
@@ -433,19 +428,20 @@ async function follow(start: URL, maxBytes: number, timeoutMs: number): Promise<
   let url = start;
   for (let hop = 0; hop < 4; hop++) {
     await assertPublic(url);
-    const res = await send(url.toString(), { redirect: "manual" }, timeoutMs);
-    if (res.status >= 300 && res.status < 400) {
-      const next = res.headers.get("location");
-      if (!next) break;
-      url = new URL(next, url);
+    let answer;
+    try {
+      // The socket's own lookup refuses private answers, so the address checked is the address used.
+      answer = await safeRequest(url, { maxBytes, timeoutMs });
+    } catch (err) {
+      throw new TregUnreachable(err instanceof Error && err.message === "El resultado es demasiado grande." ? err.message : "network error");
+    }
+    if (answer.status >= 300 && answer.status < 400) {
+      if (!answer.location) break;
+      url = new URL(answer.location, url);
       continue;
     }
-    if (!res.ok) throw new TregUnreachable(`result download ${res.status}`, res.status);
-    try {
-      return await readCapped(res, maxBytes);
-    } catch (err) {
-      throw err instanceof TregUnreachable ? err : new TregUnreachable("network error");
-    }
+    if (answer.status < 200 || answer.status >= 300) throw new TregUnreachable(`result download ${answer.status}`, answer.status);
+    return answer.body;
   }
   throw new TregUnreachable("result download redirected too often");
 }
