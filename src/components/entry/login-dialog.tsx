@@ -48,7 +48,7 @@ function LoginWindow({ initial, next, onClose }: { initial: LoginMode; next?: st
       className={cn(
         "fixed top-1/2 left-1/2 z-50 flex max-h-[calc(100dvh-32px)] w-[min(464px,calc(100vw-32px))] -translate-x-1/2 -translate-y-1/2 animate-fade-in flex-col overflow-y-auto rounded-4xl bg-surface-glass text-text-primary outline-none backdrop-blur-[40px] scroll-quiet",
         // Without the switch to "create account" the window is shorter, so no empty band is left.
-        signupOpen ? "desktop:h-[676px] sm:min-h-[676px]" : "desktop:h-[500px] sm:min-h-[500px]",
+        signupOpen ? "desktop:h-[676px] sm:min-h-[676px]" : "desktop:h-[460px] sm:min-h-[460px]",
       )}
     >
       <D.Title className="sr-only">{loginCopy[mode].title}</D.Title>

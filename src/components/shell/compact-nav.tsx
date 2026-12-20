@@ -64,6 +64,7 @@ function LanguageButton() {
 
 /** Login and Get started open the sign-in window over the page, so nobody loses their place. */
 function VisitorCluster({ active }: { active?: NavId }) {
+  const { signupOpen } = useSession();
   const [open, setOpen] = useState(false);
   const [mode, setMode] = useState<"login" | "join">("login");
   const ask = (next: "login" | "join") => {
@@ -78,13 +79,15 @@ function VisitorCluster({ active }: { active?: NavId }) {
       </div>
       <div className="flex items-center gap-1">
         <Button variant="tint" size="xs" onClick={() => ask("login")}>
-          Ingresar
+          {signupOpen ? "Ingresar" : "Iniciar sesión"}
         </Button>
-        <span className="hidden sm:inline-flex">
-          <Button variant="lime" size="xs" onClick={() => ask("join")}>
-            Comenzar
-          </Button>
-        </span>
+        {signupOpen ? (
+          <span className="hidden sm:inline-flex">
+            <Button variant="lime" size="xs" onClick={() => ask("join")}>
+              Comenzar
+            </Button>
+          </span>
+        ) : null}
         <MobileMenu active={active} onAsk={ask} size={24} />
       </div>
       <LoginDialog open={open} onOpenChange={setOpen} mode={mode} />
