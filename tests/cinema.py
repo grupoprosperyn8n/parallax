@@ -300,10 +300,17 @@ quote = out.get("quote", {})
 check("batch: quote lists missing stills", s == 200 and quote["count"] == 7 and quote["total"] == sum(x["millicredits"] for x in quote["shots"]), f"{s} {quote.get('count')}")
 s, out = call("POST", f"/api/cinema/projects/{pid}/batch", {"modelId": "flux-schnell", "expectedTotal": 1})
 check("batch: price change refused", s == 409 and err(out) == "price_changed", f"{s} {err(out)}")
+# Fill 10 of the 16 site-wide slots so the 17th job (and the batch's last still) has to wait its turn.
+filler = []
+for n, amount in enumerate((4, 4, 2)):
+    s, out = call("POST", "/api/jobs", {"modelId": "nano-banana-2-lite", "prompt": f"batch filler {n}", "count": amount})
+    filler += out.get("jobs", [])
+check("batch: 10 other jobs fill the slots before the batch", len(filler) == 10, str(len(filler)))
 s, out = call("POST", f"/api/cinema/projects/{pid}/batch", {"modelId": "flux-schnell", "expectedTotal": quote["total"]})
 batch = out.get("batch", {})
-check("batch: started, rest waits for slots",
-      s == 200 and batch["counts"]["total"] == 7, f"{s} {batch.get('counts')}")
+check("batch: started, the rest waits for slots",
+      s == 200 and batch["counts"]["total"] == 7 and batch["counts"]["waiting"] >= 1 and batch["counts"]["submitted"] <= 6,
+      f"{s} {batch.get('counts')}")
 s, out = call("POST", f"/api/cinema/projects/{pid}/batch", {"modelId": "flux-schnell"})
 check("batch: second run refused while running", s == 409, f"{s} {err(out)}")
 most_active = 0
