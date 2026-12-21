@@ -119,3 +119,29 @@ y `b6e2391` (precio en dólares; su tope diario de US$ 3 se quitó después), si
   (30 imágenes, 6 videos), que Diego todavía no decidió. La columna `daily_usd` queda sin uso en la base.
 - Prueba: en `tests/wavespeed_key.py` el bloque «cap» pasó a «no dollar cap»: seis videos de US$ 0,50 pasan, el
   séptimo se rechaza por cantidad (no por dólares) y una generación que lleva el día a más de US$ 3 se acepta.
+
+### Voz, labios y sonido de ElevenLabs y Sync sobre clave propia de WaveSpeed (20/12/2026)
+
+Ruta: un solo escritor, delegado (más de 2 archivos no triviales). TDD: sin modo fijado; pruebas del archivo existente.
+
+- [x] TTS: `wavespeed-elevenlabs-v3-timing` («ElevenLabs v3 · voz con tiempos (WaveSpeed)», guion hasta 5.000
+      con `[pause]`/`[short pause]`/`[long pause]`), `wavespeed-elevenlabs-v4` y `wavespeed-elevenlabs-v4-turbo`
+      (hasta 10.000, similitud 0-1). Voz: menú con Alicia, Aria, Callum, Charlotte, Adam, Bella, más un campo
+      «ID de voz de ElevenLabs» que, si se completa, manda en `voice_id`. Estabilidad 0-1 (0,5).
+- [x] Labios: `wavespeed-sync-react-1` (video + audio, emoción, `lips|face|head`), `wavespeed-sync-lipsync-3`,
+      `wavespeed-sync-lipsync-3-avatar` (retrato + audio), `wavespeed-kling-lipsync` (video + audio).
+- [x] Sonido: `wavespeed-elevenlabs-music` (5-300 s, instrumental) y `wavespeed-elevenlabs-sound-effects-v3`
+      (0,5-30 s, loop, fidelidad al texto) para el golpe de impacto.
+- [x] Precios (tablas de cada `/llms.txt`, 20/12/2026, mismo mecanismo `wavespeedPrices`): v3 US$ 0,20, v4 0,08 y
+      turbo 0,04 por 1.000 caracteres; react-1 0,167/s de audio (tope 15 s); lipsync-3 0,135/s (tope 600 s) y
+      avatar 0,135/s (tope 300 s); Kling 0,03/s (3 s mínimo); música 0,10/s; efectos 0,002/s redondeado hacia
+      arriba. Los de labios cobran por el AUDIO: `own-price.ts` ahora mira primero las ranuras de audio.
+- [x] Tiempos: `wavespeedPoll` aparta de los archivos lo que WaveSpeed manda aparte (campos `*timestamp*`/`*timing*`/
+      `*alignment*` de `data`, salidas en objeto o texto JSON, archivo `.json`), el worker lo guarda en `jobs.meta`
+      (`timestamps` tal cual, `words` = palabra, inicio, fin en segundos si trae alineación de caracteres de
+      ElevenLabs) y la API pública lo devuelve como `timings` en la generación (y en el webhook).
+- Sin confirmar offline: el nombre y la forma exacta del campo de tiempos (la página de WaveSpeed dice que hay
+  marcas por carácter pero no describe el campo). Se tomó la forma de ElevenLabs y se guarda lo recibido sin
+  tocar. Verificar con una sola llamada real barata antes de publicar. Tampoco hay lista completa de voces
+  preestablecidas: sólo las seis nombradas. v4 dice «redondeado hacia arriba» sin decir a qué; se estimó prorrateado.
+- Sin `ownDefault` en estos modelos: los valores por defecto de cada sección no cambian.

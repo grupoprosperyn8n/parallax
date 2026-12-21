@@ -105,6 +105,7 @@ const SCHEMAS: Record<string, Schema> = {
       createdAt: t("integer"),
       startedAt: nullable("integer"),
       finishedAt: nullable("integer"),
+      timings: t("object", "Solo en voces que devuelven tiempos: { timestamps (lo que mandó el proveedor), words: [{ word, start, end }] en segundos }."),
       files: t("array", undefined, { items: { $ref: "#/components/schemas/File" } }),
       cursor: t("integer"),
     },

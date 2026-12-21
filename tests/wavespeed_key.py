@@ -134,7 +134,11 @@ class WaveSpeed(Base):
             if held or n < 2:
                 return self.reply(200, {"code": 200, "message": "success", "data": {"id": pid, "status": "processing", "outputs": []}})
             ext = "mp4" if kind.get("video") else "wav" if kind.get("audio") else "png"
-            return self.reply(200, {"code": 200, "message": "success", "data": {"id": pid, "status": "completed", "outputs": [f"http://127.0.0.1:{FILES_PORT}/out/{pid}.{ext}"]}})
+            done = {"id": pid, "status": "completed", "outputs": [f"http://127.0.0.1:{FILES_PORT}/out/{pid}.{ext}"]}
+            if kind.get("timing"):
+                # Character-level alignment in ElevenLabs' own shape, next to the audio.
+                done["timestamps"] = {"alignment": {"characters": list("Hola mundo"), "character_start_times_seconds": [i * 0.1 for i in range(10)], "character_end_times_seconds": [(i + 1) * 0.1 for i in range(10)]}}
+            return self.reply(200, {"code": 200, "message": "success", "data": done})
         self.reply(404, {"code": 404, "message": "nope"})
 
     def do_POST(self):
@@ -163,7 +167,7 @@ class WaveSpeed(Base):
             with lock:
                 WS["n"] += 1
                 pid = f"pred_{WS['n']}"
-                WS["kinds"][pid] = {"video": "video" in self.path or "infinitetalk" in self.path, "audio": "speech" in self.path or "music" in self.path, "mod": "[mod]" in text}
+                WS["kinds"][pid] = {"video": "video" in self.path or "infinitetalk" in self.path or "/sync/" in self.path, "audio": "speech" in self.path or "music" in self.path or "elevenlabs" in self.path, "timing": "eleven-v3/timing" in self.path, "mod": "[mod]" in text}
             return self.reply(200, {"code": 200, "message": "success", "data": {"id": pid, "model": self.path[8:], "status": "created", "urls": {"get": f"/api/v3/predictions/{pid}/result"}}})
         self.reply(404, {"code": 404, "message": "nope"})
 
@@ -535,11 +539,14 @@ dbw.close()
 NEW_VIDEO = ["wavespeed-gemini-omni-flash", "wavespeed-kling-4", "wavespeed-seedance-2.6", "wavespeed-vidu-q4-reference", "wavespeed-ltx-2.5", "wavespeed-infinitetalk", "wavespeed-video-upscaler", "wavespeed-video-upscaler-pro"]
 NEW_IMAGE = ["wavespeed-nano-banana-pro", "wavespeed-gpt-image-2", "wavespeed-flux-3-klein", "wavespeed-image-upscaler", "wavespeed-background-remover"]
 NEW_AUDIO = ["wavespeed-minimax-speech-2.6", "wavespeed-minimax-music-2.5"]
+VOICE_AUDIO = ["wavespeed-elevenlabs-v3-timing", "wavespeed-elevenlabs-v4", "wavespeed-elevenlabs-v4-turbo", "wavespeed-elevenlabs-music", "wavespeed-elevenlabs-sound-effects-v3"]
+VOICE_VIDEO = ["wavespeed-sync-react-1", "wavespeed-sync-lipsync-3", "wavespeed-sync-lipsync-3-avatar", "wavespeed-kling-lipsync"]
 s, out, raw = shop.call("GET", "/api/v1/models", headers=H)
 by = {m["id"]: m for m in out.get("models", [])}
 s, out, raw = shop.call("GET", "/api/v1/models", headers=HF)
 byf = {m["id"]: m for m in out.get("models", [])}
 check("new models: all listed, available with the key and named with WaveSpeed", all(i in by and by[i]["status"] == "available" and "WaveSpeed" in by[i]["name"] for i in NEW_VIDEO + NEW_IMAGE + NEW_AUDIO), str([i for i in NEW_VIDEO + NEW_IMAGE + NEW_AUDIO if i not in by]))
+check("voice models: listed, available with the key, named with WaveSpeed, offline without it", all(i in by and by[i]["status"] == "available" and "WaveSpeed" in by[i]["name"] and byf[i]["status"] == "offline" for i in VOICE_AUDIO + VOICE_VIDEO), str([i for i in VOICE_AUDIO + VOICE_VIDEO if i not in by]))
 check("new models: offline, with a pointer to settings, without the key", all(byf[i]["status"] == "offline" and "Configuración" in (byf[i]["statusNote"] or "") for i in NEW_VIDEO + NEW_IMAGE + NEW_AUDIO))
 
 
@@ -689,6 +696,78 @@ check("speech: Spanish, voice, mp3, text as given", job.get("status") == "succee
 check("speech: the result is saved as audio", job.get("assets") and job["assets"][0]["kind"] == "audio", str(job.get("assets"))[:200])
 s, job, path, b = run_job("wavespeed-minimax-music-2.5", "una letra de prueba para la canción\nsegundo verso de la canción", {"style": "folk acústico"})
 check("music: lyrics and style sent, saved as audio", job.get("status") == "succeeded" and path == "/api/v3/minimax/music-2.5" and b.get("lyrics", "").startswith("una letra") and b.get("prompt") == "folk acústico" and job["assets"][0]["kind"] == "audio", f"{path} {b} {job.get('error')}")
+
+# ------------------------------------------------------------------ ElevenLabs voices, lip-sync and sound
+m, c = controls_of("wavespeed-elevenlabs-v3-timing")
+check("v3 timing: voice menu with the preset names, a box for any ElevenLabs id, stability 0 to 1 at 0.5, no similarity", opts(c["voice"])[:3] == ["Alicia", "Aria", "Callum"] and c["voice_id"]["type"] == "text" and (c["stability"]["min"], c["stability"]["max"], c["stability"]["default"]) == (0, 1, 0.5) and "similarity" not in c and "voz con tiempos" in m["name"] and m["prompt"]["maxLength"] == 5000, str(m["name"]))
+m, c = controls_of("wavespeed-elevenlabs-v4-turbo")
+check("v4 turbo: similarity 0 to 1 at 0.75, script up to 10,000 characters", c["similarity"]["default"] == 0.75 and m["prompt"]["maxLength"] == 10000)
+m, c = controls_of("wavespeed-sync-react-1")
+slots = {x["id"]: x for x in m["slots"]}
+check("react-1: video and voice slots, six emotions, lips/face/head", slots["video"]["accept"] == ["video"] and slots["voice"]["accept"] == ["audio"] and opts(c["emotion"]) == ["neutral", "happy", "sad", "angry", "disgusted", "surprised"] and opts(c["model_mode"]) == ["lips", "face", "head"] and c["model_mode"]["default"] == "face")
+m, c = controls_of("wavespeed-sync-lipsync-3-avatar")
+check("lipsync-3 avatar: a still portrait and a voice", {x["id"]: x["accept"] for x in m["slots"]} == {"portrait": ["image"], "voice": ["audio"]})
+m, c = controls_of("wavespeed-elevenlabs-music")
+check("elevenlabs music: duration 5 to 300 s and an instrumental toggle on", (c["duration"]["min"], c["duration"]["max"]) == (5, 300) and c["instrumental"]["default"] is True)
+m, c = controls_of("wavespeed-elevenlabs-sound-effects-v3")
+check("sound effects v3: duration 0.5 to 30 s, loop off", (c["duration"]["min"], c["duration"]["max"]) == (0.5, 30) and c["loop"]["default"] is False)
+
+for model, values, prompt, want in [
+    ("wavespeed-elevenlabs-v3-timing", {}, "a" * 1000, 0.2),
+    ("wavespeed-elevenlabs-v4", {}, "a" * 1000, 0.08),
+    ("wavespeed-elevenlabs-v4-turbo", {}, "a" * 1000, 0.04),
+    ("wavespeed-elevenlabs-music", {"duration": 30}, "p", 3.0),
+    ("wavespeed-elevenlabs-sound-effects-v3", {"duration": 10}, "p", 0.02),
+    ("wavespeed-elevenlabs-sound-effects-v3", {"duration": 1.5}, "p", 0.004),
+]:
+    s, out, raw = shop.call("POST", "/api/v1/quote", {"modelId": model, "prompt": prompt, "values": values}, headers=H)
+    check(f"estimate: {model} {values or ''}", out.get("estimated_usd") == want, str(out.get("estimated_usd")))
+s, q = quote_usd("wavespeed-sync-lipsync-3", {}, inputs={"video": [vid_a], "voice": [voice]})
+check("estimate: lipsync-3 is US$ 0.135 a second of the AUDIO (3 s), not of the video", q.get("estimated_usd") == 0.405, str(q.get("estimated_usd")))
+s, q = quote_usd("wavespeed-sync-react-1", {}, inputs={"video": [vid_a], "voice": [voice]})
+check("estimate: react-1 is US$ 0.167 a second of audio (3 s)", q.get("estimated_usd") == 0.501, str(q.get("estimated_usd")))
+s, q = quote_usd("wavespeed-kling-lipsync", {}, inputs={"video": [vid_a], "voice": [voice]})
+check("estimate: kling lipsync is US$ 0.03 a second of audio, 3 s at least", q.get("estimated_usd") == 0.09, str(q.get("estimated_usd")))
+s, q = quote_usd("wavespeed-sync-lipsync-3-avatar", {}, inputs={"portrait": [img_a], "voice": [voice]})
+check("estimate: lipsync-3 avatar is US$ 0.135 a second of audio", q.get("estimated_usd") == 0.405, str(q.get("estimated_usd")))
+s, q = quote_usd("wavespeed-sync-lipsync-3", {}, inputs={"video": [vid_a]})
+check("estimate: lipsync-3 without the audio is null, never 0", s == 200 and "estimated_usd" in q and q["estimated_usd"] is None, str(q)[:200])
+
+s, job, path, b = run_job("wavespeed-elevenlabs-v3-timing", "Hola [pause] mundo", {"voice": "Aria", "stability": 0.3})
+check("v3 timing: endpoint, text with its pause tag, preset voice, stability", job.get("status") == "succeeded" and path == "/api/v3/elevenlabs/eleven-v3/timing" and b == {"text": "Hola [pause] mundo", "voice_id": "Aria", "stability": 0.3} and job["assets"][0]["kind"] == "audio", f"{path} {b} {job.get('error')}")
+s, job, path, b = run_job("wavespeed-elevenlabs-v3-timing", "Hola mundo", {"voice": "Aria", "voice_id": "  21m00Tcm4TlvDq8ikWAM "})
+check("v3 timing: a voice id typed by the member replaces the menu", b.get("voice_id") == "21m00Tcm4TlvDq8ikWAM", str(b))
+meta = job.get("meta", {})
+check("v3 timing: the character timestamps reach the job as sent, and as words", meta.get("timestamps", {}).get("alignment", {}).get("characters") == list("Hola mundo") and [w["word"] for w in meta.get("words", [])] == ["Hola", "mundo"] and meta["words"][1]["start"] == 0.5 and abs(meta["words"][1]["end"] - 1.0) < 1e-9, str(meta)[:300])
+s, gen, raw = shop.call("POST", "/api/v1/generations", {"modelId": "wavespeed-elevenlabs-v3-timing", "prompt": "Hola mundo", "values": {}}, headers=H)
+gid = (gen.get("generations") or [{}])[0].get("id")
+final = {}
+end = time.time() + 60
+while gid and time.time() < end:
+    final = shop.call("GET", f"/api/v1/generations/{gid}", headers=H)[1].get("generation", {})
+    if final.get("status") in ("succeeded", "failed"):
+        break
+    time.sleep(0.5)
+tm = final.get("timings") or {}
+check("v3 timing: the public API returns timings {timestamps, words} next to the audio file", final.get("status") == "succeeded" and [w["word"] for w in tm.get("words", [])] == ["Hola", "mundo"] and tm.get("timestamps") and final["files"][0]["kind"] == "audio" and "apiKeyId" not in json.dumps(final), str(final)[:300])
+s, job, path, b = run_job("wavespeed-elevenlabs-v4", "[whispering] hola", {"voice": "Callum", "stability": 0.4, "similarity": 0.9})
+check("v4: text, voice, stability and similarity; no timings on a voice that has none", job.get("status") == "succeeded" and path == "/api/v3/elevenlabs/eleven-v4" and b == {"text": "[whispering] hola", "voice_id": "Callum", "stability": 0.4, "similarity": 0.9} and "words" not in job.get("meta", {}), f"{path} {b}")
+s, job, path, b = run_job("wavespeed-elevenlabs-v4-turbo", "hola", {})
+check("v4 turbo: its own endpoint and default voice", path == "/api/v3/elevenlabs/eleven-v4-turbo" and b.get("voice_id") == "Alicia" and b.get("similarity") == 0.75, f"{path} {b}")
+s, job, path, b = run_job("wavespeed-sync-react-1", "", {"emotion": "happy", "model_mode": "head"}, {"video": [vid_a], "voice": [voice]})
+check("react-1: video and audio uploaded, emotion and mode sent, result is a video", job.get("status") == "succeeded" and path == "/api/v3/sync/react-1" and b.get("video", "").startswith(host) and b.get("audio", "").startswith(host) and b.get("emotion") == "happy" and b.get("model_mode") == "head" and job["assets"][0]["kind"] == "video", f"{path} {b} {job.get('error')}")
+s, job, path, b = run_job("wavespeed-sync-lipsync-3", "", {}, {"video": [vid_a], "voice": [voice]})
+check("lipsync-3: only video and audio are sent", job.get("status") == "succeeded" and path == "/api/v3/sync/lipsync-3" and set(b) == {"video", "audio"}, f"{path} {b}")
+s, job, path, b = run_job("wavespeed-sync-lipsync-3-avatar", "", {}, {"portrait": [img_a], "voice": [voice]})
+check("lipsync-3 avatar: image and audio sent", job.get("status") == "succeeded" and path == "/api/v3/sync/lipsync-3/avatar" and set(b) == {"image", "audio"}, f"{path} {b}")
+s, job, path, b = run_job("wavespeed-kling-lipsync", "", {}, {"video": [vid_a], "voice": [voice]})
+check("kling lipsync: video and audio sent", job.get("status") == "succeeded" and path == "/api/v3/kwaivgi/kling-lipsync/audio-to-video" and set(b) == {"video", "audio"}, f"{path} {b}")
+s, job, path, b = run_job("wavespeed-sync-react-1", "", {}, {"video": [vid_a]})
+check("react-1: refused without the audio", s == 400, f"{s}")
+s, job, path, b = run_job("wavespeed-elevenlabs-music", "ambient pads", {"duration": 20})
+check("elevenlabs music: milliseconds, instrumental on, saved as audio", job.get("status") == "succeeded" and path == "/api/v3/elevenlabs/music" and b == {"prompt": "ambient pads", "music_length_ms": 20000, "force_instrumental": True} and job["assets"][0]["kind"] == "audio", f"{path} {b} {job.get('error')}")
+s, job, path, b = run_job("wavespeed-elevenlabs-sound-effects-v3", "a deep cinematic impact", {"duration": 2.5})
+check("sound effects v3: duration, loop and influence sent", job.get("status") == "succeeded" and path == "/api/v3/elevenlabs/sound-effects-v3" and b == {"prompt": "a deep cinematic impact", "duration": 2.5, "loop": False, "prompt_influence": 0.3}, f"{path} {b}")
 
 # an upscale whose price cannot be worked out is refused before anything is sent
 dbw = sqlite3.connect(f"{DATA}/parallax.db", timeout=5)

@@ -183,6 +183,8 @@ export function generationOut(j: Job) {
     createdAt: j.createdAt,
     startedAt: j.startedAt,
     finishedAt: j.finishedAt,
+    // Character timings of a voice that returns them (ElevenLabs v3 with timings): what the provider sent, and the same word by word.
+    ...(j.meta.timestamps !== undefined || j.meta.words !== undefined ? { timings: { timestamps: j.meta.timestamps ?? null, words: j.meta.words ?? [] } } : {}),
     files: j.assets.map((a) => ({
       id: a.id,
       kind: a.kind,

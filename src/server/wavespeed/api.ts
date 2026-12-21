@@ -226,9 +226,79 @@ export async function wavespeedPoll(callId: string, userId: string): Promise<Tre
     return taskOf(callId, { state: "failed", error: f.code === "wavespeed_error" && status === "timeout" ? "WaveSpeed tardó demasiado y cortó la generación." : f.message });
   }
   if (status !== "completed") return taskOf(callId, { state: "running", retry_after: 5 });
-  const outputs = Array.isArray(data.outputs) ? data.outputs.filter((o): o is string => typeof o === "string") : [];
-  if (outputs.length === 0) return taskOf(callId, { state: "failed", error: "WaveSpeed terminó, pero no devolvió ningún archivo." });
-  return taskOf(callId, { state: "succeeded", result: await download(outputs[0]) });
+  const listed = Array.isArray(data.outputs) ? data.outputs : [];
+  // A result is the media file. Anything else WaveSpeed sends with it (a JSON file, a structured output, a
+  // timestamps field) is kept apart, so a model that returns character timings hands them on with the audio.
+  const links = listed.filter((o): o is string => typeof o === "string" && /^https?:\/\//.test(o));
+  const sidecar = links.filter((l) => /\.json(?:$|[?#])/i.test(l));
+  const files = links.filter((l) => !sidecar.includes(l));
+  if (files.length === 0) return taskOf(callId, { state: "failed", error: "WaveSpeed terminó, pero no devolvió ningún archivo." });
+  const extras = await extrasOf(data, listed, sidecar);
+  return taskOf(callId, { state: "succeeded", result: await download(files[0]), ...(extras ? { extras } : {}) });
+}
+
+const TIMING_KEY = /timestamp|timing|alignment/i;
+const MAX_EXTRAS = 400_000;
+
+/**
+ * The timing data of a result, as `{ timestamps, words }`, or null when there is none. `timestamps` is what WaveSpeed
+ * sent, unchanged; `words` is the same read word by word when it has ElevenLabs' character alignment
+ * (`characters` with `character_start_times_seconds` and `character_end_times_seconds`).
+ */
+async function extrasOf(data: Record<string, unknown>, listed: unknown[], sidecar: string[]): Promise<Record<string, unknown> | null> {
+  const found: unknown[] = [];
+  for (const [k, v] of Object.entries(data)) if (TIMING_KEY.test(k) && v != null) found.push(v);
+  for (const o of listed) {
+    if (o && typeof o === "object") found.push(o);
+    else if (typeof o === "string" && !/^https?:\/\//.test(o) && /^\s*[[{]/.test(o)) {
+      try {
+        found.push(JSON.parse(o));
+      } catch {
+        /* plain text output, not timing data */
+      }
+    }
+  }
+  for (const link of sidecar.slice(0, 3)) {
+    try {
+      found.push(JSON.parse((await download(link)).toString("utf8")));
+    } catch {
+      /* a side file we cannot read does not fail the audio */
+    }
+  }
+  if (found.length === 0) return null;
+  const timestamps = found.length === 1 ? found[0] : found;
+  const out: Record<string, unknown> = {};
+  if (JSON.stringify(timestamps).length <= MAX_EXTRAS) out.timestamps = timestamps;
+  const words = wordsOf(found);
+  if (words.length) out.words = words;
+  return Object.keys(out).length ? out : null;
+}
+
+const numbers = (v: unknown): number[] | null => (Array.isArray(v) && v.every((n) => typeof n === "number" && Number.isFinite(n)) ? (v as number[]) : null);
+
+/** Finds an ElevenLabs alignment anywhere in the value and joins its characters into `{ word, start, end }`. */
+export function wordsOf(value: unknown, depth = 0): Array<{ word: string; start: number; end: number }> {
+  if (!value || typeof value !== "object" || depth > 6) return [];
+  if (Array.isArray(value)) return value.flatMap((v) => wordsOf(v, depth + 1));
+  const o = value as Record<string, unknown>;
+  const chars = Array.isArray(o.characters) && o.characters.every((c) => typeof c === "string") ? (o.characters as string[]) : null;
+  const starts = numbers(o.character_start_times_seconds ?? o.character_start_times);
+  const ends = numbers(o.character_end_times_seconds ?? o.character_end_times);
+  if (chars && starts && ends && starts.length === chars.length && ends.length === chars.length) {
+    const words: Array<{ word: string; start: number; end: number }> = [];
+    let cur: { word: string; start: number; end: number } | null = null;
+    chars.forEach((c, i) => {
+      if (/\s/.test(c)) {
+        cur = null;
+        return;
+      }
+      if (!cur) words.push((cur = { word: "", start: starts[i], end: ends[i] }));
+      cur.word += c;
+      cur.end = ends[i];
+    });
+    return words;
+  }
+  return Object.values(o).flatMap((v) => wordsOf(v, depth + 1));
 }
 
 /** Result files come from other hosts. No key goes along, only https (or a loopback address while testing), and only public addresses. */

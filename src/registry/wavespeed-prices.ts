@@ -35,6 +35,9 @@ const perInputSecond = (rates: Record<string, number>, fallbackRes: string, min 
 
 const flat = (usd: number): Estimate => () => usd;
 
+/** US$ per 1,000 characters of `text`, prorated on the exact length. */
+const perCharacter = (perThousand: number): Estimate => (b) => (typeof b.text === "string" ? round((Array.from(b.text).length / 1000) * perThousand) : null);
+
 /** A price per image by resolution, plus a charge for each input picture beyond `free` ones. */
 const perImage = (rates: Record<string, number>, fallbackRes: string, extra = 0, free = 0): Estimate => (b) => {
   const rate = rates[text(b.resolution) ?? fallbackRes];
@@ -112,6 +115,25 @@ export const wavespeedPrices: Record<string, Estimate> = {
   "wavespeed.minimax-speech-2-6": (b) => (typeof b.text === "string" ? round((Array.from(b.text).length / 1000) * 0.06) : null),
   // https://wavespeed.ai/models/minimax/music-2.5  (2026-12-20): US$ 0.15 per song.
   "wavespeed.minimax-music-2-5": flat(0.15),
+
+  // https://wavespeed.ai/models/elevenlabs/eleven-v3/timing  (2026-12-20): US$ 0.20 per 1,000 characters, prorated, no minimum.
+  "wavespeed.elevenlabs-v3-timing": perCharacter(0.2),
+  // https://wavespeed.ai/models/elevenlabs/eleven-v4  (2026-12-20): US$ 0.08 per 1,000 characters, prorated.
+  "wavespeed.elevenlabs-v4": perCharacter(0.08),
+  // https://wavespeed.ai/models/elevenlabs/eleven-v4-turbo  (2026-12-20): US$ 0.04 per 1,000 characters, prorated.
+  "wavespeed.elevenlabs-v4-turbo": perCharacter(0.04),
+  // https://wavespeed.ai/models/sync/react-1  (2026-12-20): US$ 0.167 per second of audio, billed up to 15 s.
+  "wavespeed.sync-react-1": perInputSecond({ audio: 0.167 }, "audio", 1, 15),
+  // https://wavespeed.ai/models/sync/lipsync-3  (2026-12-20): US$ 0.135 per second of audio, up to 600 s.
+  "wavespeed.sync-lipsync-3": perInputSecond({ audio: 0.135 }, "audio", 1, 600),
+  // https://wavespeed.ai/models/sync/lipsync-3/avatar  (2026-12-20): US$ 0.135 per second of audio, up to 300 s.
+  "wavespeed.sync-lipsync-3-avatar": perInputSecond({ audio: 0.135 }, "audio", 1, 300),
+  // https://wavespeed.ai/models/kwaivgi/kling-lipsync/audio-to-video  (2026-12-20): US$ 0.03 per second of audio, 3 s minimum, 600 s at most.
+  "wavespeed.kling-lipsync-audio-to-video": perInputSecond({ audio: 0.03 }, "audio", 3, 600),
+  // https://wavespeed.ai/models/elevenlabs/music  (2026-12-20): US$ 0.10 per second asked for, prorated.
+  "wavespeed.elevenlabs-music": (b) => (typeof b.music_length_ms === "number" && b.music_length_ms > 0 ? round((b.music_length_ms / 1000) * 0.1) : null),
+  // https://wavespeed.ai/models/elevenlabs/sound-effects-v3  (2026-12-20): US$ 0.002 per second, rounded up to a whole second.
+  "wavespeed.elevenlabs-sound-effects-v3": (b) => (typeof b.duration === "number" && b.duration > 0 ? round(0.002 * Math.max(1, Math.ceil(b.duration))) : null),
 };
 
 /** The input length a request depends on: the first video or audio file given, in seconds. */

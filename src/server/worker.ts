@@ -298,6 +298,11 @@ async function poll(job: JobRow) {
     await sleep(3000);
     files = await mediaFromTask(job.endpoint, task, output, job.expect_count);
   }
+  if (task.extras) {
+    // What the provider sent along with the files (the timings of a voice) goes to the job, where the API shows it as `meta`.
+    const meta = { ...parseJson<Record<string, unknown>>(job.meta, {}), ...task.extras };
+    run("UPDATE jobs SET meta = ? WHERE id = ? AND status = 'running'", JSON.stringify(meta), job.id);
+  }
   await finish(job, files);
 }
 

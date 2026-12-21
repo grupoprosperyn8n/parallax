@@ -309,6 +309,8 @@ export interface TregTask {
   /** Seconds until the next poll is worth making. */
   retry_after: number | null;
   error: unknown;
+  /** Extra data a provider returned with the files (character timings of a voice). Stored in the job's `meta`. */
+  extras?: Record<string, unknown>;
 }
 
 /** Reads the status of an asynchronous call. Polling is free. */

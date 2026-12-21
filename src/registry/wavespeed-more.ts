@@ -22,8 +22,9 @@ import { aspect, compact, duration, opt, resolution, select, slider, text, toggl
 import type { CatalogEndpoint } from "./quote";
 import type { BuildContext, ModelDef } from "./types";
 import { FRAMES, NEEDS_KEY, VIDEO_PROMPT, endpoint, res, withAuto } from "./wavespeed-kit";
+import { voiceEndpoints, voiceMusicModels, voiceSpeechModels, voiceVideoModels } from "./wavespeed-voice";
 
-export const moreEndpoints: Record<string, CatalogEndpoint> = Object.fromEntries([
+export const moreEndpoints: Record<string, CatalogEndpoint> = { ...voiceEndpoints, ...Object.fromEntries([
   endpoint("wavespeed.gemini-omni-flash.text-to-video", "WaveSpeed: Gemini Omni Flash text to video", "/api/v3/google/gemini-omni-1.2-flash/text-to-video"),
   endpoint("wavespeed.gemini-omni-flash.image-to-video", "WaveSpeed: Gemini Omni Flash image to video", "/api/v3/google/gemini-omni-1.2-flash/image-to-video"),
   endpoint("wavespeed.kling-4.text-to-video", "WaveSpeed: Kling 4.0 text to video", "/api/v3/kwaivgi/kling-v4.0/text-to-video"),
@@ -46,7 +47,7 @@ export const moreEndpoints: Record<string, CatalogEndpoint> = Object.fromEntries
   endpoint("wavespeed.flux-3-klein.edit", "WaveSpeed: FLUX 3 Klein Edit", "/api/v3/wavespeed-ai/flux-3-klein-image-distilled/edit"),
   endpoint("wavespeed.minimax-speech-2-6", "WaveSpeed: MiniMax Speech 2.6 Turbo", "/api/v3/minimax/speech-2.6-turbo"),
   endpoint("wavespeed.minimax-music-2-5", "WaveSpeed: MiniMax Music 2.5", "/api/v3/minimax/music-2.5"),
-]);
+]) };
 
 const BADGES = ["WaveSpeed"];
 const COMMON = { badges: BADGES, status: "available", requires: "wavespeed" } as const;
@@ -418,6 +419,7 @@ export const moreVideoModels: ModelDef[] = [
   infinitetalk,
   videoUpscaler("wavespeed-video-upscaler", "wavespeed.video-upscaler", "Mejorar video · WaveSpeed", "Versión liviana."),
   videoUpscaler("wavespeed-video-upscaler-pro", "wavespeed.video-upscaler-pro", "Mejorar video Pro · WaveSpeed", "Más calidad de detalle."),
+  ...voiceVideoModels,
 ];
-export const moreSpeechModels: ModelDef[] = [speech];
-export const moreMusicModels: ModelDef[] = [music];
+export const moreSpeechModels: ModelDef[] = [speech, ...voiceSpeechModels];
+export const moreMusicModels: ModelDef[] = [music, ...voiceMusicModels];
