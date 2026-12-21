@@ -8,7 +8,7 @@
 
 Dejar verificado y corregido el commit `e39623f` (15 modelos WaveSpeed nuevos, precios, 4K, «Mejorar a 4K»,
 claves propias en Cine/Anuncios/Apps, botón X del visor), junto con `c2f071f` (límite único de 16 trabajos)
-y `b6e2391` (precio en dólares y tope diario de US$ 3), sin gastar créditos reales ni publicar.
+y `b6e2391` (precio en dólares; su tope diario de US$ 3 se quitó después), sin gastar créditos reales ni publicar.
 
 ## Hecho / pendiente
 
@@ -108,3 +108,14 @@ y `b6e2391` (precio en dólares y tope diario de US$ 3), sin gastar créditos re
 ### Detectado, fuera de este pase
 
 - `tests/ui/*.mjs` desactualizados respecto de la traducción al español.
+
+### Se quitó el tope diario en dólares (20/12/2026)
+
+- Diego nunca pidió un tope en dólares con la clave propia de WaveSpeed; lo había sumado `b6e2391`. Se quitó sólo
+  eso: el campo «Dólares por día», el límite guardado (`usd`), el rechazo 429 `daily_limit` por dólares en
+  `jobs.ts` y su texto. El PATCH de límites ignora un `usd` suelto.
+- Se mantiene: el precio en dólares antes de generar, `ownKeyUsage` (ahora «Gastado hoy (estimado, últimas 24 h)»
+  sólo como información), el rechazo por precio desconocido (`price_unknown`) y los límites diarios por cantidad
+  (30 imágenes, 6 videos), que Diego todavía no decidió. La columna `daily_usd` queda sin uso en la base.
+- Prueba: en `tests/wavespeed_key.py` el bloque «cap» pasó a «no dollar cap»: seis videos de US$ 0,50 pasan, el
+  séptimo se rechaza por cantidad (no por dólares) y una generación que lleva el día a más de US$ 3 se acepta.

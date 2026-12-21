@@ -328,7 +328,7 @@ check("both providers listed, none connected", s == 200 and out["providers"]["wa
 s, out, _ = E.call("PUT", "/api/account/ai-keys/nope", {"key": WS_KEY})
 check("unknown provider is refused", s == 404, str(s))
 s, out, raw = E.call("PUT", "/api/account/ai-keys/wavespeed", {"key": WS_KEY})
-E.call("PATCH", "/api/account/ai-keys/wavespeed/limits", {"images": 500, "videos": 500, "usd": 1000})  # this file makes many jobs; the limit has its own test in google_key.py
+E.call("PATCH", "/api/account/ai-keys/wavespeed/limits", {"images": 500, "videos": 500})  # this file makes many jobs; the limit has its own test in google_key.py
 check("save: connected, last 4 only", s == 200 and out.get("last4") == WS_KEY[-4:] and WS_KEY not in raw, raw)
 rows = db_rows("SELECT provider, secret FROM member_provider_keys")
 check("ciphertext at rest, tagged with the provider", len(rows) == 1 and rows[0][0] == "wavespeed" and WS_KEY not in rows[0][1], str(rows)[:80])
@@ -490,55 +490,46 @@ check("estimate: Seedream 5.5 at 2k is US$ 0.03325", q.get("estimated_usd") == 0
 s, q = quote_usd("nano-banana-2")
 check("estimate: a gateway model has no estimated_usd at all", s == 200 and "estimated_usd" not in q and "estimated_usd_per_generation" not in q, str(q)[:200])
 
-# the dollar cap: stored next to the count limits, 3 by default, editable, enforced where the counts are
+# no dollar cap: the owner never asked for one. Dollars are shown as information; only the image/video counts limit a day.
 K = member()
 K.call("PUT", "/api/account/ai-keys/wavespeed", {"key": WS_KEY})
 s, st, _ = K.call("GET", "/api/account/ai-keys/wavespeed")
-check("cap: default is US$ 3 a day, next to the image and video counts", st["limits"].get("usd") == 3 and "images" in st["limits"] and st["usage"].get("usd") == 0, str(st)[:200])
-s, bad, _ = K.call("PATCH", "/api/account/ai-keys/wavespeed/limits", {"images": 30, "videos": 6, "usd": -1})
-s2, bad2, _ = K.call("PATCH", "/api/account/ai-keys/wavespeed/limits", {"images": 30, "videos": 6, "usd": 5000})
-s3, bad3, _ = K.call("PATCH", "/api/account/ai-keys/wavespeed/limits", {"images": 30, "videos": 6, "usd": "abc"})
-check("cap: a negative, huge or non-numeric value is refused", s == 400 and s2 == 400 and s3 == 400, f"{s} {s2} {s3}")
-s, ok, _ = K.call("PATCH", "/api/account/ai-keys/wavespeed/limits", {"images": 30, "videos": 6})
-check("cap: an older client that sends only the counts leaves the dollar cap as it was", s == 200 and ok["limits"]["usd"] == 3, str(ok)[:200])
-s, ok, _ = K.call("PATCH", "/api/account/ai-keys/wavespeed/limits", {"images": 30, "videos": 6, "usd": "1,2"})
-check("cap: set to US$ 1.20 (comma accepted)", s == 200 and ok["limits"]["usd"] == 1.2, str(ok)[:200])
+check("no dollar cap: the limits carry only the image and video counts (30 and 6)", st["limits"] == {"images": 30, "videos": 6} and st["usage"].get("usd") == 0, str(st)[:200])
+s, ok, _ = K.call("PATCH", "/api/account/ai-keys/wavespeed/limits", {"images": 30, "videos": 6, "usd": 1})
+check("no dollar cap: a stray usd field from an older client is ignored", s == 200 and "usd" not in ok["limits"], str(ok)[:200])
 with lock:
     k_before = len(api_calls("/api/v3/minimax/h3/text-to-video"))
-a = K.call("POST", "/api/jobs", {"modelId": "wavespeed-minimax-h3", "prompt": "cap one", "values": {"duration": 5, "resolution": "768p"}})
-b = K.call("POST", "/api/jobs", {"modelId": "wavespeed-minimax-h3", "prompt": "cap two", "values": {"duration": 5, "resolution": "768p"}})
-c = K.call("POST", "/api/jobs", {"modelId": "wavespeed-minimax-h3", "prompt": "cap three", "values": {"duration": 5, "resolution": "768p"}})
-check("cap: US$ 0.50 + 0.50 fit under 1.20, the third is refused with 429 daily_limit in plain dollars", a[0] == 200 and b[0] == 200 and c[0] == 429 and c[1]["error"]["code"] == "daily_limit" and "US$ 1,20" in c[1]["error"]["message"] and "WaveSpeed" in c[1]["error"]["message"], f"{a[0]} {b[0]} {c[0]} {c[2][:240]}")
-K.wait(a[1]["jobs"][0]["id"])
-K.wait(b[1]["jobs"][0]["id"])
-check("cap: the refused one was never sent (two calls to WaveSpeed, not three)", len(api_calls("/api/v3/minimax/h3/text-to-video")) - k_before == 2)
+# 6 videos at US$ 0.50 = US$ 3.00; the seventh would pass the old US$ 3 cap by itself and is the sixth-count case below
+sent = [K.call("POST", "/api/jobs", {"modelId": "wavespeed-minimax-h3", "prompt": f"nocap {n}", "values": {"duration": 5, "resolution": "768p"}}) for n in range(6)]
+check("no dollar cap: six videos of US$ 0.50 all pass (US$ 3.00 in a day)", all(r[0] == 200 for r in sent), str([r[0] for r in sent]))
+big = K.call("POST", "/api/jobs", {"modelId": "wavespeed-minimax-h3", "prompt": "nocap big", "values": {"duration": 5, "resolution": "2k"}})
+check("no dollar cap: the counts still apply, the seventh video is refused for the count, not for dollars", big[0] == 429 and big[1]["error"]["code"] == "daily_limit" and "videos" in big[1]["error"]["message"] and "US$" not in big[1]["error"]["message"], f"{big[0]} {big[2][:240]}")
+for r in sent:
+    K.wait(r[1]["jobs"][0]["id"])
+check("no dollar cap: the refused one was never sent (six calls to WaveSpeed)", len(api_calls("/api/v3/minimax/h3/text-to-video")) - k_before == 6)
 s, st, _ = K.call("GET", "/api/account/ai-keys/wavespeed")
-check("cap: usage shows the estimated dollars of the last 24 hours", abs(st["usage"]["usd"] - 1.0) < 1e-9, str(st["usage"]))
-# a job that failed before anything was sent does not count; one WaveSpeed ran and rejected still does
+check("no dollar cap: usage still shows the estimated dollars spent in the last 24 hours", abs(st["usage"]["usd"] - 3.0) < 1e-9, str(st["usage"]))
+# beyond US$ 3 in the day: raise the video count and send one more; only the count was in the way
+K.call("PATCH", "/api/account/ai-keys/wavespeed/limits", {"images": 30, "videos": 10})
+more = K.call("POST", "/api/jobs", {"modelId": "wavespeed-minimax-h3", "prompt": "nocap beyond three dollars", "values": {"duration": 5, "resolution": "2k"}})
+check("no dollar cap: a generation that takes the day past US$ 3 is accepted", more[0] == 200, f"{more[0]} {more[2][:200]}")
+K.wait(more[1]["jobs"][0]["id"])
+s, st, _ = K.call("GET", "/api/account/ai-keys/wavespeed")
+check("no dollar cap: usage passes US$ 3 (US$ 3.70 estimated)", abs(st["usage"]["usd"] - 3.7) < 1e-9, str(st["usage"]))
+# a job that failed before anything was sent does not count in the dollars; one WaveSpeed ran and rejected still does
 rows = db_rows("SELECT id FROM jobs WHERE user_id = (SELECT user_id FROM member_provider_keys ORDER BY created_at DESC LIMIT 1) AND endpoint LIKE 'wavespeed.%' ORDER BY seq")
 dbw = sqlite3.connect(f"{DATA}/parallax.db", timeout=5)
 dbw.execute("UPDATE jobs SET status = 'failed', error_code = 'wavespeed_no_key' WHERE id = ?", (rows[0][0],))
 dbw.commit()
 s, st, _ = K.call("GET", "/api/account/ai-keys/wavespeed")
-check("cap: a failed job that was never sent stops counting", abs(st["usage"]["usd"] - 0.5) < 1e-9, str(st["usage"]))
+check("usage: a failed job that was never sent stops counting", abs(st["usage"]["usd"] - 3.2) < 1e-9, str(st["usage"]))
 dbw.execute("UPDATE jobs SET status = 'failed', error_code = 'wavespeed_moderation' WHERE id = ?", (rows[0][0],))
 dbw.commit()
 s, st, _ = K.call("GET", "/api/account/ai-keys/wavespeed")
-check("cap: a failure after WaveSpeed accepted it still counts", abs(st["usage"]["usd"] - 1.0) < 1e-9, str(st["usage"]))
+check("usage: a failure after WaveSpeed accepted it still counts", abs(st["usage"]["usd"] - 3.7) < 1e-9, str(st["usage"]))
 dbw.execute("UPDATE jobs SET status = 'failed', error_code = 'wavespeed_no_key' WHERE id = ?", (rows[0][0],))
 dbw.commit()
 dbw.close()
-# parallel presses cannot pass the cap together: 0.70 free, each job 0.50, six at once -> exactly one is accepted
-import concurrent.futures as cf
-K.call("PATCH", "/api/account/ai-keys/wavespeed/limits", {"images": 30, "videos": 6, "usd": 1.2})
-def press(n):
-    return K.call("POST", "/api/jobs", {"modelId": "wavespeed-minimax-h3", "prompt": f"race {n}", "values": {"duration": 5, "resolution": "768p"}})
-with cf.ThreadPoolExecutor(6) as pool:
-    races = list(pool.map(press, range(6)))
-accepted = [r for r in races if r[0] == 200]
-check("cap: six presses at once, only the ones that fit are accepted", len(accepted) == 1 and all(r[0] in (200, 429) for r in races), str([r[0] for r in races]))
-for r in accepted:
-    K.wait(r[1]["jobs"][0]["id"])
 
 # ------------------------------------------------------------------ the models added on top: endpoints, fields, 4K, prices
 NEW_VIDEO = ["wavespeed-gemini-omni-flash", "wavespeed-kling-4", "wavespeed-seedance-2.6", "wavespeed-vidu-q4-reference", "wavespeed-ltx-2.5", "wavespeed-infinitetalk", "wavespeed-video-upscaler", "wavespeed-video-upscaler-pro"]
@@ -855,7 +846,7 @@ for path in ("/api/account", "/api/account/ai-keys"):
 # ------------------------------------------------------------------ account deletion
 D = member()
 D.call("PUT", "/api/account/ai-keys/wavespeed", {"key": WS_KEY})
-D.call("PATCH", "/api/account/ai-keys/wavespeed/limits", {"images": 500, "videos": 500, "usd": 1000})
+D.call("PATCH", "/api/account/ai-keys/wavespeed/limits", {"images": 500, "videos": 500})
 D.call("PUT", "/api/account/ai-keys/google", {"key": GOOGLE_KEY})
 uid = D.call("GET", "/api/auth/me")[1].get("user", {}).get("id")
 before = db_rows("SELECT COUNT(*) FROM member_provider_keys WHERE user_id = ?", uid)[0][0]

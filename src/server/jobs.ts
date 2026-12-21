@@ -10,7 +10,7 @@ import { inputSecondsOf } from "./own-price";
 import { all, get, newId, parseJson, run, tx, type Param } from "./db";
 import { ApiError, badRequest, notFound } from "./errors";
 import { ownKeyProvider } from "./google/api";
-import { PROVIDER_NAMES, keysHeld, limitsOf, ownKeyUsage, usdText } from "./providers/keys";
+import { PROVIDER_NAMES, keysHeld, limitsOf, ownKeyUsage } from "./providers/keys";
 import { tregMode } from "./treg";
 import { kick, outputOf } from "./worker";
 
@@ -241,7 +241,7 @@ export function submitJobs(user: User, input: SubmitInput): Job[] {
   // On the member's own WaveSpeed key the estimate is real money. A price we cannot work out is refused, never counted as zero.
   const dollars = ownProvider === "wavespeed" ? quote.estimatedUsd : undefined;
   if (ownProvider === "wavespeed" && dollars == null) {
-    throw new ApiError(409, "price_unknown", `No pudimos calcular el gasto de esta generación en WaveSpeed (por ejemplo, falta la duración del archivo). No se envió, para no pasarte del límite diario en dólares.`);
+    throw new ApiError(409, "price_unknown", `No pudimos calcular el gasto de esta generación en WaveSpeed (por ejemplo, falta la duración del archivo). No se envió.`);
   }
   if (tregMode() === "live" && !ownProvider) {
     const cap = Number(process.env.TREG_DAILY_BUDGET_USD ?? 10);
@@ -269,19 +269,6 @@ export function submitJobs(user: User, input: SubmitInput): Job[] {
           429,
           "daily_limit",
           `Llegaste al límite diario de ${cap} ${what === "images" ? "imágenes" : "videos"} con tu clave de ${PROVIDER_NAMES[ownProvider]} (hoy usaste ${used}). Podés cambiarlo en Configuración › Claves de IA, o probar de nuevo mañana.`,
-        );
-      }
-    }
-    // The dollar cap reserves by estimate, in the same transaction, so parallel requests cannot pass it together.
-    if (ownProvider === "wavespeed" && dollars != null) {
-      const cap = limitsOf(user.id, ownProvider).usd;
-      const spent = ownKeyUsage(user.id, ownProvider).usd;
-      const asking = Math.round(dollars * quote.jobs * 1e6) / 1e6;
-      if (spent + asking > cap + 1e-9) {
-        throw new ApiError(
-          429,
-          "daily_limit",
-          `Llegaste al límite diario de ${usdText(cap)} con tu clave de WaveSpeed: en las últimas 24 horas se estimaron ${usdText(spent)} y esta generación sumaría ${usdText(asking)}. Podés subir el límite en Configuración › Claves de IA, o probar de nuevo más tarde.`,
         );
       }
     }

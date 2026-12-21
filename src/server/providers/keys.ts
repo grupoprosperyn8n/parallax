@@ -60,9 +60,8 @@ export function allKeyStatus(userId: string): Record<Provider, KeyStatus> {
 
 /* --------------------------------- limits --------------------------------- */
 
-export const DEFAULT_LIMITS = { images: 30, videos: 6, usd: 3 };
+export const DEFAULT_LIMITS = { images: 30, videos: 6 };
 export const MAX_LIMIT = 500;
-export const MAX_USD_LIMIT = 1000;
 export { usdText };
 
 
@@ -85,13 +84,13 @@ export function ownKeyUsage(userId: string, provider: Provider): { images: numbe
     ...NOT_SENT,
   );
   const n = (kind: string) => rows.find((r) => r.kind === kind)?.n ?? 0;
-  // Audio and music count toward the dollars only: the cap is on money, and they have no daily count.
+  // Audio and music count toward the dollars only: they have no daily count.
   return { images: n("image"), videos: n("video"), usd: Math.round(rows.reduce((sum, r) => sum + r.usd, 0) * 1e6) / 1e6 };
 }
 
-export function limitsOf(userId: string, provider: Provider): { images: number; videos: number; usd: number } {
-  const row = get<{ daily_images: number; daily_videos: number; daily_usd: number }>("SELECT daily_images, daily_videos, daily_usd FROM member_provider_keys WHERE user_id = ? AND provider = ?", userId, provider);
-  return row ? { images: row.daily_images, videos: row.daily_videos, usd: row.daily_usd } : DEFAULT_LIMITS;
+export function limitsOf(userId: string, provider: Provider): { images: number; videos: number } {
+  const row = get<{ daily_images: number; daily_videos: number }>("SELECT daily_images, daily_videos FROM member_provider_keys WHERE user_id = ? AND provider = ?", userId, provider);
+  return row ? { images: row.daily_images, videos: row.daily_videos } : DEFAULT_LIMITS;
 }
 
 function limitValue(raw: unknown, what: string): number {
@@ -100,26 +99,17 @@ function limitValue(raw: unknown, what: string): number {
   return n;
 }
 
-/** Dollars: a number (or numeric text) from 0 to 1000, in cents. */
-function usdValue(raw: unknown): number {
-  const n = typeof raw === "number" ? raw : typeof raw === "string" && /^\d{1,4}([.,]\d{1,2})?$/.test(raw.trim()) ? Number(raw.trim().replace(",", ".")) : NaN;
-  if (!Number.isFinite(n) || n < 0 || n > MAX_USD_LIMIT) throw badRequest(`El límite en dólares tiene que ser un número de 0 a ${MAX_USD_LIMIT}.`);
-  return Math.round(n * 100) / 100;
-}
-
-/** `usd` is optional so older clients that send only images and videos keep working: the dollar cap then stays as it was. */
-export function setLimits(userId: string, provider: Provider, raw: { images: unknown; videos: unknown; usd?: unknown }) {
+export function setLimits(userId: string, provider: Provider, raw: { images: unknown; videos: unknown }) {
   const images = limitValue(raw.images, "imágenes");
   const videos = limitValue(raw.videos, "videos");
-  const usd = raw.usd === undefined ? null : usdValue(raw.usd);
-  const changed = run("UPDATE member_provider_keys SET daily_images = ?, daily_videos = ?, daily_usd = COALESCE(?, daily_usd), updated_at = ? WHERE user_id = ? AND provider = ?", images, videos, usd, Date.now(), userId, provider).changes;
+  const changed = run("UPDATE member_provider_keys SET daily_images = ?, daily_videos = ?, updated_at = ? WHERE user_id = ? AND provider = ?", images, videos, Date.now(), userId, provider).changes;
   if (changed === 0) throw badRequest("Guardá primero tu clave para poder ajustar el límite.");
 }
 
 export type DetailedStatus = KeyStatus & {
   /** The key is saved but cannot be opened (the server's master secret is gone or changed): paste it again. */
   unreadable: boolean;
-  limits: { images: number; videos: number; usd?: number };
+  limits: { images: number; videos: number };
   usage: { images: number; videos: number; usd?: number };
 };
 
@@ -130,8 +120,8 @@ export function keyStatus(userId: string, provider: Provider): DetailedStatus {
   return {
     ...base,
     unreadable: base.connected && keyOf(userId, provider).state === "unreadable",
-    // The dollar figures are only for providers whose prices we know and enforce (WaveSpeed); Google's card stays as it was.
-    limits: provider === "wavespeed" ? limitsOf(userId, provider) : countsOnly(limitsOf(userId, provider)),
+    // The dollars spent are information only, and only for providers whose prices we know (WaveSpeed); there is no dollar cap.
+    limits: limitsOf(userId, provider),
     usage: provider === "wavespeed" ? (base.connected ? ownKeyUsage(userId, provider) : { images: 0, videos: 0, usd: 0 }) : base.connected ? countsOnly(ownKeyUsage(userId, provider)) : { images: 0, videos: 0 },
   };
 }

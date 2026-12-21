@@ -13,7 +13,7 @@ interface Status1 {
   connected: boolean;
   last4: string | null;
   unreadable?: boolean;
-  limits?: { images: number; videos: number; usd?: number };
+  limits?: { images: number; videos: number };
   usage?: { images: number; videos: number; usd?: number };
 }
 type Providers = { providers: Record<string, Status1> };
@@ -65,15 +65,13 @@ function ProviderCard({ provider, state, onChanged }: { provider: ProviderCopy; 
 
   const [imgLimit, setImgLimit] = useState<string | null>(null);
   const [vidLimit, setVidLimit] = useState<string | null>(null);
-  const [usdLimit, setUsdLimit] = useState<string | null>(null);
-  const hasUsd = provider.id === "wavespeed" && state.limits?.usd !== undefined;
+  const hasUsd = provider.id === "wavespeed" && state.usage?.usd !== undefined;
   const saveLimits = (e: FormEvent) => {
     e.preventDefault();
     void work("save", async () => {
-      await api(`${url}/limits`, { method: "PATCH", body: { images: Number(imgLimit ?? state.limits?.images), videos: Number(vidLimit ?? state.limits?.videos), ...(hasUsd ? { usd: (usdLimit ?? String(state.limits?.usd)).replace(",", ".") } : {}) } });
+      await api(`${url}/limits`, { method: "PATCH", body: { images: Number(imgLimit ?? state.limits?.images), videos: Number(vidLimit ?? state.limits?.videos) } });
       setImgLimit(null);
       setVidLimit(null);
-      setUsdLimit(null);
       await onChanged();
       return t.limitSaved;
     });
@@ -147,21 +145,10 @@ function ProviderCard({ provider, state, onChanged }: { provider: ProviderCopy; 
               {t.limitVideos}
               <input type="number" min={0} max={500} inputMode="numeric" className={cn(FIELD, "w-24")} value={vidLimit ?? String(state.limits.videos)} onChange={(e) => setVidLimit(e.target.value)} />
             </label>
-            {hasUsd ? (
-              <label className="flex flex-col gap-1 text-xs text-text-secondary">
-                {t.limitUsd}
-                <input type="number" min={0} max={1000} step={0.5} inputMode="decimal" className={cn(FIELD, "w-28")} value={usdLimit ?? String(state.limits.usd)} onChange={(e) => setUsdLimit(e.target.value)} aria-describedby={`${id}-usd`} />
-              </label>
-            ) : null}
-            <Button type="submit" variant="soft" size="sm" disabled={busy !== null || (imgLimit === null && vidLimit === null && usdLimit === null)}>
+            <Button type="submit" variant="soft" size="sm" disabled={busy !== null || (imgLimit === null && vidLimit === null)}>
               {t.limitSave}
             </Button>
           </div>
-          {hasUsd ? (
-            <p id={`${id}-usd`} className="text-xs leading-4 text-text-muted">
-              {t.limitUsdHelp}
-            </p>
-          ) : null}
           <p className="text-xs leading-4 text-text-muted">{t.usage(state.usage?.images ?? 0, state.usage?.videos ?? 0)}</p>
           {hasUsd ? <p className="text-xs leading-4 text-text-muted">{t.usageUsd(usdText(state.usage?.usd ?? 0))}</p> : null}
         </form>
