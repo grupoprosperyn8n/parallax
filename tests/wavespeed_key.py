@@ -136,8 +136,9 @@ class WaveSpeed(Base):
             ext = "mp4" if kind.get("video") else "wav" if kind.get("audio") else "png"
             done = {"id": pid, "status": "completed", "outputs": [f"http://127.0.0.1:{FILES_PORT}/out/{pid}.{ext}"]}
             if kind.get("timing"):
-                # Character-level alignment in ElevenLabs' own shape, next to the audio.
-                done["timestamps"] = {"alignment": {"characters": list("Hola mundo"), "character_start_times_seconds": [i * 0.1 for i in range(10)], "character_end_times_seconds": [(i + 1) * 0.1 for i in range(10)]}}
+                # The real shape (a call on 21/12/2026): one object with the audio link and the same alignment twice.
+                al = {"characters": list("Hola mundo"), "character_start_times_seconds": [i * 0.1 for i in range(10)], "character_end_times_seconds": [(i + 1) * 0.1 for i in range(10)]}
+                done["outputs"] = [{"audio": done["outputs"][0], "alignment": al, "normalized_alignment": dict(al)}]
             return self.reply(200, {"code": 200, "message": "success", "data": done})
         self.reply(404, {"code": 404, "message": "nope"})
 

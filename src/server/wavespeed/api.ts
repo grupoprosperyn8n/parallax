@@ -229,7 +229,18 @@ export async function wavespeedPoll(callId: string, userId: string): Promise<Tre
   const listed = Array.isArray(data.outputs) ? data.outputs : [];
   // A result is the media file. Anything else WaveSpeed sends with it (a JSON file, a structured output, a
   // timestamps field) is kept apart, so a model that returns character timings hands them on with the audio.
-  const links = listed.filter((o): o is string => typeof o === "string" && /^https?:\/\//.test(o));
+  // An output is a link, or an object that carries the file in a field (ElevenLabs with timings sends
+  // { audio, alignment, normalized_alignment }); the object itself still goes on to the timing data below.
+  const linkOf = (o: unknown): string | null => {
+    if (typeof o === "string") return /^https?:\/\//.test(o) ? o : null;
+    if (!o || typeof o !== "object") return null;
+    for (const k of ["audio", "url", "video", "image", "file"]) {
+      const v = (o as Record<string, unknown>)[k];
+      if (typeof v === "string" && /^https?:\/\//.test(v)) return v;
+    }
+    return null;
+  };
+  const links = listed.map(linkOf).filter((l): l is string => l !== null);
   const sidecar = links.filter((l) => /\.json(?:$|[?#])/i.test(l));
   const files = links.filter((l) => !sidecar.includes(l));
   if (files.length === 0) return taskOf(callId, { state: "failed", error: "WaveSpeed terminó, pero no devolvió ningún archivo." });
@@ -281,6 +292,9 @@ export function wordsOf(value: unknown, depth = 0): Array<{ word: string; start:
   if (!value || typeof value !== "object" || depth > 6) return [];
   if (Array.isArray(value)) return value.flatMap((v) => wordsOf(v, depth + 1));
   const o = value as Record<string, unknown>;
+  // ElevenLabs sends the same timings twice (alignment and normalized_alignment): read one, never both.
+  if (o.alignment && typeof o.alignment === "object") return wordsOf(o.alignment, depth + 1);
+  if (o.normalized_alignment && typeof o.normalized_alignment === "object") return wordsOf(o.normalized_alignment, depth + 1);
   const chars = Array.isArray(o.characters) && o.characters.every((c) => typeof c === "string") ? (o.characters as string[]) : null;
   const starts = numbers(o.character_start_times_seconds ?? o.character_start_times);
   const ends = numbers(o.character_end_times_seconds ?? o.character_end_times);
