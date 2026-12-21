@@ -39,7 +39,7 @@ try {
       await b.until(`document.querySelector('#connect pre').innerText.includes("curl -s -X POST")`, 3000, "a curl snippet");
       await b.click('[role="tab"]', "Python");
       await b.until(`document.querySelector('#connect pre').innerText.includes("import os, requests")`, 3000, "a python snippet");
-      await b.click('[role="tab"]', "Config file");
+      await b.click('[role="tab"]', "Archivo de configuración");
       await b.until(`document.querySelector('#connect pre').innerText.includes('"mcpServers"')`, 3000, "a config snippet");
     }],
     ["copy puts the snippet on the clipboard", async () => {
@@ -52,14 +52,14 @@ try {
     }],
     ["How to connect? scrolls to the steps", async () => {
       await b.evaluate(`window.scrollTo(0, 0)`);
-      await b.click("a", "How to connect?");
+      await b.click("a", "¿Cómo conectarlo?");
       await b.until(`window.scrollY > 1000 && document.querySelector("#connect").getBoundingClientRect().top < window.innerHeight - 100`, 5000, "connect in view");
       await b.sleep(400);
       await b.shot("03-connect");
     }],
     ["the add button opens a dialog and Escape closes it", async () => {
       await b.evaluate(`window.scrollTo(0, 0)`);
-      await b.click("button", "Add Parallax to your agent");
+      await b.click("button", "Sumá Parallax a tu agente");
       await b.until(`!!document.querySelector('[role="dialog"] pre')`, 3000, "dialog with snippet");
       await b.sleep(300);
       await b.shot("04-dialog");
@@ -70,23 +70,23 @@ try {
       await b.click('input[type="search"]');
       await b.type("get_generation");
       await b.until(`document.querySelectorAll('ul[aria-label="Tools"] > li').length === 1`, 3000, "one tool");
-      await b.click('button[aria-label="Clear search"]');
-      await b.click("button[aria-pressed]", "Generate scope");
+      await b.click('button[aria-label="Limpiar búsqueda"]');
+      await b.click("button[aria-pressed]", "Permiso de generación");
       await b.until(`document.querySelectorAll('ul[aria-label="Tools"] > li').length === 1 && !!document.querySelector('[data-tool="generate"]')`, 3000, "generate only");
-      await b.click("button[aria-pressed]", "All tools");
+      await b.click("button[aria-pressed]", "Todas las herramientas");
       await b.click('[role="tab"]', "Audio");
       await b.until(`document.querySelectorAll('ul[aria-label="Example asks"] > li').length === 2`, 3000, "two audio asks");
-      await b.click('[role="tab"]', "Popular");
+      await b.click('[role="tab"]', "Populares");
     }],
     ["the console asks a visitor to sign in", async () => {
       await open(`${base}/developer`);
-      await b.until(`document.body.innerText.includes("Build with Parallax")`, 10000, "explainer");
+      await b.until(`document.body.innerText.includes("Construí con Parallax")`, 10000, "explainer");
       await b.sleep(300);
       await b.shot("05-console-signed-out");
       await noSideways();
     }],
     ["the reference works for anyone", async () => {
-      await b.click('[role="tab"]', "Reference");
+      await b.click('[role="tab"]', "Referencia");
       await b.until(`document.querySelectorAll('ul[aria-label="API routes"] > li').length >= 12`, 10000, "routes");
       await b.sleep(300);
       await b.shot("06-reference");
@@ -98,11 +98,11 @@ try {
       const r = await b.evaluate(`fetch("/api/auth/signup", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ email: ${JSON.stringify(email)}, password: "correct horse 42" }) }).then((r) => r.status)`);
       if (r !== 200 && r !== 201) throw new Error(`signup answered ${r}`);
       await open(`${base}/developer?tab=keys`);
-      await b.until(`document.body.innerText.includes("No keys yet")`, 10000, "empty state");
+      await b.until(`document.body.innerText.includes("Todavía no hay claves")`, 10000, "empty state");
       await b.shot("07-keys-empty");
     }],
     ["create a key and see the secret once", async () => {
-      await b.click("button", "Create key");
+      await b.click("button", "Crear clave");
       await b.until(`!!document.querySelector('[role="dialog"] input')`, 3000, "form");
       await b.type("CI server");
       await b.click('[role="dialog"] button[type="submit"]');
@@ -113,7 +113,7 @@ try {
       await b.until(`document.querySelector('[role="dialog"]').innerText.includes("Copied")`, 3000, "copied");
       await b.sleep(200);
       await b.shot("08-secret");
-      await b.click('[role="dialog"] button', "I have saved it");
+      await b.click('[role="dialog"] button', "Ya la guardé");
       await b.until(`!document.querySelector('[role="dialog"]') && document.querySelectorAll("[data-key-id]").length === 1`, 3000, "one key");
       await b.shot("09-keys");
     }],
@@ -125,7 +125,7 @@ try {
       return "8 tools, as the page lists";
     }],
     ["rename the key", async () => {
-      await b.click("button", "Rename CI server");
+      await b.click("button", "Renombrar CI server");
       await b.until(`!!document.querySelector('[role="dialog"] input')`, 3000, "form");
       await b.evaluate(`(() => { const i = document.querySelector('[role="dialog"] input'); i.select(); })()`);
       await b.type("Build box");
@@ -133,7 +133,7 @@ try {
       await b.until(`!document.querySelector('[role="dialog"]') && document.body.innerText.includes("Build box")`, 5000, "renamed");
     }],
     ["usage lists the calls and filters by key", async () => {
-      await b.click('[role="tab"]', "Usage");
+      await b.click('[role="tab"]', "Uso");
       await b.until(`document.querySelectorAll("tbody tr").length >= 2`, 10000, "two rows");
       const t = await text();
       if (!t.includes("/mcp tools/list") || !t.includes("/v1/balance")) throw new Error("routes missing");
@@ -146,9 +146,9 @@ try {
     }],
     ["webhooks: add an endpoint or see why not", async () => {
       await b.click('[role="tab"]', "Webhooks");
-      await b.until(`document.body.innerText.includes("No endpoints yet")`, 10000, "empty state");
+      await b.until(`document.body.innerText.includes("Todavía no hay endpoints")`, 10000, "empty state");
       await b.shot("11-hooks-empty");
-      await b.click("button", "Add endpoint");
+      await b.click("button", "Agregar endpoint");
       await b.until(`!!document.querySelector('[role="dialog"] input[type="url"]')`, 3000, "form");
       await b.type("http://example.com/hook");
       await b.click('[role="dialog"] button[type="submit"]');
@@ -160,11 +160,11 @@ try {
       return msg;
     }],
     ["revoke the key", async () => {
-      await b.click('[role="tab"]', "API keys");
-      await b.click("button", "Revoke Build box");
+      await b.click('[role="tab"]', "Claves de API");
+      await b.click("button", "Revocar Build box");
       await b.until(`!!document.querySelector('[role="dialog"]')`, 3000, "confirm");
-      await b.click('[role="dialog"] button', "Revoke");
-      await b.until(`!document.querySelector('[role="dialog"]') && document.querySelector("[data-key-id]").innerText.includes("Revoked")`, 5000, "revoked");
+      await b.click('[role="dialog"] button', "Revocar");
+      await b.until(`!document.querySelector('[role="dialog"]') && document.querySelector("[data-key-id]").innerText.includes("Revocada")`, 5000, "revoked");
       await b.shot("13-revoked");
       const code = await b.evaluate(`fetch("/api/v1/balance", { headers: { authorization: "Bearer ${secret}" } }).then((r) => r.status)`);
       if (code !== 401) throw new Error(`revoked key answered ${code}`);

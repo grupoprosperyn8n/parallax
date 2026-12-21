@@ -27,7 +27,7 @@ try {
   ok = await scenario(b, [
     ["open /canvas as a visitor and see the hero and the sign-in box", async () => {
       await b.goto(`${base}/canvas`);
-      await b.until(`!!document.querySelector("h1") && document.body.innerText.includes("Sign in to view your canvases")`, 20000, "hero and sign-in box");
+      await b.until(`!!document.querySelector("h1") && document.body.innerText.includes("Entrá para ver tus canvases")`, 20000, "hero and sign-in box");
       await b.sleep(900);
       await b.shot("01-landing");
       const h1 = await b.evaluate(`document.querySelector("h1").innerText`);
@@ -41,7 +41,7 @@ try {
       return JSON.stringify(r);
     }],
     ["Sign in opens the sign-in window and Escape closes it", async () => {
-      await b.click("button", "Sign in");
+      await b.click("button", "Entrar");
       await b.until(`!!document.querySelector('[role="dialog"]')`, 5000, "the window");
       await b.sleep(300);
       await b.shot("02-sign-in");
@@ -49,55 +49,55 @@ try {
       await b.until(`!document.querySelector('[role="dialog"]')`, 3000, "closed");
     }],
     ["Templates lists starter canvases", async () => {
-      await b.click('[role="tab"]', "Templates");
-      await b.until(`document.querySelectorAll('button[aria-label^="Start a canvas from"]').length === 3`, 3000, "three templates");
+      await b.click('[role="tab"]', "Plantillas");
+      await b.until(`document.querySelectorAll('button[aria-label^="Empezar un canvas desde"]').length === 3`, 3000, "three templates");
       await b.sleep(300);
       await b.shot("03-templates");
     }],
     ["search narrows the templates and says when nothing matches", async () => {
-      await b.click('button[aria-label="Search canvases"]');
-      await b.type("story");
-      await b.until(`document.querySelectorAll('button[aria-label^="Start a canvas from"]').length === 1`, 3000, "one template");
+      await b.click('button[aria-label="Buscar canvases"]');
+      await b.type("guion");
+      await b.until(`document.querySelectorAll('button[aria-label^="Empezar un canvas desde"]').length === 1`, 3000, "one template");
       await b.type("zzz");
-      await b.until(`document.body.innerText.includes("No canvas is called")`, 3000, "no-match line");
+      await b.until(`document.body.innerText.includes("Ningún canvas se llama")`, 3000, "no-match line");
       await b.shot("04-search");
       await b.key("Escape");
-      await b.until(`document.querySelectorAll('button[aria-label^="Start a canvas from"]').length === 3`, 3000, "all templates back");
+      await b.until(`document.querySelectorAll('button[aria-label^="Empezar un canvas desde"]').length === 3`, 3000, "all templates back");
     }],
     ["a template starts a canvas (as a guest) and opens the board", async () => {
-      await b.click('button[aria-label^="Start a canvas from"]', "Storyboard");
+      await b.click('button[aria-label^="Empezar un canvas desde"]', "Guion gráfico");
       await b.until(`location.pathname === "/canvas/board" && location.search.includes("id=")`, 15000, "the board address");
       await b.until(`document.querySelectorAll('${items}').length === 4`, 10000, "four template notes");
       await b.until(`!!document.querySelector("textarea")`, 10000, "the composer");
       await b.sleep(600);
       await b.shot("05-board-template");
-      const name = await b.evaluate(`document.querySelector('input[placeholder="Untitled canvas"]').value`);
-      if (name !== "Storyboard") throw new Error(`name is "${name}"`);
-      if (!(await b.evaluate(`document.body.innerText.includes("Kept in this browser only") || innerWidth < 768`))) throw new Error("no browser-only note");
+      const name = await b.evaluate(`document.querySelector('input[placeholder="Canvas sin título"]').value`);
+      if (name !== "Guion gráfico") throw new Error(`name is "${name}"`);
+      if (!(await b.evaluate(`document.body.innerText.includes("Guardado solo en este navegador") || innerWidth < 768`))) throw new Error("no browser-only note");
     }],
     ["no sideways scroll on the board", noSideways],
     ["back to the list shows the new canvas", async () => {
       await b.goto(`${base}/canvas`);
-      await b.until(`!!document.querySelector('a[aria-label="Open Storyboard"]')`, 15000, "the card");
+      await b.until(`!!document.querySelector('a[aria-label="Abrir Guion gráfico"]')`, 15000, "the card");
       await b.sleep(500);
       await b.shot("06-list");
     }],
     ["New canvas opens an empty board", async () => {
-      await b.click("button", "New canvas");
-      await b.until(`location.search.includes("id=") && document.body.innerText.includes("An empty canvas")`, 15000, "empty board");
+      await b.click("button", "Canvas nuevo");
+      await b.until(`location.search.includes("id=") && document.body.innerText.includes("Un canvas vacío")`, 15000, "empty board");
       await b.sleep(400);
       await b.shot("07-empty-board");
     }],
     ["rename the canvas", async () => {
-      await b.evaluate(`(() => { const i = document.querySelector('input[placeholder="Untitled canvas"]'); i.focus(); i.select(); })()`);
+      await b.evaluate(`(() => { const i = document.querySelector('input[placeholder="Canvas sin título"]'); i.focus(); i.select(); })()`);
       await b.type("Harbour ideas");
     }],
     ["add a note and write in it", async () => {
-      await b.click("button", "Note");
-      await b.until(`!!document.querySelector('textarea[aria-label="Note text"]')`, 3000, "note editor");
+      await b.click("button", "Nota");
+      await b.until(`!!document.querySelector('textarea[aria-label="Texto de la nota"]')`, 3000, "note editor");
       await b.type("Warm light, low fog");
       await b.key("Escape");
-      await b.until(`!!document.querySelector('${items}[aria-label="Note: Warm light, low fog"]')`, 3000, "the note");
+      await b.until(`!!document.querySelector('${items}[aria-label="Nota: Warm light, low fog"]')`, 3000, "the note");
     }],
     ["drag the note to move it", async () => {
       const [x, y, w, h] = await itemBox(0);
@@ -114,33 +114,33 @@ try {
       if (x2 !== x + 1) throw new Error(`${x} -> ${x2}`);
     }],
     ["generate a picture into the board", async () => {
-      await b.click('textarea[placeholder^="Describe a picture"]');
+      await b.click('textarea[placeholder^="Describí una imagen"]');
       await b.type("A paper lantern floating over a quiet harbour at dusk");
       await b.key("Enter");
-      await b.until(`!!document.querySelector('${items}[aria-label="Making it"]')`, 15000, "a placeholder");
+      await b.until(`!!document.querySelector('${items}[aria-label="Haciéndolo"]')`, 15000, "a placeholder");
       await b.shot("09-pending");
       await b.until(`!!document.querySelector('${items} img') && document.querySelector('${items} img').complete && document.querySelector('${items} img').naturalWidth > 0`, 60000, "the picture on the board");
       await b.sleep(400);
       await b.shot("10-generated");
     }],
     ["a failed generation shows its reason on the board", async () => {
-      await b.click('textarea[placeholder^="Describe a picture"]');
-      await b.evaluate(`(() => { const t = document.querySelector('textarea[placeholder^="Describe a picture"]'); t.select(); })()`);
+      await b.click('textarea[placeholder^="Describí una imagen"]');
+      await b.evaluate(`(() => { const t = document.querySelector('textarea[placeholder^="Describí una imagen"]'); t.select(); })()`);
       await b.type("a broken mirror [fail]");
       await b.key("Enter");
-      await b.until(`[...document.querySelectorAll('${items}')].some((e) => e.querySelector('button')?.textContent.includes("Dismiss"))`, 60000, "the failed tile");
+      await b.until(`[...document.querySelectorAll('${items}')].some((e) => e.querySelector('button')?.textContent.includes("Descartar"))`, 60000, "the failed tile");
       await b.shot("11-failed");
-      await b.click(`${items} button`, "Dismiss");
+      await b.click(`${items} button`, "Descartar");
     }],
     ["your pictures panel lists the library and adds one", async () => {
       const before = await b.evaluate(`document.querySelectorAll('${items} img').length`);
-      await b.click("button", "Your pictures");
+      await b.click("button", "Tus imágenes");
       await b.until(`document.querySelectorAll('aside ul button').length >= 1`, 10000, "library pictures");
       await b.sleep(400);
       await b.shot("12-library");
       await b.click("aside ul button");
       await b.until(`document.querySelectorAll('${items} img').length === ${before + 1}`, 3000, "one more picture");
-      await b.click('button[aria-label="Close your pictures"]');
+      await b.click('button[aria-label="Cerrar tus imágenes"]');
     }],
     ["resize the picked picture with its corner", async () => {
       const n = (await b.evaluate(`document.querySelectorAll('${items}').length`)) - 1;
@@ -152,18 +152,18 @@ try {
     }],
     ["layer: send the picked picture backward", async () => {
       const last = await b.evaluate(`[...document.querySelectorAll('${items}')].at(-1).getAttribute("data-item")`);
-      await b.click('button[aria-label="Send backward"]');
+      await b.click('button[aria-label="Mandar atrás"]');
       const now = await b.evaluate(`[...document.querySelectorAll('${items}')].at(-2).getAttribute("data-item")`);
       if (now !== last) throw new Error("order did not change");
       await b.shot("13-selected");
     }],
     ["zoom in, zoom out, fit", async () => {
-      await b.click('button[aria-label="Zoom in"]');
+      await b.click('button[aria-label="Acercar"]');
       await b.until(`document.body.innerText.includes("125%")`, 2000, "125%");
-      await b.click('button[aria-label="Zoom out"]');
-      await b.click('button[aria-label="Zoom out"]');
+      await b.click('button[aria-label="Alejar"]');
+      await b.click('button[aria-label="Alejar"]');
       await b.until(`document.body.innerText.includes("80%")`, 2000, "80%");
-      await b.click('button[aria-label="Fit everything"]');
+      await b.click('button[aria-label="Encajar todo"]');
       await b.sleep(300);
       await b.shot("14-fit");
     }],
@@ -176,13 +176,13 @@ try {
     }],
     ["delete the note with the keyboard", async () => {
       const n = await b.evaluate(`document.querySelectorAll('${items}').length`);
-      await b.evaluate(`document.querySelector('${items}[aria-label^="Note:"]').focus()`);
+      await b.evaluate(`document.querySelector('${items}[aria-label^="Nota:"]').focus()`);
       await b.key("Backspace");
       await b.until(`document.querySelectorAll('${items}').length === ${n - 1}`, 2000, "one fewer item");
     }],
     ["export a PNG", async () => {
       await b.evaluate(`(() => { window.__png = null; const o = URL.createObjectURL; URL.createObjectURL = (blob) => { window.__png = blob.type + " " + blob.size; return o.call(URL, blob); }; })()`);
-      await b.click("button", "Export PNG");
+      await b.click("button", "Exportar PNG");
       await b.until(`!!window.__png`, 15000, "a PNG");
       const png = await b.evaluate(`window.__png`);
       if (!png.startsWith("image/png") || Number(png.split(" ")[1]) < 1000) throw new Error(png);
@@ -192,7 +192,7 @@ try {
       await b.sleep(500);
       await b.reload();
       await b.until(`document.querySelectorAll('${items} img').length >= 2`, 15000, "pictures after reload");
-      const name = await b.evaluate(`document.querySelector('input[placeholder="Untitled canvas"]').value`);
+      const name = await b.evaluate(`document.querySelector('input[placeholder="Canvas sin título"]').value`);
       if (name !== "Harbour ideas") throw new Error(`name is "${name}"`);
       await b.sleep(500);
       await b.shot("15-reload");
@@ -200,18 +200,18 @@ try {
     ["no sideways scroll with a full board", noSideways],
     ["the list shows both canvases, newest first, and deletes one", async () => {
       await b.goto(`${base}/canvas`);
-      await b.until(`document.querySelectorAll('a[aria-label^="Open "]').length === 2`, 15000, "two cards");
-      const first = await b.evaluate(`document.querySelector('a[aria-label^="Open "]').getAttribute("aria-label")`);
-      if (first !== "Open Harbour ideas") throw new Error(`first card is ${first}`);
+      await b.until(`document.querySelectorAll('a[aria-label^="Abrir "]').length === 2`, 15000, "two cards");
+      const first = await b.evaluate(`document.querySelector('a[aria-label^="Abrir "]').getAttribute("aria-label")`);
+      if (first !== "Abrir Harbour ideas") throw new Error(`first card is ${first}`);
       await b.sleep(500);
       await b.shot("16-list-two");
-      await b.click('button[aria-label="Delete Storyboard"]');
-      await b.click('[role="group"] button', "Delete");
-      await b.until(`document.querySelectorAll('a[aria-label^="Open "]').length === 1`, 3000, "one card");
+      await b.click('button[aria-label="Eliminar Guion gráfico"]');
+      await b.click('[role="group"] button', "Eliminar");
+      await b.until(`document.querySelectorAll('a[aria-label^="Abrir "]').length === 1`, 3000, "one card");
     }],
     ["an unknown board says so", async () => {
       await b.goto(`${base}/canvas/board?id=nope`);
-      await b.until(`document.body.innerText.includes("That canvas is not in this browser")`, 15000, "not-found line");
+      await b.until(`document.body.innerText.includes("Ese canvas no está en este navegador.")`, 15000, "not-found line");
       await b.shot("17-not-found");
     }],
   ]);

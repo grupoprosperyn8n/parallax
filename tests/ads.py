@@ -168,7 +168,7 @@ check("campaign: product required", s == 400, f"{s}")
 s, out = call("POST", "/api/ads/campaigns", {"productId": product.get("id"), "formats": ["spokesperson"]})
 nop = out.get("campaign", {}).get("id")
 s, out = call("GET", f"/api/ads/campaigns/{nop}/quote")
-check("campaign: spokesperson needs a presenter", s == 400 and "presenter" in out.get("error", {}).get("message", "").lower(), f"{s} {out}")
+check("campaign: spokesperson needs a presenter", s == 400 and "presentador" in out.get("error", {}).get("message", "").lower(), f"{s} {out}")
 call("DELETE", f"/api/ads/campaigns/{nop}")
 
 # --- campaigns: price, run, queue ------------------------------------------------------------

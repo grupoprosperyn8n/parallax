@@ -28,14 +28,14 @@ try {
           "form and examples",
         );
         await b.until(
-          `document.querySelector("button[data-generate]")?.textContent.includes("Sign in")`,
+          `document.querySelector("button[data-generate]")?.textContent.includes("Iniciá sesión")`,
           5000,
           "sign-in Generate",
         );
         await b.sleep(700);
         await b.shot("01-signed-out");
         const zones = await b.evaluate(
-          `document.querySelectorAll('button[aria-label*="frame:"]').length`,
+          `document.querySelectorAll('button[aria-label^="Fotograma"]').length`,
         );
         return `drop zones: ${zones}`;
       },
@@ -46,7 +46,7 @@ try {
       async () => {
         await b.click("button[data-generate]");
         await b.until(
-          `!!document.querySelector('[role="dialog"]') && document.querySelector('[role="dialog"]').innerText.includes("Create account")`,
+          `!!document.querySelector('[role="dialog"]') && document.querySelector('[role="dialog"]').innerText.includes("Crear cuenta")`,
           5000,
           "sign-in window",
         );
@@ -63,14 +63,14 @@ try {
     [
       "history tab invites a signed-out visitor in",
       async () => {
-        await b.click('[role="radio"]', "History");
+        await b.click('[role="radio"]', "Historial");
         await b.until(
-          `document.body.innerText.toLowerCase().includes("sign in to keep your videos")`,
+          `document.body.innerText.toLowerCase().includes("iniciá sesión para guardar tus videos")`,
           3000,
           "invite",
         );
         await b.shot("03-history-signed-out");
-        await b.click('[role="radio"]', "Examples");
+        await b.click('[role="radio"]', "Ejemplos");
         await b.until(
           `document.querySelectorAll('${examples}').length >= 6`,
           3000,
@@ -84,17 +84,17 @@ try {
         const before = await b.evaluate(
           `document.querySelectorAll('${examples}').length`,
         );
-        await b.click('[role="tab"]', "Nature");
+        await b.click('[role="tab"]', "Naturaleza");
         await b.until(
           `document.querySelectorAll('${examples}').length < ${before}`,
           3000,
           "fewer examples",
         );
         await b.evaluate(
-          `[...document.querySelectorAll('[role="tab"]')].find((t) => t.textContent === "All").scrollIntoView({ inline: "center", block: "center" })`,
+          `[...document.querySelectorAll('[role="tab"]')].find((t) => t.textContent === "Todas").scrollIntoView({ inline: "center", block: "center" })`,
         );
         await b.sleep(300);
-        await b.click('[role="tab"]', "All");
+        await b.click('[role="tab"]', "Todas");
         await b.until(
           `document.querySelectorAll('${examples}').length === ${before}`,
           3000,
@@ -105,9 +105,9 @@ try {
     [
       "an example fills the prompt",
       async () => {
-        await b.click(examples, "harbour");
+        await b.click(examples, "puerto pesquero");
         await b.until(
-          `document.querySelector('section[aria-label="Video settings"] textarea').value.includes("harbour")`,
+          `document.querySelector('section[aria-label="Video settings"] textarea').value.includes("puerto pesquero")`,
           3000,
           "prompt filled",
         );
@@ -122,7 +122,7 @@ try {
         );
         await b.reload();
         await b.until(
-          `document.querySelector("button[data-generate]")?.textContent.includes("Generate")`,
+          `document.querySelector("button[data-generate]")?.textContent.includes("Generar")`,
           10000,
           "Generate for a guest",
         );
@@ -131,7 +131,7 @@ try {
     [
       "the model list opens and picks a one-frame model",
       async () => {
-        await b.click('button[aria-label^="Model:"]');
+        await b.click('button[aria-label^="Modelo:"]');
         await b.until(
           `document.querySelectorAll('[role="option"]').length >= 6`,
           5000,
@@ -141,12 +141,12 @@ try {
         await b.shot("05-models");
         await b.click('[role="option"]', "Seedance 1 Lite");
         await b.until(
-          `!!document.querySelector('button[aria-label="Model: Seedance 1 Lite"]')`,
+          `!!document.querySelector('button[aria-label="Modelo: Seedance 1 Lite"]')`,
           3000,
           "row names the model",
         );
         await b.until(
-          `document.querySelectorAll('button[aria-label*="frame:"]').length === 1`,
+          `document.querySelectorAll('button[aria-label^="Fotograma"]').length === 1`,
           3000,
           "one drop zone",
         );
@@ -155,7 +155,7 @@ try {
     [
       "Change on the card opens the same list; Escape closes it",
       async () => {
-        await b.click("button", "Change");
+        await b.click("button", "Cambiar");
         await b.until(
           `document.querySelectorAll('[role="option"]').length >= 6`,
           5000,
@@ -191,16 +191,16 @@ try {
     [
       "avatar mode shows the portrait and voice zones",
       async () => {
-        await b.click('[role="radio"]', "Talking avatar");
+        await b.click('[role="radio"]', "Avatar que habla");
         await b.until(
-          `!!document.querySelector('button[aria-label^="Portrait:"]') && !!document.querySelector('button[aria-label^="Voice track:"]')`,
+          `!!document.querySelector('button[aria-label^="Retrato:"]') && !!document.querySelector('button[aria-label^="Pista de voz:"]')`,
           3000,
           "avatar zones",
         );
         await b.shot("07-avatar");
-        await b.click('[role="radio"]', "Text & frames");
+        await b.click('[role="radio"]', "Texto y fotogramas");
         await b.until(
-          `!document.querySelector('button[aria-label^="Portrait:"]')`,
+          `!document.querySelector('button[aria-label^="Retrato:"]')`,
           3000,
           "back to clips",
         );
@@ -209,14 +209,14 @@ try {
     [
       "the Edit tab explains what is coming",
       async () => {
-        await b.click('[role="tab"]', "Edit Video");
+        await b.click('[role="tab"]', "Editar video");
         await b.until(
-          `document.body.innerText.includes("Edit footage you already have")`,
+          `document.body.innerText.includes("Editá material que ya tenés")`,
           3000,
           "edit panel",
         );
         await b.shot("08-edit");
-        await b.click('[role="tab"]', "Create Video");
+        await b.click('[role="tab"]', "Crear video");
       },
     ],
     [
@@ -234,7 +234,7 @@ try {
           "prompt box open",
         );
         await b.shot("09a-blocked");
-        await b.click('[role="alert"] button', "Dismiss");
+        await b.click('[role="alert"] button', "Descartar");
       },
     ],
     [
@@ -296,7 +296,7 @@ try {
         );
         await b.sleep(500);
         await b.shot("12-detail");
-        await b.click('[role="dialog"] button', "Favourite");
+        await b.click('[role="dialog"] button', "Favorito");
         await b.until(
           `document.querySelector('[role="dialog"] button[aria-pressed]')?.getAttribute("aria-pressed") === "true"`,
           5000,
@@ -307,14 +307,14 @@ try {
           5000,
           "the server keeps the favourite",
         );
-        await b.click('[role="dialog"] button', "Publish");
+        await b.click('[role="dialog"] button', "Publicar");
         await b.until(
-          `!!document.querySelector('[role="dialog"] [role="alert"]') || document.querySelector('[role="dialog"]').innerText.includes("View post")`,
+          `!!document.querySelector('[role="dialog"] [role="alert"]') || document.querySelector('[role="dialog"]').innerText.includes("Ver publicación")`,
           5000,
           "publish answer",
         );
         await b.shot("13-publish-guest");
-        await b.click('[role="dialog"] button', "Use these settings");
+        await b.click('[role="dialog"] button', "Usar estos ajustes");
         await b.until(
           `!document.querySelector('[role="dialog"]')`,
           3000,
@@ -361,14 +361,14 @@ try {
           5000,
           "the detail window",
         );
-        await b.click('[role="dialog"] button', "Delete");
+        await b.click('[role="dialog"] button', "Eliminar");
         await b.until(
           `!!document.querySelector('[role="alertdialog"]')`,
           3000,
           "confirm",
         );
         await b.shot("15-confirm-delete");
-        await b.click('[role="alertdialog"] button', "Delete");
+        await b.click('[role="alertdialog"] button', "Eliminar");
         await b.until(
           `!document.querySelector('[role="dialog"]')`,
           5000,

@@ -6,7 +6,7 @@ import { launch, scenario } from "./browser.mjs";
 
 const [base, out, W = "1440", H = "900"] = process.argv.slice(2);
 const b = await launch({ width: Number(W), height: Number(H), out });
-const feed = `ul[aria-label="Fresh from the community"] li`;
+const feed = `ul[aria-label="Lo último de la comunidad"] li`;
 const stamp = Date.now().toString(36);
 let ada = "";
 let postId = "";
@@ -31,15 +31,15 @@ try {
   ok = await scenario(b, [
     ["signed out, /community opens with the sub-nav and an empty feed", async () => {
       await b.goto(`${base}/community`);
-      await b.until(`!!document.querySelector('nav[aria-label="Community"]')`, 15000, "sub-nav");
-      await b.until(`document.body.innerText.includes("Nobody has shared anything yet")`, 15000, "empty feed");
-      await b.until(`document.body.innerText.includes("Nothing featured yet")`, 15000, "empty carousel");
+      await b.until(`!!document.querySelector('nav[aria-label="Comunidad"]')`, 15000, "sub-nav");
+      await b.until(`document.body.innerText.includes("Todavía nadie compartió nada.")`, 15000, "empty feed");
+      await b.until(`document.body.innerText.includes("Todavía no hay destacados")`, 15000, "empty carousel");
       await b.shot("01-empty");
       await noSideways("/community");
     }],
     ["signed out, sharing asks to create an account", async () => {
-      await b.click("button", "Share your work");
-      await b.until(`!!document.querySelector('[role="dialog"]') && document.querySelector('[role="dialog"]').innerText.includes("Create a free account")`, 5000, "sign-in ask");
+      await b.click("button", "Compartí tu trabajo");
+      await b.until(`!!document.querySelector('[role="dialog"]') && document.querySelector('[role="dialog"]').innerText.includes("Iniciá sesión para compartir tu trabajo.")`, 5000, "sign-in ask");
       await b.shot("02-publish-signed-out");
       await b.key("Escape");
       await b.until(`!document.querySelector('[role="dialog"]')`, 3000, "dialog closed");
@@ -53,19 +53,19 @@ try {
     }],
     ["Ada shares it from /community", async () => {
       await b.goto(`${base}/community`);
-      await b.click("button", "Share your work");
+      await b.click("button", "Compartí tu trabajo");
       await b.until(`document.querySelectorAll('[role="dialog"] [role="radio"]').length > 0`, 10000, "her results");
       await b.click('[role="dialog"] input');
       await b.type("Harbour at dawn");
       await b.click('[role="dialog"] textarea');
       await b.type("First light over still water.");
-      await b.click('[role="dialog"] input[placeholder^="Up to 8"]');
+      await b.click('[role="dialog"] input[placeholder^="Hasta 8"]');
       await b.type("harbour, Morning Light");
       await b.shot("03-publish-form");
-      await b.click('[role="dialog"] button[type="submit"]', "Share");
+      await b.click('[role="dialog"] button[type="submit"]', "Compartir");
       await b.until(`!!document.querySelector('[role="dialog"] a[href^="/community/post/"]')`, 10000, "link to the new post");
       postId = await b.evaluate(`document.querySelector('[role="dialog"] a[href^="/community/post/"]').getAttribute("href").split("/").pop()`);
-      await b.click('[role="dialog"] a', "Open your post");
+      await b.click('[role="dialog"] a', "Abrí tu publicación");
       await b.until(`location.pathname.startsWith("/community/post/") && !!document.querySelector("h1")`, 15000, "post page");
       await b.until(`document.querySelector("h1").innerText.includes("Harbour at dawn")`, 10000, "title");
       await b.sleep(500);
@@ -77,32 +77,32 @@ try {
       await b.until(`document.body.innerText.includes("a quiet harbour at dawn")`, 5000, "prompt shown");
       await b.click("textarea#comment-body");
       await b.type("Taken just before sunrise.");
-      await b.click('form button[type="submit"]', "Post");
-      await b.until(`[...document.querySelectorAll('ul[aria-label="Comments"] li')].some((l) => l.innerText.includes("before sunrise"))`, 8000, "comment listed");
-      await b.click("button", "Edit");
+      await b.click('form button[type="submit"]', "Publicar");
+      await b.until(`[...document.querySelectorAll('ul[aria-label="Comentarios"] li')].some((l) => l.innerText.includes("before sunrise"))`, 8000, "comment listed");
+      await b.click("button", "Editar");
       await b.until(`!!document.querySelector('[role="dialog"] input')`, 5000, "edit window");
       await b.evaluate(`(() => { const i = document.querySelector('[role="dialog"] input'); i.select(); })()`);
       await b.type("Harbour at first light");
-      await b.click('[role="dialog"] button[type="submit"]', "Save changes");
+      await b.click('[role="dialog"] button[type="submit"]', "Guardar cambios");
       await b.until(`document.querySelector("h1").innerText.includes("first light")`, 8000, "new title");
       await b.shot("05-own-post-edited");
     }],
     ["Ada enters the open contest", async () => {
       await b.goto(`${base}/contests`);
-      await b.until(`document.querySelectorAll('ul[aria-label="Contests"] li').length >= 3`, 10000, "three contests");
+      await b.until(`document.querySelectorAll('ul[aria-label="Concursos"] li').length >= 3`, 10000, "three contests");
       await b.shot("06-contests");
       await noSideways("/contests");
-      await b.click('ul[aria-label="Contests"] a', "Quiet Cities");
+      await b.click('ul[aria-label="Concursos"] a', "Quiet Cities");
       await b.until(`location.pathname === "/contests/quiet-cities" && !!document.querySelector("h1")`, 15000, "contest page");
       await b.sleep(600);
       await b.shot("07-contest");
       await noSideways("contest page");
-      await b.click("button", "Enter a post");
+      await b.click("button", "Presentar una publicación");
       await b.until(`document.querySelectorAll('[role="dialog"] [role="radio"]').length > 0`, 10000, "her posts");
       await b.click('[role="dialog"] [role="radio"]');
-      await b.click('[role="dialog"] button', "Enter a post");
-      await b.until(`document.body.innerText.includes("You are in")`, 10000, "entered");
-      await b.click('[role="tab"]', "Rules");
+      await b.click('[role="dialog"] button', "Presentar una publicación");
+      await b.until(`document.body.innerText.includes("Estás participando")`, 10000, "entered");
+      await b.click('[role="tab"]', "Reglas");
       await b.until(`!!document.querySelector("ol li")`, 5000, "rules");
       await b.shot("08-contest-rules");
     }],
@@ -120,94 +120,94 @@ try {
     }],
     ["Ben likes and saves from the tile", async () => {
       await b.hover(feed);
-      await b.click(`${feed} button[aria-label="Like"]`);
-      await b.until(`!!document.querySelector('${feed} button[aria-pressed="true"][aria-label="Unlike"]')`, 8000, "liked");
-      await b.click(`${feed} button[aria-label="Save"]`);
-      await b.until(`!!document.querySelector('${feed} button[aria-pressed="true"][aria-label="Saved"]')`, 8000, "saved");
+      await b.click(`${feed} button[aria-label="Me gusta"]`);
+      await b.until(`!!document.querySelector('${feed} button[aria-pressed="true"][aria-label="Quitar me gusta"]')`, 8000, "liked");
+      await b.click(`${feed} button[aria-label="Guardar"]`);
+      await b.until(`!!document.querySelector('${feed} button[aria-pressed="true"][aria-label="Guardada"]')`, 8000, "saved");
     }],
     ["feed filters narrow and clear", async () => {
-      await b.click('[role="group"] button', "New");
+      await b.click('[role="group"] button', "Nuevo");
       await b.until(`document.querySelectorAll('${feed}').length >= 1`, 8000, "new tab");
-      await b.click('[role="group"] button', "All kinds");
+      await b.click('[role="group"] button', "Todos los tipos");
       await b.until(`document.querySelectorAll('[role="menuitemradio"]').length === 4`, 5000, "kind menu");
       await b.shot("11-kind-menu");
       await b.click('[role="menuitemradio"]', "Videos");
-      await b.until(`document.body.innerText.includes("No posts match these filters")`, 8000, "filtered empty");
+      await b.until(`document.body.innerText.includes("Todavía no hay publicaciones que coincidan con estos filtros.")`, 8000, "filtered empty");
       await b.shot("12-filtered-empty");
-      await b.click("button", "Clear filters");
+      await b.click("button", "Borrar filtros");
       await b.until(`document.querySelectorAll('${feed}').length >= 1`, 8000, "back again");
-      await b.click('[role="group"] button', "Top");
-      await b.until(`!!document.querySelector('[role="group"] button[aria-label^="Period"]')`, 5000, "period picker");
+      await b.click('[role="group"] button', "Destacados");
+      await b.until(`!!document.querySelector('[role="group"] button[aria-label^="Período"]')`, 5000, "period picker");
     }],
     ["saved view lists the save", async () => {
-      await b.click('nav[aria-label="Community"] a', "Saved");
-      await b.until(`document.querySelectorAll('ul[aria-label="Saved posts"] li').length === 1`, 8000, "saved post");
-      await b.click('nav[aria-label="Community"] a', "Creators");
-      await b.until(`[...document.querySelectorAll('ul[aria-label="Creators"] li')].some((l) => l.innerText.includes("Ada"))`, 8000, "Ada listed");
+      await b.click('nav[aria-label="Comunidad"] a', "Guardado");
+      await b.until(`document.querySelectorAll('ul[aria-label="Publicaciones guardadas"] li').length === 1`, 8000, "saved post");
+      await b.click('nav[aria-label="Comunidad"] a', "Creadores");
+      await b.until(`[...document.querySelectorAll('ul[aria-label="Creadores"] li')].some((l) => l.innerText.includes("Ada"))`, 8000, "Ada listed");
       await b.shot("13-creators");
     }],
     ["Ben follows Ada and comments on the post", async () => {
       await b.goto(`${base}/community/post/${postId}`);
       await b.until(`!!document.querySelector("h1")`, 15000, "post");
-      await b.click("button", "Follow");
-      await b.until(`[...document.querySelectorAll("button")].some((x) => x.innerText.trim() === "Following")`, 8000, "following");
+      await b.click("button", "Seguir");
+      await b.until(`[...document.querySelectorAll("button")].some((x) => x.innerText.trim() === "Siguiendo")`, 8000, "following");
       await b.click("textarea#comment-body");
       await b.type("Lovely stillness.");
-      await b.click('form button[type="submit"]', "Post");
-      await b.until(`[...document.querySelectorAll('ul[aria-label="Comments"] li')].some((l) => l.innerText.includes("Lovely stillness"))`, 8000, "comment");
-      await b.click('ul[aria-label="Comments"] button', "Delete");
-      await b.until(`![...document.querySelectorAll('ul[aria-label="Comments"] li')].some((l) => l.innerText.includes("Lovely stillness"))`, 8000, "comment removed");
+      await b.click('form button[type="submit"]', "Publicar");
+      await b.until(`[...document.querySelectorAll('ul[aria-label="Comentarios"] li')].some((l) => l.innerText.includes("Lovely stillness"))`, 8000, "comment");
+      await b.click('ul[aria-label="Comentarios"] button', "Eliminar");
+      await b.until(`![...document.querySelectorAll('ul[aria-label="Comentarios"] li')].some((l) => l.innerText.includes("Lovely stillness"))`, 8000, "comment removed");
       await b.shot("14-post-visitor");
     }],
     ["Ben reports it from the menu", async () => {
-      await b.click("button", "Report");
+      await b.click("button", "Denunciar");
       await b.until(`document.querySelectorAll('[role="menuitemradio"]').length === 7`, 5000, "reasons");
       await b.key("Escape");
       await b.until(`document.querySelectorAll('[role="menuitemradio"]').length === 0`, 3000, "menu closed");
     }],
     ["Recreate opens the image studio with the model and prompt", async () => {
-      await b.click("button", "Recreate");
+      await b.click("button", "Recrear");
       await b.until(`location.pathname === "/image" && location.search.includes("model=flux-schnell") && location.search.includes("prompt=")`, 15000, "studio address");
       return await b.evaluate(`location.pathname + location.search`);
     }],
     ["Ada's profile shows her post and Ben as a follower", async () => {
       await b.goto(`${base}/u/${ada}`);
-      await b.until(`!!document.querySelector("h1") && document.querySelectorAll('ul[aria-label^="Posts"] li').length === 1`, 15000, "profile with a post");
+      await b.until(`!!document.querySelector("h1") && document.querySelectorAll('ul[aria-label^="Publicaciones"] li').length === 1`, 15000, "profile with a post");
       await b.sleep(400);
       await b.shot("15-profile");
       await noSideways("profile");
-      await b.click('[role="tab"]', "Followers");
-      await b.until(`[...document.querySelectorAll('ul[aria-label="Followers"] li')].some((l) => l.innerText.includes("Ben"))`, 8000, "Ben in followers");
-      await b.click("button", "Hide their posts");
-      await b.until(`document.body.innerText.includes("You have hidden")`, 5000, "hidden");
-      await b.click("button", "Show their posts");
-      await b.until(`!document.body.innerText.includes("You have hidden")`, 5000, "shown again");
+      await b.click('[role="tab"]', "Seguidores");
+      await b.until(`[...document.querySelectorAll('ul[aria-label="Seguidores"] li')].some((l) => l.innerText.includes("Ben"))`, 8000, "Ben in followers");
+      await b.click("button", "Ocultar sus publicaciones");
+      await b.until(`document.body.innerText.includes("Ocultaste las publicaciones")`, 5000, "hidden");
+      await b.click("button", "Mostrar sus publicaciones");
+      await b.until(`!document.body.innerText.includes("Ocultaste las publicaciones")`, 5000, "shown again");
     }],
     ["Ben votes for Ada's entry", async () => {
       await b.goto(`${base}/contests/quiet-cities?tab=entries`);
-      await b.until(`document.querySelectorAll('ul[aria-label="Entries"] li').length === 1`, 15000, "an entry");
-      await b.click('ul[aria-label="Entries"] button', "Vote");
-      await b.until(`!!document.querySelector('ul[aria-label="Entries"] button[aria-pressed="true"]')`, 8000, "voted");
+      await b.until(`document.querySelectorAll('ul[aria-label="Participantes"] li').length === 1`, 15000, "an entry");
+      await b.click('ul[aria-label="Participantes"] button', "Votar");
+      await b.until(`!!document.querySelector('ul[aria-label="Participantes"] button[aria-pressed="true"]')`, 8000, "voted");
       await b.shot("16-contest-entries");
     }],
     ["a missing post and contest say so", async () => {
       await b.goto(`${base}/community/post/pst_doesnotexist`);
-      await b.until(`document.body.innerText.includes("not here anymore")`, 10000, "post not found");
+      await b.until(`document.body.innerText.includes("Esta publicación ya no está.")`, 10000, "post not found");
       await b.goto(`${base}/contests/nope`);
-      await b.until(`document.body.innerText.includes("does not exist")`, 10000, "contest not found");
+      await b.until(`document.body.innerText.includes("Ese concurso no existe.")`, 10000, "contest not found");
     }],
     ["signed out: reading works, a like makes a guest, comments ask to join", async () => {
       await b.evaluate(post("/api/auth/logout"));
       await b.goto(`${base}/community/post/${postId}`);
       await b.until(`!!document.querySelector("h1")`, 15000, "post");
-      await b.until(`document.body.innerText.includes("Create a free account to comment")`, 5000, "comment invite");
-      await b.click("button", "Like");
-      await b.until(`[...document.querySelectorAll("button[aria-pressed='true']")].some((x) => x.innerText.includes("Unlike"))`, 10000, "guest like");
+      await b.until(`document.body.innerText.includes("Iniciá sesión para comentar.")`, 5000, "comment invite");
+      await b.click("button", "Me gusta");
+      await b.until(`[...document.querySelectorAll("button[aria-pressed='true']")].some((x) => x.innerText.includes("Quitar me gusta"))`, 10000, "guest like");
       const me = await b.evaluate(`fetch("/api/auth/me").then((r) => r.json())`);
       if (!me.user?.isGuest) throw new Error("no guest account was made");
       await b.shot("17-guest-post");
       await b.goto(`${base}/community?view=following`);
-      await b.until(`!!document.querySelector('section[aria-label="From people you follow"]') && document.body.innerText.includes("Follow members to see their work here")`, 10000, "following view");
+      await b.until(`!!document.querySelector('section[aria-label="De la gente que seguís"]') && document.body.innerText.includes("Seguí a otros miembros para ver su trabajo acá.")`, 10000, "following view");
       await b.shot("18-guest-following");
     }],
   ]);

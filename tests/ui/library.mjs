@@ -13,20 +13,20 @@ const call = (path, body, method = "POST") =>
   b.evaluate(
     `fetch(${JSON.stringify(path)}, { method: ${JSON.stringify(method)}, headers: { "content-type": "application/json" }, body: ${body ? JSON.stringify(JSON.stringify(body)) : "undefined"} }).then(async (r) => ({ status: r.status, body: await r.json().catch(() => null) }))`,
   );
-const side = (label) => b.click("nav[aria-label='Library'] button", label);
+const side = (label) => b.click("nav[aria-label='Biblioteca'] button", label);
 
 let ok = false;
 let want = 3; // generated files expected
-let total = 0; // tiles in "All files"
+let total = 0; // tiles in "Todos los archivos"
 try {
   ok = await scenario(b, [
     ["signed out: the page explains itself and asks to sign in", async () => {
       await b.goto(`${base}/library`);
-      await b.until(`document.body.innerText.includes("Your Library")`, 15000, "signed-out panel");
-      await b.until(`[...document.querySelectorAll("button")].some((x) => x.textContent.includes("Sign in"))`, 5000, "sign-in button");
+      await b.until(`document.body.innerText.includes("Tu biblioteca")`, 15000, "signed-out panel");
+      await b.until(`[...document.querySelectorAll("button")].some((x) => x.textContent.includes("Iniciar sesión"))`, 5000, "sign-in button");
       await b.shot("01-signed-out");
       await noSideways();
-      await b.click("button", "Sign in");
+      await b.click("button", "Iniciar sesión");
       await b.until(`!!document.querySelector('[role="dialog"]')`, 5000, "login dialog");
       await b.key("Escape");
     }],
@@ -59,11 +59,11 @@ try {
       total = want + 1;
       await b.until(`document.querySelectorAll('${tiles}').length === ${total}`, 15000, "every tile");
       await b.until(`[...document.querySelectorAll('${tiles} img')].every((i) => i.complete && i.naturalWidth > 0)`, 15000, "pictures loaded");
-      await b.until(`document.body.innerText.includes("Today")`, 3000, "the Today group");
+      await b.until(`document.body.innerText.includes("Hoy")`, 3000, "the Today group");
       await b.sleep(500);
       await b.shot("02-grid");
       await noSideways();
-      return `${extra.join(", ")}; ` + (await b.evaluate(`[...document.querySelectorAll("nav[aria-label='Library'] button")].map((x) => x.innerText.replace(/\\n/g, " ")).join(" | ")`));
+      return `${extra.join(", ")}; ` + (await b.evaluate(`[...document.querySelectorAll("nav[aria-label='Biblioteca'] button")].map((x) => x.innerText.replace(/\\n/g, " ")).join(" | ")`));
     }],
     ["hover shows the select box", async () => {
       await b.hover(tiles);
@@ -75,17 +75,17 @@ try {
       await b.type("crane");
       await b.until(`document.querySelectorAll('${tiles}').length === 1`, 8000, "one match");
       await b.shot("04-search");
-      await b.click('button[aria-label="Clear search"]');
+      await b.click('button[aria-label="Borrar búsqueda"]');
       await b.until(`document.querySelectorAll('${tiles}').length === ${total}`, 8000, "all back");
     }],
     ["filter menu: uploads only", async () => {
-      await b.click("button", "Filter");
+      await b.click("button", "Filtro");
       await b.until(`document.querySelectorAll('[role="menuitemradio"]').length >= 5`, 5000, "filter rows");
       await b.sleep(300);
       await b.shot("05-filter");
-      await b.evaluate(`[...document.querySelectorAll('[role="menuitemradio"]')].find((x) => x.textContent.trim() === "Uploaded").click()`);
+      await b.evaluate(`[...document.querySelectorAll('[role="menuitemradio"]')].find((x) => x.textContent.trim() === "Subidos").click()`);
       await b.until(`document.querySelectorAll('${tiles}').length === 1`, 8000, "one upload");
-      await b.click('[role="menuitemradio"]', "Clear filters");
+      await b.click('[role="menuitemradio"]', "Limpiar filtros");
       await b.key("Escape");
       await b.until(`!document.querySelector('[role="menuitemradio"]')`, 3000, "menu closed");
       await b.until(`document.querySelectorAll('${tiles}').length === ${total}`, 8000, "all back");
@@ -98,56 +98,56 @@ try {
       await b.shot("06-viewer");
     }],
     ["favourite from the large view", async () => {
-      await b.click('[role="dialog"] button', "Favourite");
+      await b.click('[role="dialog"] button', "Favorito");
       await b.until(`[...document.querySelectorAll('[role="dialog"] button')].some((x) => x.getAttribute("aria-pressed") === "true")`, 5000, "favourited");
       await b.key("Escape");
       await b.until(`!document.querySelector('[role="dialog"]')`, 3000, "closed");
-      await side("Favourites");
+      await side("Favoritos");
       await b.until(`document.querySelectorAll('${tiles}').length === 1`, 8000, "one favourite");
       await b.shot("07-favourites");
     }],
     ["create a folder and move files in", async () => {
-      await side("Folders");
-      await b.click("button", "New folder");
+      await side("Carpetas");
+      await b.click("button", "Carpeta nueva");
       await b.until(`!!document.querySelector('[role="dialog"] input')`, 3000, "name field");
       await b.type("Seaside");
       await b.click('[role="dialog"] button[type="submit"]');
       await b.until(`document.body.innerText.includes("Seaside")`, 5000, "folder card");
       await b.shot("08-folders");
-      await side("All files");
+      await side("Todos los archivos");
       await b.until(`document.querySelectorAll('${tiles}').length === ${total}`, 8000, "grid");
-      await b.click('main [role="checkbox"]', "Select everything");
+      await b.click('main [role="checkbox"]', "Seleccionar todo");
       await b.until(`!!document.querySelector('[role="toolbar"]')`, 3000, "selection bar");
       await b.shot("09-selected");
-      await b.click('[role="toolbar"] button', "Move");
+      await b.click('[role="toolbar"] button', "Mover");
       await b.until(`[...document.querySelectorAll('[role="menuitemradio"]')].some((x) => x.textContent.includes("Seaside"))`, 3000, "folder in menu");
       await b.click('[role="menuitemradio"]', "Seaside");
       await b.until(`!document.querySelector('[role="toolbar"]')`, 5000, "bar gone");
-      await side("Folders");
-      await b.until(`document.body.innerText.includes("${total} files")`, 5000, "folder count");
+      await side("Carpetas");
+      await b.until(`document.body.innerText.includes("${total} archivos")`, 5000, "folder count");
       await b.click("main ul li button", "Seaside");
       await b.until(`document.querySelectorAll('${tiles}').length === ${total}`, 8000, "folder contents");
       await b.shot("10-folder-open");
     }],
     ["delete one file to the trash and restore it", async () => {
-      await side("All files");
+      await side("Todos los archivos");
       await b.until(`document.querySelectorAll('${tiles}').length === ${total}`, 8000, "grid");
       await b.hover(tiles);
       await b.click(`${tiles} [role="checkbox"]`);
-      await b.click('[role="toolbar"] button', "Delete");
+      await b.click('[role="toolbar"] button', "Eliminar");
       await b.until(`document.querySelectorAll('${tiles}').length === ${total - 1}`, 8000, "one fewer");
-      await side("Trash");
-      await b.until(`document.querySelectorAll('main ul[aria-label="Trash"] li').length === 1`, 8000, "one in trash");
-      await b.until(`[...document.querySelectorAll('main ul[aria-label="Trash"] img')].every((i) => i.complete && i.naturalWidth > 0)`, 8000, "trash preview loaded");
+      await side("Papelera");
+      await b.until(`document.querySelectorAll('main ul[aria-label="Papelera"] li').length === 1`, 8000, "one in trash");
+      await b.until(`[...document.querySelectorAll('main ul[aria-label="Papelera"] img')].every((i) => i.complete && i.naturalWidth > 0)`, 8000, "trash preview loaded");
       await b.sleep(400);
       await b.shot("11-trash");
-      await b.click('main ul[aria-label="Trash"] li button');
-      await b.click('[role="toolbar"] button', "Restore");
-      await b.until(`document.body.innerText.includes("The trash is empty")`, 8000, "trash empty");
+      await b.click('main ul[aria-label="Papelera"] li button');
+      await b.click('[role="toolbar"] button', "Restaurar");
+      await b.until(`document.body.innerText.includes("La papelera está vacía.")`, 8000, "trash empty");
     }],
     ["create an element from own pictures", async () => {
-      await side("Elements");
-      await b.click("main button", "New element");
+      await side("Elementos");
+      await b.click("main button", "Elemento nuevo");
       await b.until(`document.querySelectorAll('[role="dialog"] li button').length >= 2`, 8000, "picture picker");
       await b.click('[role="dialog"] input[required]');
       await b.type("Harbour light");

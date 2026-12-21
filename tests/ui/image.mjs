@@ -5,7 +5,7 @@ import { launch, scenario } from "./browser.mjs";
 
 const [base, out, W = "1440", H = "900"] = process.argv.slice(2);
 const b = await launch({ width: Number(W), height: Number(H), out });
-const tiles = `ul[aria-label="Your images"] li`;
+const tiles = `ul[aria-label="Tus imágenes"] li`;
 let ok = false;
 try {
   ok = await scenario(b, [
@@ -22,7 +22,7 @@ try {
       await b.click("button", "Generate");
       await b.until(`!!document.querySelector('[role="alert"]')`, 5000, "an alert");
       await b.shot("02-blocked");
-      await b.click('[role="alert"] button', "Dismiss");
+      await b.click('[role="alert"] button', "Cerrar");
     }],
     ["model picker opens, lists models, and picks one", async () => {
       await b.click('button[aria-haspopup="dialog"]', "Model:");
@@ -50,8 +50,8 @@ try {
       if (!where.startsWith("Aspect ratio")) throw new Error(`focus went to "${where}"`);
     }],
     ["count goes up to 2", async () => {
-      await b.click("button", "One more");
-      await b.until(`document.body.innerText.includes("2/4") || !!document.querySelector('[aria-label="2 of 4"]')`, 3000, "count 2");
+      await b.click("button", "Una más");
+      await b.until(`document.body.innerText.includes("2/4") || !!document.querySelector('[aria-label="2 de 4"]')`, 3000, "count 2");
     }],
     ["type a prompt and generate", async () => {
       await b.click("textarea");
@@ -84,54 +84,54 @@ try {
       await b.shot("09-reload");
     }],
     ["view menu changes the grid", async () => {
-      await b.click("button", "View");
+      await b.click("button", "Vista");
       await b.until(`document.querySelectorAll('[role="menuitemradio"]').length === 3`, 5000, "three sizes");
       await b.sleep(300);
       await b.shot("10-view");
-      await b.click('[role="menuitemradio"]', "Large");
+      await b.click('[role="menuitemradio"]', "Mosaicos grandes");
       await b.sleep(400);
       await b.shot("10b-large");
     }],
     ["use again loads the prompt back", async () => {
       await b.hover(tiles);
-      await b.click(`${tiles} button`, "Use this prompt");
+      await b.click(`${tiles} button`, "Usar esta indicación");
       await b.until(`document.querySelector("textarea").value.includes("paper boat")`, 3000, "prompt in the box");
     }],
     ["the toolbar has Filter and View, as drawn", async () => {
-      const r = await b.evaluate(`JSON.stringify([...document.querySelectorAll("button")].filter((e) => /^(Filter|View)$/.test(e.textContent.trim())).map((e) => { const r = e.getBoundingClientRect(); return [e.textContent.trim(), Math.round(r.width), Math.round(r.height), Math.round(window.innerWidth - r.right)]; }))`);
+      const r = await b.evaluate(`JSON.stringify([...document.querySelectorAll("button")].filter((e) => /^(Filtro|Vista)$/.test(e.textContent.trim())).map((e) => { const r = e.getBoundingClientRect(); return [e.textContent.trim(), Math.round(r.width), Math.round(r.height), Math.round(window.innerWidth - r.right)]; }))`);
       const list = JSON.parse(r);
       if (list.length !== 2) throw new Error(`toolbar buttons: ${r}`);
       return r;
     }],
     ["a result opens large with its details", async () => {
-      await b.click(`${tiles} button`, "Open:");
+      await b.click(`${tiles} button`, "Abrir:");
       await b.until(`!!document.querySelector('[role="dialog"] img')`, 5000, "the viewer");
       await b.until(`document.querySelector('[role="dialog"]').innerText.includes("Cost")`, 3000, "cost line");
       await b.sleep(400);
       await b.shot("12-viewer");
       const text = await b.evaluate(`document.querySelector('[role="dialog"]').innerText`);
-      for (const want of ["paper boat", "FLUX", "Made", "Download", "Use these settings", "Publish"]) if (!text.includes(want)) throw new Error(`viewer lacks "${want}"`);
+      for (const want of ["paper boat", "FLUX", "Creada", "Descargar", "Usar estos ajustes", "Publicar"]) if (!text.includes(want)) throw new Error(`viewer lacks "${want}"`);
     }],
     ["arrow keys step through the results", async () => {
-      const before = await b.evaluate(`document.querySelector('[role="dialog"]').innerText.match(/\\d+ of \\d+/)?.[0] ?? ""`);
+      const before = await b.evaluate(`document.querySelector('[role="dialog"]').innerText.match(/\\d+ de \\d+/)?.[0] ?? ""`);
       await b.key("ArrowRight");
       await b.sleep(200);
-      const after = await b.evaluate(`document.querySelector('[role="dialog"]').innerText.match(/\\d+ of \\d+/)?.[0] ?? ""`);
+      const after = await b.evaluate(`document.querySelector('[role="dialog"]').innerText.match(/\\d+ de \\d+/)?.[0] ?? ""`);
       if (!before || before === after) throw new Error(`position stayed "${before}" -> "${after}"`);
       await b.key("ArrowLeft");
       return `${before} -> ${after}`;
     }],
     ["favourite from the viewer", async () => {
-      await b.click('[role="dialog"] button', "Favourite");
+      await b.click('[role="dialog"] button', "Favorito");
       await b.until(`!!document.querySelector('[role="dialog"] button[aria-pressed="true"]')`, 5000, "favourited");
     }],
     ["publishing as a guest asks for an account", async () => {
-      await b.click('[role="dialog"] button', "Publish");
-      await b.until(`document.querySelector('[role="dialog"]').innerText.includes("Create account")`, 3000, "account prompt");
+      await b.click('[role="dialog"] button', "Publicar");
+      await b.until(`document.querySelector('[role="dialog"]').innerText.includes("Crear cuenta")`, 3000, "account prompt");
       await b.shot("13-publish-guest");
     }],
     ["use as reference puts the picture in the composer", async () => {
-      await b.click('[role="dialog"] button', "Use as reference");
+      await b.click('[role="dialog"] button', "Usar como referencia");
       await b.until(`!document.querySelector('[role="dialog"]')`, 3000, "viewer closed");
       await b.until(`!!document.querySelector('ul[aria-label="Attached files"] img, ul[aria-label="Attached files"] li')`, 3000, "attached file");
       const chip = await b.evaluate(`document.querySelector('button[aria-label^="Model:"]').getAttribute("aria-label")`);
@@ -140,73 +140,73 @@ try {
       return chip;
     }],
     ["filter by favourites", async () => {
-      await b.click("button", "Filter");
+      await b.click("button", "Filtro");
       await b.until(`document.querySelectorAll('[role="menuitemradio"]').length >= 4`, 5000, "filter menu");
       await b.sleep(300);
       await b.shot("15-filter");
-      await b.click('[role="menuitemradio"]', "Favourites only");
+      await b.click('[role="menuitemradio"]', "Solo favoritos");
       await b.until(`document.querySelectorAll('${tiles} img').length === 1`, 5000, "one favourite");
-      await b.click("button", "Filter");
+      await b.click("button", "Filtro");
       await b.until(`document.querySelectorAll('[role="menuitemradio"]').length >= 4`, 5000, "filter menu");
-      await b.click('[role="menuitemradio"]', "Clear filters");
+      await b.click('[role="menuitemradio"]', "Limpiar filtros");
       await b.until(`document.querySelectorAll('${tiles} img').length >= 2`, 5000, "all back");
     }],
     ["select several, trash, then undo", async () => {
       const n = await b.evaluate(`document.querySelectorAll('${tiles} img').length`);
       await b.hover(tiles);
       await b.click(`${tiles} [role="checkbox"]`);
-      await b.until(`document.body.innerText.includes("1 selected")`, 3000, "selection bar");
+      await b.until(`document.body.innerText.includes("1 seleccionada")`, 3000, "selection bar");
       await b.sleep(200);
       await b.shot("16-selected");
-      await b.click('[role="toolbar"] button', "Move to trash");
+      await b.click('[role="toolbar"] button', "Mover a la papelera");
       await b.until(`document.querySelectorAll('${tiles} img').length === ${n - 1}`, 5000, "one fewer");
       await b.until(`!!document.querySelector('[role="status"] button')`, 3000, "undo");
       await b.shot("17-trashed");
-      await b.click('[role="status"] button', "Undo");
+      await b.click('[role="status"] button', "Deshacer");
       await b.until(`document.querySelectorAll('${tiles} img').length === ${n}`, 5000, "back again");
     }],
     ["a failed job shows why and can be tried again", async () => {
       await b.click("textarea");
       await b.evaluate(`(() => { const t = document.querySelector("textarea"); t.select(); })()`);
       await b.type("[fail] a lighthouse in a storm");
-      await b.click("button", "One fewer");
+      await b.click("button", "Una menos");
       await b.click("textarea");
       await b.key("Enter");
-      await b.until(`[...document.querySelectorAll('${tiles}')].some((li) => li.innerText.includes("Try it again"))`, 60000, "failed tile");
+      await b.until(`[...document.querySelectorAll('${tiles}')].some((li) => li.innerText.includes("Probar de nuevo"))`, 60000, "failed tile");
       await b.sleep(300);
       await b.shot("18-failed");
-      await b.click(`${tiles} button`, "Remove");
-      await b.until(`![...document.querySelectorAll('${tiles}')].some((li) => li.innerText.includes("Try it again"))`, 5000, "failed tile removed");
+      await b.click(`${tiles} button`, "Quitar");
+      await b.until(`![...document.querySelectorAll('${tiles}')].some((li) => li.innerText.includes("Probar de nuevo"))`, 5000, "failed tile removed");
     }],
     ["a queued job can be canceled and leaves a Canceled tile", async () => {
       await b.click("textarea");
       await b.evaluate(`document.querySelector("textarea").select()`);
       await b.type("A red kite over a wheat field");
-      await b.click("button", "One more");
-      await b.click("button", "One more");
-      await b.click("button", "One more");
+      await b.click("button", "Una más");
+      await b.click("button", "Una más");
+      await b.click("button", "Una más");
       await b.click("textarea");
       await b.key("Enter");
       await b.until(`[...document.querySelectorAll('${tiles}')].some((li) => li.getAttribute("aria-busy") === "true")`, 15000, "pending tiles");
-      const found = await b.evaluate(`!![...document.querySelectorAll('${tiles} button')].find((e) => e.textContent.trim() === "Cancel")`);
+      const found = await b.evaluate(`!![...document.querySelectorAll('${tiles} button')].find((e) => e.textContent.trim() === "Cancelar")`);
       if (!found) return "every job started before a cancel was possible (mock is fast)";
-      await b.click(`${tiles} button`, "Cancel");
+      await b.click(`${tiles} button`, "Cancelar");
       // The job may start in the moment between seeing the button and the click; the server then says so.
-      await b.until(`[...document.querySelectorAll('${tiles}')].some((li) => li.innerText.includes("Nothing was charged")) || !!document.querySelector('[role="alert"]')`, 8000, "canceled tile or the server's reason");
+      await b.until(`[...document.querySelectorAll('${tiles}')].some((li) => li.innerText.includes("No se generó nada.")) || !!document.querySelector('[role="alert"]')`, 8000, "canceled tile or the server's reason");
       await b.shot("19-canceled");
       if (await b.evaluate(`!!document.querySelector('[role="alert"]')`)) return `race: ${await b.evaluate(`document.querySelector('[role="alert"]').innerText`)}`;
-      await b.click(`${tiles} button`, "Dismiss");
+      await b.click(`${tiles} button`, "Descartar");
       return "canceled one";
     }],
     ["a result tile is reachable with the keyboard and opens with Enter", async () => {
       await b.until(`!document.querySelector('[aria-busy="true"]')`, 60000, "all work finished");
-      await b.evaluate(`document.querySelector('${tiles} button[aria-label^="Open:"]').focus()`);
+      await b.evaluate(`document.querySelector('${tiles} button[aria-label^="Abrir:"]').focus()`);
       await b.key("Enter");
       await b.until(`!!document.querySelector('[role="dialog"] img')`, 5000, "the viewer");
       await b.key("Escape");
       await b.until(`!document.querySelector('[role="dialog"]')`, 3000, "closed");
       const back = await b.evaluate(`document.activeElement?.getAttribute("aria-label") || ""`);
-      if (!back.startsWith("Open:")) throw new Error(`focus went to "${back}"`);
+      if (!back.startsWith("Abrir:")) throw new Error(`focus went to "${back}"`);
     }],
     ["no sideways scroll with results", async () => {
       if (await b.evaluate(`document.documentElement.scrollWidth > window.innerWidth + 1`)) throw new Error("page is wider than the window");

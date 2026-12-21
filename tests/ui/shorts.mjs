@@ -5,8 +5,8 @@ import { launch, scenario } from "./browser.mjs";
 
 const [base, out, W = "1440", H = "900"] = process.argv.slice(2);
 const b = await launch({ width: Number(W), height: Number(H), out });
-const ideas = `ul[aria-label="Starter ideas"] li`;
-const mine = `ul[aria-label="Your shorts"] li`;
+const ideas = `ul[aria-label="Ideas para arrancar"] li`;
+const mine = `ul[aria-label="Tus cortos"] li`;
 const dialog = `[role="dialog"]`;
 const wide = async () => {
   if (await b.evaluate(`document.documentElement.scrollWidth > window.innerWidth + 1 || [...document.querySelectorAll("main li, main h1, main button")].some((e) => e.getBoundingClientRect().right > window.innerWidth + 1)`)) {
@@ -22,11 +22,11 @@ try {
       await b.sleep(900);
       await b.shot("01-hero");
       const text = await b.evaluate(`document.querySelector("main").innerText`);
-      for (const want of ["Start generating", "How does it work?", "Starter ideas", "Your shorts"]) if (!text.includes(want)) throw new Error(`page lacks "${want}"`);
+      for (const want of ["Empezar a generar", "¿Cómo funciona?", "Ideas para arrancar", "Tus cortos"]) if (!text.includes(want)) throw new Error(`page lacks "${want}"`);
     }],
     ["no sideways scroll", wide],
     ["the hero sits as drawn", async () => {
-      const r = JSON.parse(await b.evaluate(`JSON.stringify((() => { const s = [...document.querySelectorAll("button")].find((e) => e.textContent.trim() === "Start generating").getBoundingClientRect(); const t = document.querySelector('[role="tablist"]').getBoundingClientRect(); const tile = document.querySelector('${ideas} button').getBoundingClientRect(); return { start: [Math.round(s.x), Math.round(s.y), Math.round(s.width), Math.round(s.height)], tabs: [Math.round(t.x), Math.round(t.y), Math.round(t.width), Math.round(t.height)], tile: [Math.round(tile.x), Math.round(tile.y), Math.round(tile.width), Math.round(tile.height)] }; })())`));
+      const r = JSON.parse(await b.evaluate(`JSON.stringify((() => { const s = [...document.querySelectorAll("button")].find((e) => e.textContent.trim() === "Empezar a generar").getBoundingClientRect(); const t = document.querySelector('[role="tablist"]').getBoundingClientRect(); const tile = document.querySelector('${ideas} button').getBoundingClientRect(); return { start: [Math.round(s.x), Math.round(s.y), Math.round(s.width), Math.round(s.height)], tabs: [Math.round(t.x), Math.round(t.y), Math.round(t.width), Math.round(t.height)], tile: [Math.round(tile.x), Math.round(tile.y), Math.round(tile.width), Math.round(tile.height)] }; })())`));
       if (r.start[3] !== 40) throw new Error(`Start generating is ${r.start[3]} high`);
       return JSON.stringify(r);
     }],
@@ -36,37 +36,37 @@ try {
       await b.shot("02-idea-hover");
     }],
     ["How does it work opens and Escape closes it", async () => {
-      await b.click("button", "How does it work?");
-      await b.until(`!!document.querySelector('${dialog}') && document.querySelector('${dialog}').innerText.includes("How Shorts works")`, 5000, "the help");
+      await b.click("button", "¿Cómo funciona?");
+      await b.until(`!!document.querySelector('${dialog}') && document.querySelector('${dialog}').innerText.includes("Cómo funcionan los Cortos")`, 5000, "the help");
       await b.sleep(300);
       await b.shot("03-how");
       await b.key("Escape");
       await b.until(`!document.querySelector('${dialog}')`, 3000, "help closed");
     }],
     ["Your shorts is empty for a visitor", async () => {
-      await b.click('[role="tab"]', "Your shorts");
-      await b.until(`document.querySelector("main").innerText.includes("Your shorts will appear here")`, 5000, "empty state");
+      await b.click('[role="tab"]', "Tus cortos");
+      await b.until(`document.querySelector("main").innerText.includes("Tus cortos van a aparecer acá.")`, 5000, "empty state");
       await b.sleep(300);
       await b.shot("04-mine-empty");
-      await b.click('[role="tab"]', "Starter ideas");
+      await b.click('[role="tab"]', "Ideas para arrancar");
     }],
     ["Generate with no idea says what is missing", async () => {
-      await b.click("button", "Start generating");
+      await b.click("button", "Empezar a generar");
       await b.until(`!!document.querySelector('${dialog} textarea')`, 5000, "the form");
-      await b.click(`${dialog} button[type="submit"]`, "Generate");
+      await b.click(`${dialog} button[type="submit"]`, "Generar");
       await b.until(`!!document.querySelector('${dialog} [role="alert"]')`, 5000, "an alert");
       await b.shot("05-blocked");
-      await b.click(`${dialog} [role="alert"] button`, "Dismiss");
+      await b.click(`${dialog} [role="alert"] button`, "Descartar");
       await b.key("Escape");
       await b.until(`!document.querySelector('${dialog}')`, 3000, "form closed");
     }],
     ["an idea opens the form with its prompt, held to 9:16 and short lengths", async () => {
-      await b.click(`${ideas} button`, "Use this idea");
+      await b.click(`${ideas} button`, "Usar esta idea");
       await b.until(`(document.querySelector('${dialog} textarea')?.value || "").length > 20`, 5000, "prompt filled in");
       await b.until(`!!document.querySelector('${dialog} button[aria-label^="Model:"]')`, 5000, "model chip");
       await b.sleep(300);
       await b.shot("06-form");
-      const lengths = JSON.parse(await b.evaluate(`JSON.stringify([...document.querySelectorAll('${dialog} [role="radiogroup"][aria-label="Length"] [role="radio"]')].map((e) => parseInt(e.textContent)))`));
+      const lengths = JSON.parse(await b.evaluate(`JSON.stringify([...document.querySelectorAll('${dialog} [role="radiogroup"][aria-label="Duración"] [role="radio"]')].map((e) => parseInt(e.textContent)))`));
       if (!lengths.length || lengths.some((n) => n > 10)) throw new Error(`lengths ${lengths}`);
       if (!(await b.evaluate(`document.querySelector('${dialog}').innerText.includes("9:16")`))) throw new Error("no 9:16 frame");
       await b.click(`${dialog} [role="radio"]`, `${lengths[0]}s`);
@@ -84,7 +84,7 @@ try {
       return `${n} models`;
     }],
     ["generate queues a short and shows it in Your shorts", async () => {
-      await b.click(`${dialog} button[type="submit"]`, "Generate");
+      await b.click(`${dialog} button[type="submit"]`, "Generar");
       await b.until(`!document.querySelector('${dialog}')`, 15000, "form closed");
       await b.until(`document.querySelectorAll('${mine}').length >= 1`, 15000, "a pending tile");
       await b.sleep(400);
@@ -110,54 +110,54 @@ try {
       return `aspect ${job.params.aspect}, duration ${job.params.duration}`;
     }],
     ["a short opens large with its details", async () => {
-      await b.click(`${mine} button`, "Open:");
+      await b.click(`${mine} button`, "Abrir:");
       await b.until(`!!document.querySelector('${dialog} video')`, 5000, "the viewer");
       await b.sleep(500);
       await b.shot("10-viewer");
       const text = await b.evaluate(`document.querySelector('${dialog}').innerText`);
-      for (const want of ["Download", "Favourite", "Use these settings", "Delete", "Cost"]) if (!text.includes(want)) throw new Error(`viewer lacks "${want}"`);
+      for (const want of ["Descargar", "Favorito", "Usar estos ajustes", "Eliminar", "Cost"]) if (!text.includes(want)) throw new Error(`viewer lacks "${want}"`);
     }],
     ["favourite from the viewer", async () => {
-      await b.click(`${dialog} button`, "Favourite");
+      await b.click(`${dialog} button`, "Favorito");
       await b.until(`!!document.querySelector('${dialog} button[aria-pressed="true"]')`, 5000, "favourited");
     }],
     ["use these settings fills the form again", async () => {
-      await b.click(`${dialog} button`, "Use these settings");
+      await b.click(`${dialog} button`, "Usar estos ajustes");
       await b.until(`(document.querySelector('${dialog} textarea')?.value || "").length > 20`, 5000, "prompt back in the form");
       await b.key("Escape");
       await b.until(`!document.querySelector('${dialog}')`, 3000, "form closed");
     }],
     ["a failed short shows why, and can be tried again", async () => {
-      await b.click("button", "Start generating");
+      await b.click("button", "Empezar a generar");
       await b.until(`!!document.querySelector('${dialog} textarea')`, 5000, "the form");
       await b.evaluate(`(() => { const t = document.querySelector('${dialog} textarea'); t.focus(); t.select(); })()`);
       await b.type("A tin robot waters a sunflower [fail]");
-      await b.click(`${dialog} button[type="submit"]`, "Generate");
+      await b.click(`${dialog} button[type="submit"]`, "Generar");
       await b.until(`!document.querySelector('${dialog}')`, 15000, "form closed");
-      await b.until(`[...document.querySelectorAll('${mine} button')].some((e) => e.textContent.includes("Try again"))`, 60000, "a failed tile");
+      await b.until(`[...document.querySelectorAll('${mine} button')].some((e) => e.textContent.includes("Probar de nuevo"))`, 60000, "a failed tile");
       await b.sleep(400);
       await b.shot("12-failed");
       const before = await b.evaluate(`document.querySelectorAll('${mine}').length`);
-      await b.click(`${mine} button`, "Try again");
+      await b.click(`${mine} button`, "Probar de nuevo");
       await b.until(`document.querySelectorAll('${mine}').length > ${before}`, 15000, "a new attempt");
-      await b.until(`[...document.querySelectorAll('${mine} button')].filter((e) => e.textContent.includes("Try again")).length >= 2`, 60000, "it fails again");
+      await b.until(`[...document.querySelectorAll('${mine} button')].filter((e) => e.textContent.includes("Probar de nuevo")).length >= 2`, 60000, "it fails again");
     }],
     ["remove the failed ones", async () => {
       for (let i = 0; i < 2; i++) {
         const n = await b.evaluate(`document.querySelectorAll('${mine}').length`);
-        await b.click(`${mine} button`, "Remove");
+        await b.click(`${mine} button`, "Quitar");
         await b.until(`document.querySelectorAll('${mine}').length < ${n}`, 10000, "one fewer tile");
       }
     }],
     ["delete a short for good, after asking", async () => {
-      await b.click(`${mine} button`, "Open:");
+      await b.click(`${mine} button`, "Abrir:");
       await b.until(`!!document.querySelector('${dialog} video')`, 5000, "the viewer");
-      await b.click(`${dialog} button`, "Delete");
+      await b.click(`${dialog} button`, "Eliminar");
       await b.until(`!!document.querySelector('[role="alertdialog"]')`, 3000, "the question");
       await b.shot("13-confirm");
-      await b.click('[role="alertdialog"] button', "Delete for good");
+      await b.click('[role="alertdialog"] button', "Eliminar definitivamente");
       await b.until(`!document.querySelector('${dialog}')`, 5000, "viewer closed");
-      await b.until(`document.querySelector("main").innerText.includes("Your shorts will appear here")`, 10000, "empty again");
+      await b.until(`document.querySelector("main").innerText.includes("Tus cortos van a aparecer acá.")`, 10000, "empty again");
       await b.shot("14-empty-again");
     }],
     ["still no sideways scroll", wide],

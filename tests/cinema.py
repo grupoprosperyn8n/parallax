@@ -338,7 +338,7 @@ check("batch: stopping a finished batch is harmless", s == 200 and out["batch"][
 # --- export ---------------------------------------------------------------------------------------
 s, h, payload = call("GET", f"/api/cinema/projects/{pid}/export?format=csv", raw=True)
 lines = payload.decode().strip().split("\r\n")
-check("export: csv shot list", s == 200 and "text/csv" in h.get("Content-Type", "") and lines[0].startswith('"Shot"') and len(lines) == 9, f"{s} {len(lines)}")
+check("export: csv shot list", s == 200 and "text/csv" in h.get("Content-Type", "") and lines[0].startswith('"Toma"') and len(lines) == 9, f"{s} {len(lines)}")
 s, h, payload = call("GET", f"/api/cinema/projects/{pid}/export?format=json", raw=True)
 data = json.loads(payload) if s == 200 else {}
 check("export: json project", s == 200 and data.get("format") == "parallax-cinema" and len(data["scenes"]) == 2, f"{s}")

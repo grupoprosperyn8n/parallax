@@ -287,9 +287,9 @@ if m:
 
 send(A, cid, "ask me whether blue works")
 q = wait_for(lambda: cards(A, cid, "question", "pending"), 20)
-check("ask_user: question card with choices", q and q[0]["body"]["choices"] == ["Yes", "No"], str(q[0]["body"] if q else None)[:160])
+check("ask_user: question card with choices", q and q[0]["body"]["choices"] == ["Sí", "No"], str(q[0]["body"] if q else None)[:160])
 if q:
-    s, out = call(A, "POST", f"/api/super/approvals/{q[0]['body']['approvalId']}", {"choice": "Yes"})
+    s, out = call(A, "POST", f"/api/super/approvals/{q[0]['body']['approvalId']}", {"choice": "Sí"})
     check("ask_user: answered", s == 200 and out["status"] == "answered", f"{s} {out}")
 wait_for(lambda: idle(A, cid), 20)
 
