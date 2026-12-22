@@ -7,6 +7,7 @@ import {
   defaultModel,
   getModel,
   inputSecondsOf,
+  lengthProblem,
   modelsFor,
   quoteJob,
   resolveValues,
@@ -154,7 +155,7 @@ export function findBlocker(
   }
   if (now.uploading > 0) return "Esperá a que termine la subida.";
   const short = now.slots.find((s) => (now.attached[s.id]?.length ?? 0) < s.min);
-  if (!short) return null;
+  if (!short) return now.slots.map((s) => lengthProblem(s, now.attached[s.id] ?? [])).find(Boolean) ?? null;
   return short.min === 1 ? `Add ${short.label.toLowerCase()} first.` : `"${short.label}" needs at least ${short.min} files.`;
 }
 

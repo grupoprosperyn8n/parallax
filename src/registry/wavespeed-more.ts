@@ -5,6 +5,7 @@
  * The price rules are in `wavespeed-prices.ts`.
  *
  *   https://wavespeed.ai/models/google/gemini-omni-1.2-flash/text-to-video  and /image-to-video
+ *   https://wavespeed.ai/models/google/gemini-omni-1.2-flash/reference-to-video  (read 2026-12-22)
  *   https://wavespeed.ai/models/kwaivgi/kling-v4.0/text-to-video            and /image-to-video
  *   https://wavespeed.ai/models/bytedance/seedance-2.6/text-to-video        and /image-to-video
  *   https://wavespeed.ai/models/vidu/q4/reference-to-video
@@ -27,6 +28,7 @@ import { voiceEndpoints, voiceMusicModels, voiceSpeechModels, voiceVideoModels }
 export const moreEndpoints: Record<string, CatalogEndpoint> = { ...voiceEndpoints, ...Object.fromEntries([
   endpoint("wavespeed.gemini-omni-flash.text-to-video", "WaveSpeed: Gemini Omni Flash text to video", "/api/v3/google/gemini-omni-1.2-flash/text-to-video"),
   endpoint("wavespeed.gemini-omni-flash.image-to-video", "WaveSpeed: Gemini Omni Flash image to video", "/api/v3/google/gemini-omni-1.2-flash/image-to-video"),
+  endpoint("wavespeed.gemini-omni-flash.reference-to-video", "WaveSpeed: Gemini Omni Flash reference to video", "/api/v3/google/gemini-omni-1.2-flash/reference-to-video"),
   endpoint("wavespeed.kling-4.text-to-video", "WaveSpeed: Kling 4.0 text to video", "/api/v3/kwaivgi/kling-v4.0/text-to-video"),
   endpoint("wavespeed.kling-4.image-to-video", "WaveSpeed: Kling 4.0 image to video", "/api/v3/kwaivgi/kling-v4.0/image-to-video"),
   endpoint("wavespeed.seedance-2-6.text-to-video", "WaveSpeed: Seedance 2.6 text to video", "/api/v3/bytedance/seedance-2.6/text-to-video"),
@@ -78,6 +80,34 @@ const geminiOmni: ModelDef = {
     const common = { prompt, aspect_ratio: values.aspect, resolution: values.resolution, duration: Number(values.duration) };
     if (first) return { endpoint: "wavespeed.gemini-omni-flash.image-to-video", body: compact({ ...common, image: first.url, last_image: media.end?.[0]?.url }) };
     return { endpoint: "wavespeed.gemini-omni-flash.text-to-video", body: compact(common) };
+  },
+};
+
+/** Several pictures and short clips of the same product in: the model sees how it looks and works instead of guessing. */
+const geminiOmniReference: ModelDef = {
+  ...COMMON,
+  id: "wavespeed-gemini-omni-reference",
+  kind: "video",
+  name: "Gemini Omni Flash · Referencias · WaveSpeed",
+  vendor: "Google",
+  tagline: `Video que respeta cómo es y cómo funciona tu producto, a partir de fotos y videos cortos. Llega a 4K. ${NEEDS_KEY}`,
+  badges: ["WaveSpeed", "4K", "Producto"],
+  surfaces: ["video"],
+  prompt: { ...VIDEO_PROMPT, placeholder: "Describí el video. Nombrá las fotos como <IMAGE_REF_0>, <IMAGE_REF_1>… y los videos como <VIDEO_REF_0>…, en el orden en que los cargaste." },
+  slots: [
+    { id: "refs", label: "Fotos del producto", hint: "De 1 a 10 fotos que muestran cómo se ve y cómo funciona. La primera es <IMAGE_REF_0>.", accept: ["image"], min: 1, max: 10 },
+    { id: "videos", label: "Videos de referencia", hint: "Opcional: hasta 3, de 3 segundos como máximo, que muestran cómo funciona. El gasto estimado no incluye lo que WaveSpeed pueda sumar por ellos.", accept: ["video"], min: 0, max: 3, maxSeconds: 3 },
+  ],
+  controls: [aspect(SHAPES, "16:9"), duration({ min: 3, max: 15 }, 8), resolution(res("360p", "720p", "1080p", "4k"), "720p")],
+  batch: { max: 4, native: false },
+  output: "video",
+  eta: 150,
+  build({ prompt, values, media }: BuildContext) {
+    const videos = (media.videos ?? []).map((r) => r.url);
+    return {
+      endpoint: "wavespeed.gemini-omni-flash.reference-to-video",
+      body: compact({ prompt, images: (media.refs ?? []).map((r) => r.url), reference_videos: videos.length ? videos : undefined, aspect_ratio: values.aspect, resolution: values.resolution, duration: Number(values.duration) }),
+    };
   },
 };
 
@@ -412,6 +442,7 @@ const music: ModelDef = {
 export const moreImageModels: ModelDef[] = [nanoBananaPro, gptImage, fluxKlein, imageUpscaler, backgroundRemover];
 export const moreVideoModels: ModelDef[] = [
   geminiOmni,
+  geminiOmniReference,
   kling,
   seedance,
   vidu,

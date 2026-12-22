@@ -56,7 +56,7 @@ const SCHEMAS: Record<string, Schema> = {
         properties: {
           badges: t("array", undefined, { items: t("string") }),
           prompt: { type: ["object", "null"], description: "null cuando el modelo no acepta prompt.", properties: { required: t("boolean"), maxLength: t("integer") } },
-          slots: t("array", "Ranuras de medios: { id, label, accept[], min, max, when? }", { items: t("object") }),
+          slots: t("array", "Ranuras de medios: { id, label, accept[], min, max, maxSeconds?, when? }", { items: t("object") }),
           controls: t("array", "Controles: select | slider | toggle | text, cada uno con id, label, default y sus límites", { items: t("object") }),
           batch: { type: "object", properties: { max: t("integer"), native: t("boolean") } },
         },

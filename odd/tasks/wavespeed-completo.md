@@ -145,3 +145,11 @@ Ruta: un solo escritor, delegado (más de 2 archivos no triviales). TDD: sin mod
   tocar. Verificar con una sola llamada real barata antes de publicar. Tampoco hay lista completa de voces
   preestablecidas: sólo las seis nombradas. v4 dice «redondeado hacia arriba» sin decir a qué; se estimó prorrateado.
 - Sin `ownDefault` en estos modelos: los valores por defecto de cada sección no cambian.
+
+## Gemini Omni con referencias (22/12/2026, rama `feat/omni-referencias`, sin publicar)
+
+- [x] `wavespeed-gemini-omni-reference`: ranuras `refs` (1-10 fotos) y `videos` (0-3, hasta 3 s, `maxSeconds`),
+      endpoint `wavespeed.gemini-omni-flash.reference-to-video`, precio por segundo de salida.
+- [x] El límite de 3 s se valida al generar (servidor y compositor) con la duración leída al subir.
+- Sin confirmar: WaveSpeed no publica cuánto suman los videos de referencia (su FAQ dice que «pueden contar»
+      en los segundos). El estimado no lo incluye: verificar con una llamada real barata antes de publicar.

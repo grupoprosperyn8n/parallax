@@ -527,7 +527,7 @@ dbw.commit()
 dbw.close()
 
 # ------------------------------------------------------------------ the models added on top: endpoints, fields, 4K, prices
-NEW_VIDEO = ["wavespeed-gemini-omni-flash", "wavespeed-kling-4", "wavespeed-seedance-2.6", "wavespeed-vidu-q4-reference", "wavespeed-ltx-2.5", "wavespeed-infinitetalk", "wavespeed-video-upscaler", "wavespeed-video-upscaler-pro"]
+NEW_VIDEO = ["wavespeed-gemini-omni-flash", "wavespeed-gemini-omni-reference", "wavespeed-kling-4", "wavespeed-seedance-2.6", "wavespeed-vidu-q4-reference", "wavespeed-ltx-2.5", "wavespeed-infinitetalk", "wavespeed-video-upscaler", "wavespeed-video-upscaler-pro"]
 NEW_IMAGE = ["wavespeed-nano-banana-pro", "wavespeed-gpt-image-2", "wavespeed-flux-3-klein", "wavespeed-image-upscaler", "wavespeed-background-remover"]
 NEW_AUDIO = ["wavespeed-minimax-speech-2.6", "wavespeed-minimax-music-2.5"]
 VOICE_AUDIO = ["wavespeed-elevenlabs-v3-timing", "wavespeed-elevenlabs-v4", "wavespeed-elevenlabs-v4-turbo", "wavespeed-elevenlabs-music", "wavespeed-elevenlabs-sound-effects-v3"]
@@ -637,6 +637,53 @@ s, job, path, b = run_job("wavespeed-vidu-q4-reference", "same bottle", {"resolu
 check("vidu q4 reference: three photos uploaded, 4k", job.get("status") == "succeeded" and path == "/api/v3/vidu/q4/reference-to-video" and len(b.get("images", [])) == 3 and all(u.startswith(host) for u in b["images"]) and b.get("resolution") == "4k", f"{path} {b}")
 s, job, path, b = run_job("wavespeed-vidu-q4-reference", "no photos")
 check("vidu q4 reference: refused without a photo, nothing sent", s == 400, f"{s}")
+# Gemini Omni with references: several pictures and short videos, in order.
+def mp4_lasting(seconds):
+    """The mock clip with the length in its movie header rewritten: that header is what the server reads."""
+    at = MP4.index(b"mvhd") + 4
+    assert MP4[at] == 0, "expects a version 0 mvhd"
+    scale = struct.unpack(">I", MP4[at + 12:at + 16])[0]
+    return MP4[:at + 16] + struct.pack(">I", int(scale * seconds)) + MP4[at + 20:]
+
+
+short_a, short_b = mp4_lasting(2), mp4_lasting(3)
+ref_1 = upload(E, "one.mp4", "video/mp4", short_a)
+ref_2 = upload(E, "two.mp4", "video/mp4", short_b)
+ref_long = upload(E, "long.mp4", "video/mp4", mp4_lasting(4))
+m, c = controls_of("wavespeed-gemini-omni-reference")
+slots = {x["id"]: x for x in m["slots"]}
+check("omni reference: 1 to 10 pictures, up to 3 videos of 3 s, 16:9 or 9:16, length 3 to 15 (8)", (slots["refs"]["min"], slots["refs"]["max"], slots["refs"]["accept"]) == (1, 10, ["image"]) and (slots["videos"]["min"], slots["videos"]["max"], slots["videos"]["maxSeconds"], slots["videos"]["accept"]) == (0, 3, 3, ["video"]) and opts(c["aspect"]) == ["16:9", "9:16"] and opts(c["resolution"]) == ["360p", "720p", "1080p", "4k"] and (c["duration"]["min"], c["duration"]["max"], c["duration"]["default"]) == (3, 15, 8), str(m["slots"]))
+for values, want in [({"resolution": "360p", "duration": 5}, 0.115), ({}, 0.56), ({"resolution": "1080p", "duration": 10}, 1.05), ({"resolution": "4k", "duration": 15}, 3.15)]:
+    s, q = quote_usd("wavespeed-gemini-omni-reference", values, inputs={"refs": [img_a], "videos": [ref_1]})
+    check(f"estimate: omni reference {values} is US$ {want}", s == 200 and q.get("estimated_usd") == want, str(q.get("estimated_usd")))
+with lock:
+    puts0 = len(FILES["puts"])
+s, job, path, b = run_job("wavespeed-gemini-omni-reference", "<IMAGE_REF_0> works as in <VIDEO_REF_0>", {"aspect": "9:16", "duration": 6, "resolution": "1080p"}, {"refs": [img_b, img_a], "videos": [ref_2, ref_1]})
+with lock:
+    put = {p["data"]: i for i, p in enumerate(FILES["puts"][puts0:])}
+    urls = list(b.get("reference_videos", []))
+check("omni reference: endpoint and body", job.get("status") == "succeeded" and path == "/api/v3/google/gemini-omni-1.2-flash/reference-to-video" and set(b) == {"prompt", "images", "reference_videos", "aspect_ratio", "resolution", "duration"} and b["prompt"] == "<IMAGE_REF_0> works as in <VIDEO_REF_0>" and (b["aspect_ratio"], b["resolution"], b["duration"]) == ("9:16", "1080p", 6), f"{path} {b} {job.get('error')}")
+ids_in_order = db_rows("SELECT inputs, request FROM jobs WHERE id = ?", job.get("id"))
+stored = json.loads(ids_in_order[0][1])["body"] if ids_in_order else {}
+check("omni reference: pictures and videos keep the order given", stored.get("images") == [f"asset:{img_b}", f"asset:{img_a}"] and stored.get("reference_videos") == [f"asset:{ref_2}", f"asset:{ref_1}"], str(stored))
+check("omni reference: both videos uploaded byte for byte, addresses from WaveSpeed", short_a in put and short_b in put and len(urls) == 2 and all(u.startswith(host) for u in urls + b.get("images", [])), str(urls))
+s, job, path, b = run_job("wavespeed-gemini-omni-reference", "only pictures", {}, {"refs": [img_a]})
+check("omni reference: without videos the field is not sent", job.get("status") == "succeeded" and "reference_videos" not in b and len(b.get("images", [])) == 1 and b.get("duration") == 8 and b.get("resolution") == "720p", f"{path} {b}")
+for label, inputs, say in [
+    ("0 pictures", {}, "fotos del producto"),
+    ("0 pictures, one video", {"videos": [ref_1]}, "fotos del producto"),
+    ("11 pictures", {"refs": [img_a] * 11}, "como máximo 10"),
+    ("4 videos", {"refs": [img_a], "videos": [ref_1] * 4}, "como máximo 3"),
+    ("a video of 4 s", {"refs": [img_a], "videos": [ref_1, ref_long]}, "como máximo 3 segundos"),
+    ("a picture as a video", {"refs": [img_a], "videos": [img_b]}, "no una imagen"),
+]:
+    with lock:
+        before = len(WS["calls"])
+    s, out, raw = E.call("POST", "/api/jobs", {"modelId": "wavespeed-gemini-omni-reference", "prompt": "p", "inputs": inputs})
+    with lock:
+        sent = len(WS["calls"]) - before
+    check(f"omni reference: {label} refused in Spanish, nothing sent", s == 400 and say in out["error"]["message"].lower() and sent == 0, f"{s} {raw[:200]}")
+
 s, job, path, b = run_job("wavespeed-ltx-2.5", "ltx", {"resolution": "4k", "duration": 10})
 check("ltx 2.5 text: endpoint, 4k, 10 s", job.get("status") == "succeeded" and path == "/api/v3/lightricks/ltx-2.5/text-to-video" and b.get("resolution") == "4k" and b.get("duration") == 10, f"{path} {b}")
 s, job, path, b = run_job("wavespeed-ltx-2.5", "ltx photo", {}, {"start": [img_a]})

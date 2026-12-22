@@ -88,6 +88,10 @@ export const wavespeedPrices: Record<string, Estimate> = {
   // https://wavespeed.ai/models/google/gemini-omni-1.2-flash/text-to-video and /image-to-video  (2026-12-20)
   "wavespeed.gemini-omni-flash.text-to-video": perSecond({ "360p": 0.023, "720p": 0.07, "1080p": 0.105, "4k": 0.21 }, "720p"),
   "wavespeed.gemini-omni-flash.image-to-video": perSecond({ "360p": 0.023, "720p": 0.07, "1080p": 0.105, "4k": 0.21 }, "720p"),
+  // https://wavespeed.ai/models/google/gemini-omni-1.2-flash/reference-to-video  (2026-12-22): per second of the video made.
+  // No separate price is published for reference videos; the page's FAQ says a supplied video "can count toward those
+  // seconds too" without saying how, so with reference videos WaveSpeed may charge more than this.
+  "wavespeed.gemini-omni-flash.reference-to-video": perSecond({ "360p": 0.023, "720p": 0.07, "1080p": 0.105, "4k": 0.21 }, "720p"),
   // https://wavespeed.ai/models/kwaivgi/kling-v4.0/text-to-video and /image-to-video  (2026-12-20). SDR only: the HDR surcharge per second is not published.
   "wavespeed.kling-4.text-to-video": perSecond({ "720p": 0.1413, "1080p": 0.2115, "4k": 0.4941 }, "720p"),
   "wavespeed.kling-4.image-to-video": perSecond({ "720p": 0.1413, "1080p": 0.2115, "4k": 0.4941 }, "720p"),

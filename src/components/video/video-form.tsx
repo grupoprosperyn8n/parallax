@@ -49,11 +49,11 @@ import { JoinText } from "@/components/entry/if-signup";
 /** The talking-presenter model: the registry lists it on both the video and avatar surfaces. */
 export const isAvatar = (m: ModelDef | undefined) =>
   !!m && m.surfaces.includes("avatar");
-/** Models that change footage you already have: they take a video in. */
+/** Models that change footage you already have: they need a video in. An optional reference clip does not count. */
 export const editModels = (models: ModelDef[]) =>
   models.filter(
     (m) =>
-      m.slots.some((s) => s.accept.includes("video")) ||
+      m.slots.some((s) => s.accept.includes("video") && s.min > 0) ||
       /edit/i.test(m.statusNote ?? ""),
   );
 
@@ -207,7 +207,7 @@ function DropZone({ slot, studio }: { slot: MediaSlot; studio: Studio }) {
   const [sending, setSending] = useState(0);
   const items = studio.attached[slot.id] ?? [];
   const copy = t.slotCopy[slot.id] ?? {
-    title: [`Add ${slot.label.toLowerCase()}`, ""],
+    title: [`Agregá ${slot.label.toLowerCase()}`, ""],
     hint: slot.hint ?? "",
   };
   const full = items.length >= slot.max;

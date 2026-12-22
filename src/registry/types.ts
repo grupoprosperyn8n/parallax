@@ -78,6 +78,8 @@ export interface MediaSlot {
   accept: MediaType[];
   min: number;
   max: number;
+  /** Longest each video or audio file in the slot may be, in seconds. */
+  maxSeconds?: number;
   when?: Condition;
 }
 

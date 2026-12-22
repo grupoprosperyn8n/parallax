@@ -155,3 +155,13 @@ export function aspectNumber(aspect: unknown, fallback = 1): number {
   const r = Number(m[1]) / Number(m[2]);
   return Number.isFinite(r) && r > 0 ? r : fallback;
 }
+
+/** Why a file is too long for its slot, in words the member can act on, or null. A length we could not read is refused too. */
+export function lengthProblem(slot: MediaSlot, files: Array<{ duration: number | null }>): string | null {
+  const most = slot.maxSeconds;
+  if (!most) return null;
+  if (files.some((f) => f.duration === null)) return `No pudimos medir cuánto dura un archivo de "${slot.label}". Probá subirlo en .mp4.`;
+  // Cameras and editors write "3 seconds" as a few hundredths more.
+  const long = files.find((f) => f.duration! > most + 0.05);
+  return long ? `Cada archivo de "${slot.label}" puede durar como máximo ${most} segundos y uno dura ${long.duration!.toLocaleString("es-AR", { maximumFractionDigits: 1 })}. Recortalo y volvé a subirlo.` : null;
+}

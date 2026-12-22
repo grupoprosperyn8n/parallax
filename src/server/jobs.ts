@@ -1,7 +1,7 @@
 import "server-only";
 
 import { MAX_BATCH, concurrencyLimit, formatCredits } from "@/config/economy";
-import { accessNote, assetRef, catalogEndpoint, getModel, quoteJob, resolveValues, visibleSlots, type Filled, type Kind, type MediaRef, type MediaType, type ModelDef, type Values } from "@/registry";
+import { accessNote, assetRef, catalogEndpoint, getModel, lengthProblem, quoteJob, resolveValues, visibleSlots, type Filled, type Kind, type MediaRef, type MediaType, type ModelDef, type Values } from "@/registry";
 import { assetsOfJobs, ownedAsset, removeAsset, toAsset, type Asset, type AssetRow } from "./assets";
 import type { User } from "./auth";
 import { requireMember } from "./access";
@@ -218,6 +218,8 @@ export function submitJobs(user: User, input: SubmitInput): Job[] {
     if (list.length > slot.max) throw badRequest(`"${slot.label}" acepta como máximo ${slot.max} ${slot.max === 1 ? "archivo" : "archivos"}.`);
     const wrong = list.find((a) => !slot.accept.includes(a.kind));
     if (wrong) throw badRequest(`"${slot.label}" acepta ${slot.accept.map(article).join(" o ")}, no ${article(wrong.kind)}.`);
+    const long = lengthProblem(slot, list);
+    if (long) throw badRequest(long);
   }
 
   const media: Record<string, MediaRef[]> = {};
