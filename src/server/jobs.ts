@@ -10,7 +10,7 @@ import { inputSecondsOf } from "./own-price";
 import { all, get, newId, parseJson, run, tx, type Param } from "./db";
 import { ApiError, badRequest, notFound } from "./errors";
 import { ownKeyProvider } from "./google/api";
-import { PROVIDER_NAMES, keysHeld, limitsOf, ownKeyUsage } from "./providers/keys";
+import { PROVIDER_NAMES, keysHeld } from "./providers/keys";
 import { tregMode } from "./treg";
 import { kick, outputOf } from "./worker";
 
@@ -259,19 +259,6 @@ export function submitJobs(user: User, input: SubmitInput): Job[] {
   const ids: string[] = [];
 
   tx(() => {
-    // Checked inside the same write transaction that creates the jobs, so parallel requests and batches cannot pass it.
-    if (ownProvider && (model.output === "image" || model.output === "video")) {
-      const what = model.output === "image" ? "images" : "videos";
-      const cap = limitsOf(user.id, ownProvider)[what];
-      const used = ownKeyUsage(user.id, ownProvider)[what];
-      if (used + quote.jobs > cap) {
-        throw new ApiError(
-          429,
-          "daily_limit",
-          `Llegaste al límite diario de ${cap} ${what === "images" ? "imágenes" : "videos"} con tu clave de ${PROVIDER_NAMES[ownProvider]} (hoy usaste ${used}). Podés cambiarlo en Configuración › Claves de IA, o probar de nuevo mañana.`,
-        );
-      }
-    }
     for (let i = 0; i < quote.jobs; i++) {
       const id = newId("job");
       ids.push(id);

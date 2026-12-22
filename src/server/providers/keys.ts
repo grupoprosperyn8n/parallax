@@ -1,6 +1,5 @@
 import "server-only";
 
-import { usdText } from "@/config/money";
 import { all, get, run } from "../db";
 import { badRequest } from "../errors";
 import { remember } from "../scrub";
@@ -58,12 +57,7 @@ export function allKeyStatus(userId: string): Record<Provider, KeyStatus> {
   return out;
 }
 
-/* --------------------------------- limits --------------------------------- */
-
-export const DEFAULT_LIMITS = { images: 30, videos: 6 };
-export const MAX_LIMIT = 500;
-export { usdText };
-
+/* ------------------- usage (shown, never a cap: the owner asked for none) ------------------- */
 
 /** Provider endpoints, as stored on a job. */
 const ENDPOINTS: Record<Provider, string> = { google: "(endpoint LIKE 'google-ai.%' OR endpoint = 'google.omni-flash.video')", wavespeed: "endpoint LIKE 'wavespeed.%'" };
@@ -88,28 +82,9 @@ export function ownKeyUsage(userId: string, provider: Provider): { images: numbe
   return { images: n("image"), videos: n("video"), usd: Math.round(rows.reduce((sum, r) => sum + r.usd, 0) * 1e6) / 1e6 };
 }
 
-export function limitsOf(userId: string, provider: Provider): { images: number; videos: number } {
-  const row = get<{ daily_images: number; daily_videos: number }>("SELECT daily_images, daily_videos FROM member_provider_keys WHERE user_id = ? AND provider = ?", userId, provider);
-  return row ? { images: row.daily_images, videos: row.daily_videos } : DEFAULT_LIMITS;
-}
-
-function limitValue(raw: unknown, what: string): number {
-  const n = typeof raw === "number" ? raw : typeof raw === "string" && /^\d{1,4}$/.test(raw) ? Number(raw) : NaN;
-  if (!Number.isInteger(n) || n < 0 || n > MAX_LIMIT) throw badRequest(`El límite de ${what} tiene que ser un número entero de 0 a ${MAX_LIMIT}.`);
-  return n;
-}
-
-export function setLimits(userId: string, provider: Provider, raw: { images: unknown; videos: unknown }) {
-  const images = limitValue(raw.images, "imágenes");
-  const videos = limitValue(raw.videos, "videos");
-  const changed = run("UPDATE member_provider_keys SET daily_images = ?, daily_videos = ?, updated_at = ? WHERE user_id = ? AND provider = ?", images, videos, Date.now(), userId, provider).changes;
-  if (changed === 0) throw badRequest("Guardá primero tu clave para poder ajustar el límite.");
-}
-
 export type DetailedStatus = KeyStatus & {
   /** The key is saved but cannot be opened (the server's master secret is gone or changed): paste it again. */
   unreadable: boolean;
-  limits: { images: number; videos: number };
   usage: { images: number; videos: number; usd?: number };
 };
 
@@ -121,7 +96,6 @@ export function keyStatus(userId: string, provider: Provider): DetailedStatus {
     ...base,
     unreadable: base.connected && keyOf(userId, provider).state === "unreadable",
     // The dollars spent are information only, and only for providers whose prices we know (WaveSpeed); there is no dollar cap.
-    limits: limitsOf(userId, provider),
     usage: provider === "wavespeed" ? (base.connected ? ownKeyUsage(userId, provider) : { images: 0, videos: 0, usd: 0 }) : base.connected ? countsOnly(ownKeyUsage(userId, provider)) : { images: 0, videos: 0 },
   };
 }

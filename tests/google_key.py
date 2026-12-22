@@ -500,37 +500,42 @@ L = member(account=True)
 L.call("PUT", "/api/account/ai-keys/google", {"key": KEY_B})
 s, out, raw = L.call("GET", "/api/account/ai-keys")
 g = out.get("providers", {}).get("google", {})
-check("card shows default limits 30 images / 6 videos and zero usage", g.get("limits") == {"images": 30, "videos": 6} and g.get("usage") == {"images": 0, "videos": 0}, raw[:200])
-for bad in (-1, 501, "x", 1.5, None):
-    s, _, _ = L.call("PATCH", "/api/account/ai-keys/google/limits", {"images": bad, "videos": 1})
-    check(f"limit {bad!r} is refused", s == 400, str(s))
-s, out, raw = L.call("PATCH", "/api/account/ai-keys/google/limits", {"images": 3, "videos": 1})
-check("member sets limits 3 and 1", s == 200 and out.get("limits") == {"images": 3, "videos": 1}, raw[:200])
-s, out, raw = Member().call("PATCH", "/api/account/ai-keys/google/limits", {"images": 500, "videos": 500})
-check("signed out cannot change limits", s == 401, str(s))
-s, out, raw = L.call("POST", "/api/developer/keys", {"name": "limit test"})
+check("card shows zero usage and no daily limit", "limits" not in g and g.get("usage") == {"images": 0, "videos": 0}, raw[:200])
+s, _, _ = L.call("PATCH", "/api/account/ai-keys/google/limits", {"images": 3, "videos": 1})
+check("the old limits route is gone", s in (404, 405), str(s))
+s, out, raw = L.call("POST", "/api/developer/keys", {"name": "no cap test"})
 pxk_l = out.get("secret", "")
-s, out, raw = Member().call("PATCH", "/api/account/ai-keys/google/limits", {"images": 500, "videos": 500}, headers={"Authorization": f"Bearer {pxk_l}"})
-check("a pxk_ key can never change the limit", s in (401, 403) and L.call("GET", "/api/account/ai-keys")[1]["providers"]["google"]["limits"] == {"images": 3, "videos": 1}, f"{s} {raw[:120]}")
 gw_before = gateway_count()
-s, out, raw = L.call("POST", "/api/jobs", {"modelId": "nano-banana-2", "prompt": "four at once", "count": 4})
-check("a batch bigger than what is left is refused whole, 429, nothing created", s == 429 and out["error"]["code"] == "daily_limit" and "límite diario" in out["error"]["message"] and db_rows("SELECT COUNT(*) FROM jobs WHERE user_id = ?", L.call("GET", "/api/auth/me")[1]["user"]["id"])[0][0] == 0, raw[:300])
+
+
+def run_batch(body):
+    s, out, raw = L.call("POST", "/api/jobs", body)
+    for job in out.get("jobs", []):
+        L.wait(job["id"])
+    return s
+
+
+check("a batch of 4 passes", run_batch({"modelId": "nano-banana-2", "prompt": "four at once", "count": 4}) == 200)
 import concurrent.futures as cf
 with cf.ThreadPoolExecutor(8) as pool:
-    codes = list(pool.map(lambda i: L.call("POST", "/api/jobs", {"modelId": "nano-banana-2", "prompt": f"parallel {i}"})[0], range(8)))
-check("8 parallel requests against a limit of 3: exactly 3 pass", codes.count(200) == 3 and codes.count(429) == 5, str(codes))
-s, out, raw = L.call("GET", "/api/account/ai-keys")
-check("card shows today's usage", out["providers"]["google"]["usage"]["images"] == 3, raw[:200])
-s, out, raw = L.call("POST", "/api/jobs", {"modelId": "google-omni-flash", "prompt": "v1"})
-if s == 200:
-    L.wait(out["jobs"][0]["id"])  # the four-at-once limit answers 429 too: only an idle member proves the daily one
-s2, out2, raw2 = L.call("POST", "/api/jobs", {"modelId": "google-omni-flash", "prompt": "v2"})
-check("videos are counted apart: one passes, the second is refused", s == 200 and s2 == 429 and out2["error"]["code"] == "daily_limit" and "videos" in out2["error"]["message"], f"{s} {s2} {raw2[:160]}")
+    sent = list(pool.map(lambda i: L.call("POST", "/api/jobs", {"modelId": "nano-banana-2", "prompt": f"parallel {i}"}), range(8)))
+check("8 parallel requests all pass (under the concurrency limit)", [r[0] for r in sent] == [200] * 8, str([r[0] for r in sent]))
+for r in sent:
+    for job in r[1].get("jobs", []):
+        L.wait(job["id"])
+codes = [run_batch({"modelId": "nano-banana-2", "prompt": f"past thirty {n}", "count": 4}) for n in range(5)]
+check("more than 30 images in a day pass", codes == [200] * 5, str(codes))
+codes = [run_batch({"modelId": "google-omni-flash", "prompt": f"v{n}"}) for n in range(7)]
+check("the seventh video of the day passes", codes == [200] * 7, str(codes))
 s, out, raw = Member().call("POST", "/api/v1/generations", {"modelId": "nano-banana-2", "prompt": "shop"}, headers={"Authorization": f"Bearer {pxk_l}"})
-check("the shop gets the same 429 with the existing error shape", s == 429 and set(out.get("error", {})) >= {"code", "message"} and out["error"]["code"] == "daily_limit", raw[:300])
-check("gateway budget ignores own-key jobs", gateway_count() == gw_before)
+check("the shop is not capped either", s in (200, 201, 202), f"{s} {raw[:300]}")
+s, out, raw = L.call("GET", "/api/account/ai-keys")
+usage = out["providers"]["google"]["usage"]
+check("usage is still counted and shown", usage == {"images": 33, "videos": 7}, raw[:200])
+# "as today" is an earlier member without a key: its refused video may still be retrying through the gateway.
+check("gateway budget ignores own-key jobs", not [c for c in GW["calls"][gw_before:] if "as today" not in c["body"]])
 s, out, raw = D.call("POST", "/api/jobs", {"modelId": "nano-banana-2", "prompt": "no key, gateway"})
-check("a member without a key is not held by anyone's limit", s == 200, raw[:200])
+check("a member without a key can generate", s == 200, raw[:200])
 spent = db_rows("SELECT COUNT(*) FROM jobs WHERE own_key = 1")[0][0]
 check("own-key jobs are flagged, gateway ones are not", spent >= 4 and db_rows("SELECT own_key FROM jobs WHERE prompt = 'no key, gateway'")[0][0] == 0, str(spent))
 
